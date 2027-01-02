@@ -27,7 +27,13 @@ function Report() {
   const s = ok(q.data)
   const draftWindow = asked ?? (filters.data ? (fd?.window.key ?? ALL_GAMES) : undefined)
   const window = asked ?? s?.window.key
-  const meta = useReportMeta(team, opponent, asked, fd, s?.window.key)
+  const meta = useReportMeta({
+    team,
+    opponent,
+    window: asked,
+    filters: fd,
+    used: s?.window.key,
+  })
   return (
     <>
       <PageHead

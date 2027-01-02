@@ -125,7 +125,7 @@ function Body(props: BodyProps) {
             </Tile>
           )}
           <Tile id="guns" span={6}>
-            <PlayerGuns p={open} styles={known} map={map} />
+            <PlayerGuns p={open} styles={known} map={map} linked={detailFive.length > 0} />
           </Tile>
           <Tile id="places" span={6}>
             <PlayerPlaces p={open} map={map} />
@@ -143,10 +143,10 @@ function Body(props: BodyProps) {
             <BigRoundsBlock players={players} />
           </Tile>
           <Tile id="trades" span={12}>
-            <TradeGridBlock lineup={lineup} five={detailFive} />
+            <TradeGridBlock lineup={snipersFirst(lineup)} five={detailFive} />
           </Tile>
           <Tile id="assists" span={12}>
-            <AssistGrid players={lineup} pairs={assists} open={open.name} />
+            <AssistGrid players={snipersFirst(lineup)} pairs={assists} open={open.name} />
           </Tile>
         </Bento>
       )}

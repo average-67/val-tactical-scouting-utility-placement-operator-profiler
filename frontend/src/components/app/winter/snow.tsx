@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { grown, ungrown } from '@/lib/app/grow'
 import { LEVEL, useBackgroundEffects } from '@/lib/app/theme'
 import { stillMotion } from '@/lib/app/motion/motion'
 import { inView } from '@/lib/app/winter/snow-land'
@@ -19,12 +20,13 @@ export function Snow({ boxed = false }: SnowProps) {
     if (!cv || !ctx) return
     const still = matchMedia('(prefers-reduced-motion: reduce)')
     let above = sky(0, 0, 1)
+    let by = 1
     let frame = 0
     let last = 0
     let hand = { x: 0, y: 0, vx: 0, vy: 0, at: -REST }
 
     const weather = (t: number, dt: number): Weather => {
-      const { left, top } = boxed ? cv.getBoundingClientRect() : { left: 0, top: 0 }
+      const { left, top } = boxed ? ungrown(cv.getBoundingClientRect()) : { left: 0, top: 0 }
       return {
         t,
         dt,
@@ -43,9 +45,9 @@ export function Snow({ boxed = false }: SnowProps) {
     }
     const tick = (t: number) => {
       frame = requestAnimationFrame(tick)
-      if (document.hidden || t - last < 1000 / FPS - 2) return
+      if (!cv.width || document.hidden || t - last < 1000 / FPS - 2) return
       const dt = Math.min((t - last) / 1000, 0.1)
-      if (!stillMotion()) snowOn(above, inView(boxed, innerHeight), weather(t, dt))
+      if (!stillMotion()) snowOn(above, inView(boxed, innerHeight / by), weather(t, dt))
       last = t
       paint()
     }
@@ -54,9 +56,13 @@ export function Snow({ boxed = false }: SnowProps) {
       paint()
     }
     const layout = () => {
+      by = grown()
       cv.width = boxed ? cv.clientWidth : innerWidth
       cv.height = boxed ? cv.clientHeight : innerHeight
-      above = sky(cv.width, cv.height, boxed ? 13000 : 22000)
+      ctx.scale(by, by)
+      const [width, height] = [cv.width / by, cv.height / by]
+      if (above.width === width) above.height = height
+      else above = sky(width, height, boxed ? 13000 : 22000)
       recolour()
     }
     const start = () => {
@@ -75,14 +81,9 @@ export function Snow({ boxed = false }: SnowProps) {
     box?.observe(cv)
     const feel = (e: PointerEvent) => {
       const s = Math.max(0.008, (e.timeStamp - hand.at) / 1000)
-      const speed = (by: number) => Math.max(-600, Math.min(600, by / s))
-      hand = {
-        x: e.clientX,
-        y: e.clientY,
-        vx: speed(e.clientX - hand.x),
-        vy: speed(e.clientY - hand.y),
-        at: e.timeStamp,
-      }
+      const speed = (way: number) => Math.max(-600, Math.min(600, way / s))
+      const [x, y] = [e.clientX / by, e.clientY / by]
+      hand = { x, y, vx: speed(x - hand.x), vy: speed(y - hand.y), at: e.timeStamp }
     }
     addEventListener('pointermove', feel, { passive: true })
     addEventListener('resize', layout)

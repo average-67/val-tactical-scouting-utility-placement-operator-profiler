@@ -45,7 +45,7 @@ function fan(
   const n = Math.ceil((2 * spread) / RAY)
   const rays = Array.from({ length: n + 1 }, (_, i) => {
     const d = deg - spread + (i * 2 * spread) / n
-    return { d, r: floor ? sightLength(floor, u, v, d, far) : usual }
+    return { d, r: floor ? sightLength(floor, { u, v }, d, far) : usual }
   })
   const start = { x: 100 * u, y: 100 * v }
   return {
@@ -57,11 +57,13 @@ function fan(
 export function sightReach(id: string, s: SightLine, view: ReachView, gunMetres: number): Reach {
   const { floor, metre, grid = 20 } = view
   const cell = cellToUv(s.cell, grid)
-  const { u, v } = floor ? standPoint(floor, cell, 1 / grid, s.bearing, s.reach) : cell
+  const { u, v } = floor
+    ? standPoint(floor, cell, { size: 1 / grid, deg: s.bearing, reach: s.reach })
+    : cell
   const far = Math.max(s.reach, gunMetres * metre)
   const kill = Array.from({ length: s.spread + 1 }, (_, i) => [s.bearing + i, s.bearing - i])
     .flat()
-    .map((deg) => ({ deg, r: floor ? sightLength(floor, u, v, deg, s.reach) : s.reach }))
+    .map((deg) => ({ deg, r: floor ? sightLength(floor, { u, v }, deg, s.reach) : s.reach }))
     .reduce((best, x) => (x.r > best.r + 0.005 ? x : best))
   return {
     id,
@@ -93,11 +95,11 @@ export function castReach(id: string, s: CastShape, view: ReachView): Reach {
   const deg = s.aim?.bearing
   const still = { id, side: s.side, ...cell }
   if (deg === undefined || deg === null || size.how === 'map') return still
-  const stand = floor ? standPoint(floor, cell, 1 / grid, deg, 10 * metre) : cell
+  const stand = floor ? standPoint(floor, cell, { size: 1 / grid, deg, reach: 10 * metre }) : cell
   const { u, v } = stand
   const mine = { ...still, u, v }
   const free = (metres: number) =>
-    floor ? sightLength(floor, u, v, deg, metres * metre) : metres * metre
+    floor ? sightLength(floor, { u, v }, deg, metres * metre) : metres * metre
   if (size.how === 'path') {
     const length = size.pierces ? size.length! * metre : free(size.length!)
     return {

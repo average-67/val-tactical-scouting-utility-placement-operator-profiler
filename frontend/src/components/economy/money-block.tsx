@@ -1,5 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { type MapRecord, Side, useHabits } from '@/api/generated'
+import { type MapRecord, type Money, type MoneyLeague, Side, useHabits } from '@/api/generated'
 import { ErrorNotice } from '@/components/errors/error-notice'
 import { Select } from '@/components/filters/select'
 import { GapChart } from '@/components/shared/charts/gap-chart'
@@ -12,7 +12,16 @@ import { useChoice, usePick } from '@/hooks/address/use-pick'
 import { errorOf, ok } from '@/lib/query/api'
 import { SIDE_LABEL, mapTitle } from '@/lib/text/format'
 import { gapInThousands, inThousands, unitCount } from '@/lib/text/units'
-import { MoneyKind, gapAt, halfOf, isThin, moneyAnswer, moneyCaption, roundTip } from './money-data'
+import {
+  MoneyKind,
+  gapAt,
+  halfOf,
+  isThin,
+  leagueBeside,
+  moneyAnswer,
+  moneyCaption,
+  roundTip,
+} from './money-data'
 
 const SIDES = [
   ['', IDLE],
@@ -31,6 +40,43 @@ const LEAST_GAP = 1_000
 
 const KEEP = { query: { placeholderData: keepPreviousData, meta: { ownFade: true } } }
 
+type MoneyChartProps = {
+  money: Money
+  league: MoneyLeague
+  kind: MoneyKind
+}
+
+function MoneyChart({ money, league, kind }: MoneyChartProps) {
+  return (
+    <GapChart
+      beside={league.name ?? undefined}
+      least={LEAST_GAP}
+      caption={<span className="xn">{moneyCaption(money, league, kind)}</span>}
+      axis={
+        <>
+          Round of {halfOf(money)}
+          <span className="max-sm:hidden">
+            {' '}
+            and their {kind === MoneyKind.gear ? 'gear value' : 'credits left'} in it
+          </span>
+        </>
+      }
+      steps={money[kind].by_round.map((amount, i) => {
+        const gap = gapAt(money, league, kind, i)
+        return {
+          key: String(i),
+          label: i + 1,
+          gap,
+          text: gap === null ? '' : gapInThousands(gap),
+          amount: amount === null ? undefined : inThousands(amount),
+          few: isThin(money, league, i),
+          tip: roundTip(money, league, kind, i),
+        }
+      })}
+    />
+  )
+}
+
 type MoneyBlockProps = { team: string; window?: string; maps: MapRecord[] }
 
 export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
@@ -45,7 +91,7 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
   const found = ok(q.data)
   const money = found?.money?.find((m) => (m.side ?? '') === side)
   const leagues = money?.leagues ?? []
-  const league = (beside === OWN && leagues[1]) || leagues[0]
+  const league = leagueBeside(leagues, beside === OWN)
   const answer = money && league && moneyAnswer(money, league, kind, map)
   const err = errorOf(q.data)
   return (
@@ -92,34 +138,7 @@ export function MoneyBlock({ team, window, maps }: MoneyBlockProps) {
       )}
       {err && <ErrorNotice code={err.code} params={err.params} />}
       {found && !money && <Note>No rounds to show here.</Note>}
-      {money && league && (
-        <GapChart
-          beside={league.name ?? undefined}
-          least={LEAST_GAP}
-          caption={<span className="xn">{moneyCaption(money, league, kind)}</span>}
-          axis={
-            <>
-              Round of {halfOf(money)}
-              <span className="max-sm:hidden">
-                {' '}
-                and their {kind === MoneyKind.gear ? 'gear value' : 'credits left'} in it
-              </span>
-            </>
-          }
-          steps={money[kind].by_round.map((amount, i) => {
-            const gap = gapAt(money, league, kind, i)
-            return {
-              key: String(i),
-              label: i + 1,
-              gap,
-              text: gap === null ? '' : gapInThousands(gap),
-              amount: amount === null ? undefined : inThousands(amount),
-              few: isThin(money, league, i),
-              tip: roundTip(money, league, kind, i),
-            }
-          })}
-        />
-      )}
+      {money && league && <MoneyChart money={money} league={league} kind={kind} />}
     </Block>
   )
 }

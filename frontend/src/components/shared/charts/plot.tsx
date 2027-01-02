@@ -121,7 +121,7 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen }: Plo
             </span>
             <span className="grid w-full grid-cols-1 content-start justify-items-center gap-1.5 border-t border-border pt-2.5 text-center">
               {picture}
-              <span className="-mx-1 max-w-[calc(100%+8px)] text-label font-semibold tracking-tight break-words">
+              <span className="-mx-1 max-w-[calc(100%+0.5rem)] text-label font-semibold tracking-tight break-words">
                 <GoLink go={go} whole>
                   {name}
                 </GoLink>

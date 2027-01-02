@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { tipOn } from '@/lib/app/tips/tips'
 import { useHeadArt } from '@/hooks/data/use-head-art'
 import { type HeadPicture, loaded } from '@/lib/app/head-picture'
@@ -6,8 +6,9 @@ import { followMask } from './head-mask'
 
 const TINT = 'linear-gradient(90deg, black 15%, transparent 70%)'
 const FADE_MS = 650
-const EDGE = 'inset 0 0 48px 12px color-mix(in oklab, var(--card) 80%, transparent)'
-const SEAM = 'inset 14px 0 18px -10px var(--card), inset -14px 0 18px -10px var(--card)'
+const EDGE = 'inset 0 0 3rem 0.75rem color-mix(in oklab, var(--card) 80%, transparent)'
+const SEAM =
+  'inset 0.875rem 0 1.125rem -0.625rem var(--card), inset -0.875rem 0 1.125rem -0.625rem var(--card)'
 const SLICE_STAGGER_MS = 70
 const DONE_MS = FADE_MS + 7 * SLICE_STAGGER_MS
 const EASE = 'motion-safe:duration-650 motion-safe:ease-out'
@@ -48,7 +49,7 @@ function ArtLayer({ art, fresh }: ArtLayerProps) {
         <span
           key={index}
           {...tipOn(tip)}
-          className={`${index < all.length - 3 ? 'hidden md:block ' : ''}${tip ? 'md:pointer-events-auto' : ''} w-[132px] min-w-0 bg-card bg-no-repeat motion-safe:transition-[opacity,translate] ${EASE} ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
+          className={`${index < all.length - 3 ? 'hidden md:block ' : ''}${tip ? 'md:pointer-events-auto' : ''} w-33 min-w-0 bg-card bg-no-repeat motion-safe:transition-[opacity,translate] ${EASE} ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
           style={{
             backgroundImage: `url(${image})`,
             backgroundSize: size,
@@ -70,13 +71,16 @@ export function HeadArt() {
   })
   const nextKey = useRef(1)
   const shown = layers.at(-1)?.art.id
+  const latest = useEffectEvent(() => art)
   useEffect(() => {
-    if (!art) return
-    lastArt = art
-    if (art.id === shown) return
+    const next = latest()
+    if (!next) return
+    lastArt = next
+    if (next.id === shown) return
     let live = true
-    void loaded(art).then(() => {
-      if (live) setLayers((all) => [...all, { key: nextKey.current++, art, fresh: true }].slice(-2))
+    void loaded(next).then(() => {
+      if (!live) return
+      setLayers((all) => [...all, { key: nextKey.current++, art: next, fresh: true }].slice(-2))
     })
     return () => {
       live = false

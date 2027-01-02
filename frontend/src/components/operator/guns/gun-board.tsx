@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { BuyKind, usePlayers } from '@/api/generated'
-import type { GunWin, Share as ShareValue } from '@/api/generated'
+import type { GunWin, Player, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/charts/bars'
 import { GoLink, GoSign } from '@/components/shared/layout/go'
 import { Block, Note, Seg } from '@/components/shared/layout/block'
@@ -13,7 +13,7 @@ import { solid } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { LeagueBeside } from '@/components/shared/pictures/league'
 import { cn } from '@/lib/utils'
-import { chosenFirst, gunsOfBuy, KINDS, playerGuns } from './guns-data'
+import { chosenFirst, gunsOfBuy, KINDS, playerGuns, usualBuy } from './guns-data'
 
 const PLAYER_KINDS = [
   [BuyKind.full, 'Kills'],
@@ -23,7 +23,7 @@ const SHOWN = 8
 
 const TEXT = {
   team: {
-    lead: 'Held: rounds with the gun. Won: rounds won with it. White line: the league.',
+    lead: 'Held: rounds with the gun. Won: rounds won with it.',
     sub: 'Rounds a player had the gun after the buy, and how many of them the team won.',
   },
   full: {
@@ -36,7 +36,30 @@ const TEXT = {
   },
 }
 
-export const boardOf = (rows: GunWin[], buy: BuyKind) => gunsOfBuy(rows, buy).slice(0, SHOWN)
+export const boardOf = (rows: GunWin[], buy: BuyKind, gun?: string) =>
+  chosenFirst(gunsOfBuy(rows, buy), gun).slice(0, SHOWN)
+
+type BoardPick = { rows: GunWin[]; player?: Player; buy: BuyKind; gun?: string }
+
+function boardCards({ rows, player, buy, gun }: BoardPick): Omit<GunBarsProps, 'unit'>[] {
+  if (!player)
+    return boardOf(rows, buy, gun).map((g) => ({
+      weapon: g.weapon,
+      rows: [
+        ['Held', g.held, g.league_held],
+        ['Won', g.won, g.league_won],
+      ],
+    }))
+  const word = buy === BuyKind.pistol ? 'Held' : 'Kills'
+  return chosenFirst(playerGuns(player, buy), gun)
+    .slice(0, SHOWN)
+    .map((g) => ({ weapon: g.weapon, rows: [[word, g.share]] }))
+}
+
+function noneOf(first?: string, gun?: string) {
+  if (!first) return 'No rounds to show here.'
+  return gun && first !== gun && `${capitalise(gun)}: none in this window.`
+}
 
 type GunBoardProps = {
   team: string
@@ -44,30 +67,26 @@ type GunBoardProps = {
   map?: string
   player?: string
   gun?: string
+  aside?: string
 }
 
-export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProps) {
+export function GunBoard({ team, window, map, player: asked, gun, aside }: GunBoardProps) {
   const { pick: who = asked } = usePick('who')
   const data = ok(usePlayers(team, { window, map }).data)
   const rows = data?.gun_wins ?? []
   const players = data?.players.filter((p) => p.guns.length > 0 || p.weapon_kills.length > 0) ?? []
-  const isPistol = players.some((p) => p.guns.some((g) => g.kind === 'pistol' && g.weapon === gun))
-  const [buy, setBuy] = useChoice('buy', KINDS, isPistol ? BuyKind.pistol : BuyKind.full)
-  if (rows.length === 0 && players.length === 0) return null
   const player = players.find((p) => p.name === who)
-  const guns = chosenFirst(boardOf(rows, buy), gun)
-  const own = player ? chosenFirst(playerGuns(player, buy), gun).slice(0, SHOWN) : []
-  const [first] = player ? own : guns
-  const none = !first
-    ? 'No rounds to show here.'
-    : gun && first.weapon !== gun && `${capitalise(gun)}: none in this window.`
-  const word = buy === BuyKind.pistol ? 'Held' : 'Kills'
-  const unit = !player ? 'player rounds' : word === 'Kills' ? 'kills' : 'rounds'
+  const [buy, setBuy] = useChoice('buy', KINDS, usualBuy(rows, players, gun, !!player))
+  if (rows.length === 0 && players.length === 0) return null
+  const cards = boardCards({ rows, player, buy, gun })
+  const none = noneOf(cards[0]?.weapon, gun)
+  const unit = !player ? 'player rounds' : buy === BuyKind.pistol ? 'rounds' : 'kills'
   return (
     <Block
       mark="crosshair"
       title={player ? `Guns of ${player.name}` : 'Guns'}
       {...TEXT[player ? (buy === BuyKind.pistol ? 'pistol' : 'full') : 'team']}
+      aside={aside}
       controls={
         <Seg
           label={player ? 'Show' : 'Buy'}
@@ -79,24 +98,11 @@ export function GunBoard({ team, window, map, player: asked, gun }: GunBoardProp
     >
       {none && <Note>{none}</Note>}
       <ul className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
-        {player
-          ? own.map((g) => (
-              <GunCard key={g.weapon} weapon={g.weapon} map={map} chosen={g.weapon === gun}>
-                <GunBars weapon={g.weapon} unit={unit} rows={[[word, g.share]]} />
-              </GunCard>
-            ))
-          : guns.map((g) => (
-              <GunCard key={g.weapon} weapon={g.weapon} map={map} chosen={g.weapon === gun}>
-                <GunBars
-                  weapon={g.weapon}
-                  unit={unit}
-                  rows={[
-                    ['Held', g.held, g.league_held],
-                    ['Won', g.won, g.league_won],
-                  ]}
-                />
-              </GunCard>
-            ))}
+        {cards.map((c) => (
+          <GunCard key={c.weapon} weapon={c.weapon} map={map} chosen={c.weapon === gun}>
+            <GunBars {...c} unit={unit} />
+          </GunCard>
+        ))}
       </ul>
     </Block>
   )

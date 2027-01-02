@@ -2,6 +2,7 @@ import { useSettling } from '@/hooks/screen/use-settling'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { Menu, X, type LucideIcon } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
+import { rem } from '@/lib/app/grow'
 import { cn } from '@/lib/utils'
 import { useActiveMark } from '@/hooks/screen/use-active-mark'
 import { chooseTarget, NAV, navOf, pageOf, tabOf, UNSCOUTED, USES } from '@/lib/nav/nav'
@@ -46,7 +47,7 @@ function useNavTeam() {
 function Brand() {
   const team = useNavTeam()
   const className = cn(
-    'flex max-w-full items-center gap-2.5 overflow-hidden text-[length:calc(18px*var(--fs,1))] font-semibold',
+    'flex max-w-full items-center gap-2.5 overflow-hidden text-[length:var(--text-lg)] font-semibold',
     'pl-0.5 max-lg:min-h-11',
   )
   const mark = (
@@ -257,7 +258,7 @@ export function AppShell() {
       <div data-app className="flex min-h-svh">
         <a
           href="#main"
-          className="sr-only rounded-md bg-card font-medium ring-2 ring-brand focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2"
+          className="sr-only rounded-md bg-card font-medium ring-[0.125rem] ring-brand focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2"
         >
           Skip to the page
         </a>
@@ -270,7 +271,7 @@ export function AppShell() {
             'sticky top-0 isolate hidden h-svh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border py-5 transition-[width] duration-(--rail-dur) ease-(--rail-ease) data-dragging:transition-none data-dragging:select-none lg:flex print:hidden',
             'px-3',
           )}
-          style={{ width: rail ? RAIL : width }}
+          style={{ width: rem(rail ? RAIL : width) }}
         >
           <ResizeEdge />
           <SidebarSky />
@@ -303,7 +304,7 @@ export function AppShell() {
             tabIndex={-1}
             data-settling={settling || undefined}
             aria-busy={settling}
-            className="mx-auto min-h-[calc(100svh-57px)] lg:min-h-svh w-full outline-none max-w-[1360px] flex-1 px-4 pt-(--g) pb-20 sm:px-6 lg:px-8 lg:pt-14 min-[90rem]:px-12 print:min-h-0"
+            className="mx-auto min-h-[calc(100svh-3.5rem-1px)] lg:min-h-svh w-full outline-none max-w-340 flex-1 px-4 pt-(--g) pb-20 sm:px-6 lg:px-8 lg:pt-14 min-[90rem]:px-12 print:min-h-0"
           >
             <ApiDownBanner />
             <Page />

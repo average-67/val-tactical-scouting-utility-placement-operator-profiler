@@ -1,6 +1,7 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { create } from 'zustand'
+import { grown } from '@/lib/app/grow'
 import { readStored, writeStored } from '@/lib/app/kept/storage'
 
 export const RAIL = 64
@@ -43,7 +44,7 @@ export function ResizeEdge() {
     const side = edge.closest('aside')
     side?.setAttribute('data-dragging', '')
     const before = useRail.getState().width
-    const move = (e: PointerEvent) => resize(e.clientX)
+    const move = (e: PointerEvent) => resize(e.clientX / grown())
     edge.setPointerCapture(down.pointerId)
     edge.addEventListener('pointermove', move)
     edge.addEventListener(

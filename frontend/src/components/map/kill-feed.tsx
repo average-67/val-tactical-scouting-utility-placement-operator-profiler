@@ -8,7 +8,10 @@ const SHOWN = 5
 
 export const Face = ({ look, children }: { look: string; children: ReactNode }) => (
   <span
-    className={cn('grid size-8 shrink-0 overflow-hidden rounded-full border-2 bg-background', look)}
+    className={cn(
+      'grid size-8 shrink-0 overflow-hidden rounded-full border-[0.125rem] bg-background',
+      look,
+    )}
   >
     <span className="col-start-1 row-start-1 grid place-items-center [&_img]:scale-115">
       {children}

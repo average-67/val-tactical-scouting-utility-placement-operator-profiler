@@ -6,6 +6,7 @@ import { TeamBadge } from '@/components/teams/team-badge'
 import { ReplayMark } from './replay-mark'
 import { useLinks } from '@/hooks/address/use-links'
 import { useTeamList } from '@/hooks/data/use-teams'
+import { tipOn } from '@/lib/app/tips/tips'
 import type { Go } from '@/lib/nav/go'
 import { dateTip } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
@@ -36,6 +37,21 @@ export function MatchRow({ s, go, onPick, on, news }: MatchRowProps) {
   const rival = options.find((o) => o.slug === s.opponent)
   const { word, look } = resultOf(s)
   const score = `${s.score.count}:${s.score.total - s.score.count}`
+  const said = [name(s.opponent), `${word} ${score}`, dateTip(s.date), news, s.event]
+  const open = (
+    <GoLink
+      go={go}
+      whole
+      label={said.filter(Boolean).join(', ')}
+      className="flex items-center gap-1"
+    >
+      <span className={cn('font-label text-section font-bold tabular-nums', look)}>
+        {score}
+        <span className="sr-only">, {word}</span>
+      </span>
+      {go && <ChevronRight aria-hidden className="size-4 text-muted-foreground" />}
+    </GoLink>
+  )
   const inner = (
     <>
       <TeamBadge
@@ -62,18 +78,7 @@ export function MatchRow({ s, go, onPick, on, news }: MatchRowProps) {
           {s.games.some((g) => g.detail) && <ReplayMark labelled />}
         </span>
       </span>
-      <GoLink
-        go={go}
-        whole
-        label={`${name(s.opponent)}, ${word} ${score}, ${dateTip(s.date)}, ${s.event}`}
-        className="flex items-center gap-1"
-      >
-        <span className={cn('font-label text-section font-bold tabular-nums', look)}>
-          {score}
-          <span className="sr-only">, {word}</span>
-        </span>
-        {go && <ChevronRight aria-hidden className="size-4 text-muted-foreground" />}
-      </GoLink>
+      {news ? <span {...tipOn(news)}>{open}</span> : open}
     </>
   )
   return onPick ? (

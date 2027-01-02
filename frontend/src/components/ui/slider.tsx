@@ -9,7 +9,7 @@ function Slider({ className, label, ...props }: SliderProps) {
     <SliderPrimitive.Root
       data-slot="slider"
       className={cn(
-        'relative flex touch-none items-center select-none data-disabled:opacity-50 data-[orientation=horizontal]:h-5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-4 data-[orientation=vertical]:flex-col',
+        'relative flex touch-none items-center select-none data-disabled:opacity-50 data-[orientation=horizontal]:h-6 data-[orientation=horizontal]:w-full max-md:data-[orientation=horizontal]:h-11 pointer-coarse:data-[orientation=horizontal]:h-11 data-[orientation=vertical]:h-full data-[orientation=vertical]:w-4 data-[orientation=vertical]:flex-col',
         className,
       )}
       {...props}
@@ -26,7 +26,7 @@ function Slider({ className, label, ...props }: SliderProps) {
       <SliderPrimitive.Thumb
         data-slot="slider-thumb"
         aria-label={label}
-        className="block size-3 rounded-full border-2 border-primary bg-background focus-visible:outline-2 focus-visible:outline-ring"
+        className="block size-3 rounded-full border-[0.125rem] border-primary bg-background focus-visible:outline-2 focus-visible:outline-ring"
       />
     </SliderPrimitive.Root>
   )

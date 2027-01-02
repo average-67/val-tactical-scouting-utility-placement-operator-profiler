@@ -51,6 +51,7 @@ it('counts all maps, or the last 5, 10 or 20, and offers only what there is', ()
   expect(page.counted.at(-1)).toBe(30)
   fireEvent.click(screen.getByRole('button', { name: 'Last 20' }))
   expect(page.counted.at(-1)).toBe(20)
+  expect(screen.getByText(/Counted from 20 maps/)).toBeTruthy()
   expect(screen.getAllByRole('listitem')).toHaveLength(5)
   unmount()
   page.maps = 10

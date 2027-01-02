@@ -214,7 +214,7 @@ export const clampSize = (n: number) => Math.min(COLS, Math.max(MIN_COLS, Math.r
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5))
 
-export function placePin(pins: Pin[] = [], name: string, x: number, y: number, index?: number) {
+export function placePin(pins: Pin[] = [], { name, x, y }: Pin, index?: number) {
   const pin = { name, x: clamp01(x), y: clamp01(y) }
   return index === undefined ? [...pins, pin] : pins.map((p, i) => (i === index ? pin : p))
 }
@@ -246,13 +246,9 @@ export function moveToken(rows: BoardRow[], from: Place, to: Place) {
   return rows.map((r) => (r === a || r === b ? { ...r, items: items(r), ...carry(r) } : r))
 }
 
-export function addToken(
-  rows: BoardRow[],
-  row: string,
-  name: string,
-  index?: number,
-  value?: string,
-) {
+type NewToken = { row: string; name: string; index?: number; badge?: string }
+
+export function addToken(rows: BoardRow[], { row, name, index, badge: value }: NewToken) {
   const r = rows.find((x) => x.id === row)
   if (!r || r.items.includes(name) || r.items.length >= r.max) return rows
   const items = [...r.items]

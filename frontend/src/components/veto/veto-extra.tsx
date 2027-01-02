@@ -92,7 +92,7 @@ export function OpponentBansBlock({ flags }: OppBansProps) {
       mark="ban"
       title="Best maps banned"
       sub="Series where the opponent's first ban took the map."
-      lead="Past the league line: opponents take the map away on purpose."
+      lead="Above the league: opponents take the map away on purpose."
       few="series"
     >
       <div className={LABEL}>

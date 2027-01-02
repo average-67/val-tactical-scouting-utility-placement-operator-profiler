@@ -29,7 +29,11 @@ export function MapDrop({ block, pins, setPins, editing, children }: MapDropProp
         if (!tap || (e.target as Element).closest('.ed-pin')) return
         const r = e.currentTarget.getBoundingClientRect()
         setPins(
-          placePin(pins, ed.picked, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height),
+          placePin(pins, {
+            name: ed.picked,
+            x: (e.clientX - r.left) / r.width,
+            y: (e.clientY - r.top) / r.height,
+          }),
         )
         ed.say(`${ed.picked} placed on the map.`)
         ed.pick('')
@@ -97,7 +101,8 @@ function PinIcon({ block, pin, index, pins, setPins, editing }: PinIconProps) {
         onKeyDown={(e) => {
           const step = DIRS[e.key]
           if (step) {
-            setPins(placePin(pins, pin.name, pin.x + step[0] * 0.02, pin.y + step[1] * 0.02, index))
+            const to = { name: pin.name, x: pin.x + step[0] * 0.02, y: pin.y + step[1] * 0.02 }
+            setPins(placePin(pins, to, index))
             ed.say(`${pin.name} moved on the map.`)
           } else if (e.key === 'Delete' || e.key === 'Backspace') {
             const box = e.currentTarget.parentElement

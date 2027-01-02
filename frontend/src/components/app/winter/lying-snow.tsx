@@ -7,19 +7,19 @@ const DRIFTS = {
     shape: { peak: 12, reach: 42, deep: 5, seed: 1 },
     rows: 14,
     edge: 8,
-    look: '-top-6 w-1/2 max-w-[450px]',
+    look: '-top-6 w-1/2 max-w-112.5',
   },
   middle: {
     shape: { peak: 14, reach: 26, deep: 4, seed: 4 },
     rows: 11,
     edge: 6,
-    look: '-top-[18px] w-1/2 max-w-[300px]',
+    look: '-top-4.5 w-1/2 max-w-75',
   },
   small: {
     shape: { peak: 9, reach: 22, deep: 3.4, seed: 2 },
     rows: 9,
     edge: 4,
-    look: '-top-3 w-2/3 max-w-[220px]',
+    look: '-top-3 w-2/3 max-w-55',
   },
 }
 

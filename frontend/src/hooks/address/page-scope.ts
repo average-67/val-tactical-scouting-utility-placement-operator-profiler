@@ -38,20 +38,12 @@ export function rankPageMaps(
   return { played, top: met || !maps ? topMap(played) : topOverviewMap(maps) }
 }
 
-export function usePageMap(against?: string, enabled = true, startWindow?: string) {
+export function usePageMap(against?: string) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
-  const window = search.window ?? startWindow
-  const f = useFilterValues(
-    team,
-    { window },
-    { query: { enabled: enabled && !!team && !!against } },
-  )
-  const overview = useOverview(
-    team,
-    { window },
-    { query: { enabled: enabled && !!team && !against } },
-  )
+  const window = search.window
+  const f = useFilterValues(team, { window }, { query: { enabled: !!team && !!against } })
+  const overview = useOverview(team, { window }, { query: { enabled: !!team && !against } })
   const met =
     against && f.data?.status === 200
       ? f.data.data.opponents?.find((o) => o.value === against)

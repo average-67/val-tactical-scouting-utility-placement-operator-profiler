@@ -12,7 +12,7 @@ export const deathOf = (one: Pick<OneRoundOut, 'kills'>, who: StepWho, name: str
 export const aliveAt = (one: Pick<OneRoundOut, 'kills' | 'paths'>, who: StepWho, t: number) =>
   one.paths.filter((p) => p.who === who && (deathOf(one, who, p.name) ?? Infinity) > t).length
 
-export const SPIKE_WORD: Record<SpikeAct, string> = {
+const SPIKE_WORD: Record<SpikeAct, string> = {
   [SpikeAct.planted]: 'planted',
   [SpikeAct.defuse_started]: 'began to defuse',
   [SpikeAct.defused]: 'defused',

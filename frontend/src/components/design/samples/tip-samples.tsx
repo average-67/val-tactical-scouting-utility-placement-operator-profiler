@@ -12,7 +12,7 @@ const THEMES = [
 ] as const
 
 const TRIGGER =
-  'w-fit rounded-sm text-label text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:py-2'
+  'w-fit rounded-sm text-label text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:py-2'
 
 type TipFrameProps = { name: string; tip: TipData }
 

@@ -199,6 +199,7 @@ One row per notable session, newest at the bottom. Keep cells short; details bel
 | 2026-12-31 | bury7 | Qodana (community Python linter) | Bring the check back after the Qodana Cloud trial ended, and clear what it had missed since | 64 findings: hidden outer names, names set inside a condition, extra parentheses, a missing `super().__init__()`. No bug among them; Claude Code fixed them. Switched off: the protected member check, because it flags the public `_replace` and `_fields` of named tuples and ruff checks the same | 0 findings, without a token; every number of the evaluation stayed the same | `qodana.yaml`, `code_quality.yml` |
 | 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the new widget names | Three findings: two titles that did not fit when no spot or only an agent is chosen, and an old title in a Junie command. Wrote no files | Fixed the two titles; the command is an old task and stays | `feat/widget-names` |
 | 2026-12-31 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the fixes of the style review | No findings. Wrote no files | Nothing to change | `fix/heavy-style-findings` |
+| 2027-01-02 | zdtexus | Junie CLI (Junie Lite, read-only) | Review the whole frontend change before the merge, in three parts at once | Two findings: "Trades" is hidden when nobody traded, and the waves are not drawn again after a browser zoom. Wrote no files | Both stay: a table of zeros says nothing, and the waves keep their size on purpose | `refactor/railway-frontend` |
 
 ## Air review findings and their fixes
 
@@ -246,5 +247,3 @@ The Air review of `feat/backend` (2026-12-09, [screenshot](img/2026-12-09-air-re
 | Map slices of the Operator answer: the league opening duels were not subtracted across maps (one duel could be left) | Fixed: `across_slices` includes the league cells; test in `tests/unit/export/test_remainder.py` |
 | One scope (Junie Lite, 2026-12-12): `/filters` `opponent_maps` counts were published without settling against the window's maps, so a window minus its listed opponents could leave one map | Fixed: `6a84990` (`settle_counts`, leak scan `one_game_remainder`, `tests/unit/export/test_opponent_counts.py`) |
 | One scope (Junie Lite): the utility layer's `casts_total`/`casts_drawn` are bare counts, not `x/n` | Accepted: the pair is one sample (drawn of total casts), named as the brief asked; the page prints "73 of 110 casts drawn" |
-| 2026-12-31 | zdtexus |
-| 2026-12-31 | bury7 |

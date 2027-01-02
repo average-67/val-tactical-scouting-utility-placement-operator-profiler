@@ -9,37 +9,20 @@ import { cn } from '@/lib/utils'
 import type { Go } from '@/lib/nav/go'
 import { HoldsUp, type TestedCall } from '@/components/shared/cards/holds-up'
 import { Legend } from './legend'
-import { LeagueLine } from '@/components/shared/pictures/marks'
 import { Row, Rows } from '@/components/shared/layout/row'
 import { Share } from './share'
 
 export type League = ShareValue | number | null
 
-const placeOf = (league?: League) =>
-  typeof league === 'number' ? league : live(league) ? pct(league) : undefined
-
-type LineAt = { at: number; look: string }
-
 type ShareBarProps = {
   share: ShareValue
   won?: ShareValue
-  league?: League
-  lines?: LineAt[]
   fill?: string
   sm?: boolean
   className?: string
 }
 
-export function ShareBar({
-  won,
-  share,
-  league,
-  lines = [],
-  fill = 'bg-bar',
-  sm,
-  className,
-}: ShareBarProps) {
-  const at = placeOf(league)
+export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBarProps) {
   return (
     <span
       aria-hidden
@@ -66,10 +49,6 @@ export function ShareBar({
           )}
         </span>
       )}
-      {at !== undefined && <LeagueLine at={at} />}
-      {lines.map((line) => (
-        <LeagueLine key={line.look} {...line} />
-      ))}
     </span>
   )
 }
@@ -79,7 +58,7 @@ type DashesProps = { part: number; look?: string }
 export const Dashes = ({ part, look = 'bg-bar' }: DashesProps) => (
   <span
     aria-hidden
-    className="mt-1.5 block h-bar-sm w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_4px,transparent_4px_5.78px)]"
+    className="mt-1.5 block h-bar-sm w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_0.25rem,transparent_0.25rem_0.36125rem)]"
   >
     <span className={cn('bar-fill block h-full', look)} style={{ width: `${100 * part}%` }} />
   </span>
@@ -89,11 +68,9 @@ export type BarItem = {
   key: string
   label: ReactNode
   icon?: ReactNode
-  share?: ShareValue
-  rate?: ShareValue
+  share: ShareValue
   won?: ShareValue
   ref?: League
-  lines?: LineAt[]
   name?: string
   hint?: string
   unit?: string
@@ -139,7 +116,7 @@ export function BarList({
   return (
     <Rows label={label} labelWidth={wide ? WIDE_LABEL : undefined}>
       {items.map((it, i) => {
-        const share = (it.share ?? it.rate) as ShareValue
+        const { share } = it
         const counted = it.unit ?? unit
         return (
           <Row
@@ -178,7 +155,7 @@ export function BarList({
             onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
             onPick={onPick && (() => onPick(it.key))}
           >
-            <ShareBar share={share} won={it.won} league={it.ref} lines={it.lines} fill={it.fill} />
+            <ShareBar share={share} won={it.won} fill={it.fill} />
           </Row>
         )
       })}

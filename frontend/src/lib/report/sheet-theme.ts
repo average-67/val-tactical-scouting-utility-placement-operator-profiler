@@ -1,5 +1,6 @@
 import { readStored, writeStored } from '@/lib/app/kept/storage'
 import { useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import { useTheme } from '@/lib/app/theme'
 import { create } from 'zustand'
 
@@ -34,7 +35,7 @@ const onPrint = (changed: () => void) => {
       event,
       () => {
         printing = now
-        changed()
+        flushSync(changed)
       },
       stop,
     )

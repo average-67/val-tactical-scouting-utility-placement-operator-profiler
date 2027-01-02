@@ -15,7 +15,7 @@ const least = (part: number) => (part > 0 ? 2 : 0)
 type BarsProps = { bars: TipBar[] }
 
 const Bars = ({ bars }: BarsProps) => (
-  <div className="grid gap-[5px]">
+  <div className="grid gap-1.25">
     {bars.map((bar, i) => (
       <span key={i} className="relative block h-bar rounded-full bg-track">
         <span
@@ -80,7 +80,7 @@ function Donut({ parts, total = sumOf(parts) }: PartsProps) {
         <span
           key={i}
           className={cn(
-            'absolute top-0 left-[21px] h-[6px] w-0.5 origin-[1px_22px]',
+            'absolute top-0 left-5.25 h-1.5 w-0.5 origin-[0.0625rem_1.375rem]',
             looks[i] ?? 'bg-foreground/12',
           )}
           style={{ rotate: `${(360 * i) / TICKS}deg` }}
@@ -115,9 +115,9 @@ function Line({ points, league, at, top }: LineProps) {
   return (
     <div>
       <div className="relative h-14">
-        <div className="absolute inset-[5px]">
+        <div className="absolute inset-1.25">
           <span
-            className="absolute -inset-y-[5px] w-px -translate-x-1/2 bg-line-strong"
+            className="absolute -inset-y-1.25 w-px -translate-x-1/2 bg-line-strong"
             style={{ left: `${x(at)}%` }}
           />
           <svg
@@ -125,12 +125,12 @@ function Line({ points, league, at, top }: LineProps) {
             preserveAspectRatio="none"
             className="tip-wipe absolute inset-0 size-full overflow-visible fill-none [&_path]:[stroke-linecap:round] [&_path]:[stroke-linejoin:round] [&_path]:[vector-effect:non-scaling-stroke]"
           >
-            {league && <path d={path(league)} className="stroke-chart-5 stroke-[1.5]" />}
-            <path d={path(points.map((p) => p.value))} className="stroke-bar stroke-2" />
+            {league && <path d={path(league)} className="stroke-chart-5 stroke-[0.09375rem]" />}
+            <path d={path(points.map((p) => p.value))} className="stroke-bar stroke-[0.125rem]" />
           </svg>
           {value !== null && (
             <span
-              className="tip-fade absolute size-[9px] -translate-1/2 rounded-full bg-bar ring-2 ring-popover"
+              className="tip-fade absolute size-2.25 -translate-1/2 rounded-full bg-bar ring-[0.125rem] ring-popover"
               style={{ left: `${x(at)}%`, top: `${y(value)}%` }}
             />
           )}

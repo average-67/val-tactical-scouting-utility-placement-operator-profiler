@@ -1,15 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import type { MouseEvent } from 'react'
-import { type Player, usePlayers } from '@/api/generated'
+import { usePlayers } from '@/api/generated'
 import { Columns } from '@/components/shared/charts/columns'
 import { TeamName } from '@/components/shared/layout/names'
 import { Block, Seg } from '@/components/shared/layout/block'
-import { Face } from '@/components/shared/charts/pair-table'
+import { Face, FormerNote, NO_DATA } from '@/components/shared/charts/pair-table'
 import { Stack } from '@/components/shared/charts/stack'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useChoice } from '@/hooks/address/use-pick'
 import { usePageSearch, useTab, useTeamList } from '@/hooks/data/use-teams'
-import { FormerNote, NoDetail } from '@/components/players/no-detail'
 import { kindLabel } from '@/hooks/data/utility-view'
 import { carryOpponent } from '@/lib/nav/carry'
 import { staysInTab } from '@/lib/nav/go'
@@ -25,6 +24,7 @@ import { mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
 import {
+  aMap,
   amountText,
   KIND_FILL,
   playersUsage,
@@ -67,7 +67,6 @@ export function UsageBlock({ team, opponent, window, map, aside }: UsageBlockPro
             ...side,
             whole: usageOf(out.utility, use),
             players: playersUsage(out, use),
-            lineup: out.players,
             games: out.games,
           },
         ]
@@ -75,7 +74,7 @@ export function UsageBlock({ team, opponent, window, map, aside }: UsageBlockPro
   )
   if (sides.length < (opponent ? 2 : 1)) return null
   const scale = scaleTo(
-    Math.max(...sides.flatMap((s) => s.players.map((p) => p.total / p.maps)), 0),
+    Math.max(...sides.flatMap((s) => s.players.map((p) => aMap(p.total, p))), 0),
   )
   return (
     <Block
@@ -83,7 +82,7 @@ export function UsageBlock({ team, opponent, window, map, aside }: UsageBlockPro
       busy={mine.isPlaceholderData || theirs.isPlaceholderData}
       title={`${TITLE[use]}${map ? ` on ${mapTitle(map)}` : ''}`}
       lead={`Average per map, over ${sides.map((s) => mapsText(s.whole.maps, s.games)).join(' and ')}.`}
-      sub="GRID gives skills only for the maps of the hackathon's events; the others have results alone. Press a kind or a player to open their page. Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the players with round detail, with an earlier team when they have none here."
+      sub="GRID gives skills only for the maps of the hackathon's events; the others have results alone. Press a kind or a player to open their page. Unused: a charge still in hand when a round ended, also of a player who died. One kept for the next round counts again there. Dashes and other movement are left out. Bars: the current players, at an earlier team when they have no round detail here."
       aside={aside}
       controls={<Seg label="Show" value={use} options={USES} onChange={setUse} />}
     >
@@ -111,12 +110,11 @@ type TeamUsageProps = {
   map?: string
   whole: Usage
   players: PlayerUsage[]
-  lineup: Player[]
   use: Use
   scale: Scale
 }
 
-function TeamUsage({ slug, vs, map, whole, players, lineup, use, scale }: TeamUsageProps) {
+function TeamUsage({ slug, vs, map, whole, players, use, scale }: TeamUsageProps) {
   const { options } = useTeamList()
   const open = useOpen(slug, vs, map)
   const tag = options.find((t) => t.slug === slug)?.tag ?? slug
@@ -141,12 +139,7 @@ function TeamUsage({ slug, vs, map, whole, players, lineup, use, scale }: TeamUs
         </p>
       </div>
       <Kinds open={open} whole={whole} players={players} use={use} />
-      <Bars open={open} players={players} use={use} scale={scale} />
-      <NoDetail
-        lineup={lineup}
-        shown={players.map((p) => p.name)}
-        former={players.some((p) => p.former)}
-      />
+      {players.length > 0 && <Bars open={open} players={players} use={use} scale={scale} />}
     </section>
   )
 }
@@ -172,7 +165,7 @@ function useOpen(slug: string, vs?: string, map?: string) {
 }
 
 function kindCard(kind: string, whole: Usage, players: PlayerUsage[], use: Use): TipCard {
-  const per = (u: Usage) => (u.parts.find((p) => p.kind === kind)?.count ?? 0) / u.maps
+  const per = (u: Usage) => aMap(u.parts.find((p) => p.kind === kind)?.count ?? 0, u)
   const most = Math.max(0, ...players.map(per))
   const count = whole.parts.find((p) => p.kind === kind)?.count ?? 0
   const bars = players
@@ -269,15 +262,15 @@ function Bars({ open, players, use, scale }: BarsProps) {
         label="By player"
         scale={scale}
         steps={players.map((player) => {
-          const { name, agent, former, at, maps, total, parts } = player
+          const { name, agent, at, maps, total, parts } = player
           return {
             key: name,
             few: maps < GREY_UNDER,
-            link: former ? undefined : open('player', name),
-            tip: playerCard(player, use),
+            link: open('player', name),
+            tip: maps ? playerCard(player, use) : NO_DATA,
             parts: parts.map(({ kind, count }) => ({
               key: kind,
-              value: count / maps,
+              value: aMap(count, player),
               fill: KIND_FILL[kind],
             })),
             foot: (
@@ -288,13 +281,12 @@ function Bars({ open, players, use, scale }: BarsProps) {
                     maps < GREY_UNDER && 'text-muted-foreground',
                   )}
                 >
-                  {amountText(total / maps)}
+                  {maps ? amountText(total / maps) : <span className="sr-only">{NO_DATA}</span>}
                 </span>
                 <Face name={name} agent={agent} />
                 <span className="max-w-full text-center text-label font-semibold wrap-anywhere in-aria-[current=page]:text-accent-text sm:truncate">
                   {name}
                 </span>
-                {former && <FormerNote />}
                 {at && <FormerNote>at {teamName(at)}</FormerNote>}
               </>
             ),

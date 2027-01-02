@@ -1,5 +1,7 @@
 export type Rgb = number[]
 
+export type Ring = { x: number; y: number; far: number }
+
 export type SceneContext = {
   ctx: CanvasRenderingContext2D
   canvas: HTMLCanvasElement
@@ -10,7 +12,7 @@ export type SceneContext = {
   light: boolean
   speed?: number
   pointer: { x: number; y: number; on: boolean }
-  clicks: { x: number; y: number }[]
+  rings: Ring[]
 }
 
 export type Scene = {

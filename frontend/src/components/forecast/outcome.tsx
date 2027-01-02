@@ -2,7 +2,7 @@ import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-type Said = { who: string; name: string; art: ReactNode; right?: boolean }
+type Said = { who: string; name: ReactNode; art: ReactNode; right?: boolean }
 
 export const Mark = ({ right }: { right: boolean }) => {
   const Icon = right ? Check : X
@@ -16,7 +16,7 @@ export const Mark = ({ right }: { right: boolean }) => {
 
 type OutcomeProps = {
   title: string
-  taken: string
+  taken: ReactNode
   said: Said[]
   why?: string
   children?: ReactNode

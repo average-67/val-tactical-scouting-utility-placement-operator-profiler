@@ -42,8 +42,14 @@ const show = (roomBeside: boolean, cols = ['Xan', 'Yul']) => {
 
 it('shows both counts, and the rest in the tooltip where there is no room beside them', () => {
   const cells = show(false)
-  expect(cells.map((c) => c.textContent)).toEqual(['20×13', '1×2', '9×9', '—'])
-  expect(cells.map((c) => c.dataset.tip)).toEqual(['20 to 13', '1 to 2', '9 to 9', undefined])
+  expect(cells.map((c) => c.textContent)).toEqual(['20×13', '1×2', '9×9', '×No data yet'])
+  expect(cells.map((c) => c.dataset.tip)).toEqual(['20 to 13', '1 to 2', '9 to 9', 'No data yet'])
+})
+
+it('lets the keyboard reach an empty place too, and leaves out a player against themselves', () => {
+  const cells = show(false, ['Xan', 'Yul', 'Ace'])
+  expect(cells.map((c) => c.tabIndex)).toEqual([0, 0, -1, 0, 0, 0])
+  expect(cells[2]!.textContent).toBe('')
 })
 
 it('says at each count what this count is', () => {
@@ -68,9 +74,9 @@ it('shows the gap and the percent beside the counts of the row or column under t
     '20+761%×13-739%',
     '1-1×2+1',
     '9050%×9050%',
-    '—',
+    '×No data yet',
   ])
-  expect(cells.map((c) => c.dataset.tip)).toEqual(Array(4).fill(undefined))
+  expect(cells.map((c) => c.dataset.tip)).toEqual([undefined, undefined, undefined, 'No data yet'])
   const lit = () => cells.map((c) => c.dataset.lit === 'true')
   fireEvent.pointerEnter(screen.getByRole('rowheader', { name: /Ace/ }))
   expect(lit()).toEqual([true, true, false, false])

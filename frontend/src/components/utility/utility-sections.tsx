@@ -70,6 +70,22 @@ export function useNextSpots(v: UtilityView) {
     }))
 }
 
+function spotStats(spot: Spot) {
+  const there = {
+    label: 'Rounds there',
+    ...numberOf(spot.rounds, 'rounds'),
+    league: solid(spot.league) ? `league ${percentText(spot.league)}` : undefined,
+    tip: shareCard('Rounds there', spot.rounds, { unit: 'rounds', league: spot.league }),
+  }
+  if (spot.median_s === null || spot.timed.count < GREY_UNDER) return [there]
+  const usual = {
+    label: 'Usually at',
+    value: `${Math.round(spot.median_s)} s`,
+    tip: `After the buy phase, ${xOfN(spot.timed, 'casts')}`,
+  }
+  return [there, usual]
+}
+
 export function UtilityHero({ v }: ViewProps) {
   const { rows, allowed, map } = v
   const { spot } = firstSpot(v)
@@ -96,28 +112,7 @@ export function UtilityHero({ v }: ViewProps) {
       }
       ground={map && splash(map)}
       figure={who && portrait(who)}
-      stats={
-        spot && [
-          {
-            label: 'Rounds there',
-            ...numberOf(spot.rounds, 'rounds'),
-            league: solid(spot.league) ? `league ${percentText(spot.league)}` : undefined,
-            tip: shareCard('Rounds there', spot.rounds, {
-              unit: 'rounds',
-              league: spot.league,
-            }),
-          },
-          ...(spot.median_s === null || spot.timed.count < GREY_UNDER
-            ? []
-            : [
-                {
-                  label: 'Usually at',
-                  value: `${Math.round(spot.median_s)} s`,
-                  tip: `After the buy phase, ${xOfN(spot.timed, 'casts')}`,
-                },
-              ]),
-        ]
-      }
+      stats={spot && spotStats(spot)}
     >
       {spot ? (
         `Expect ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()} at ${spot.callout} on ${sideWord(spot.side)}.`

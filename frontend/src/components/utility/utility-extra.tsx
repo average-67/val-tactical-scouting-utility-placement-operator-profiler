@@ -76,7 +76,7 @@ export function TimeBlock({ layer, rows, map, aside }: LayerProps) {
       {times.length === 0 ? (
         <Note>No cast by time for this filter.</Note>
       ) : (
-        <Table label="Utility by time" className="min-w-[580px] [&_:is(td,th)]:px-2">
+        <Table label="Utility by time" className="min-w-145 [&_:is(td,th)]:px-2">
           <caption className="sr-only">Rounds with a cast, by kind and time</caption>
           <thead>
             <tr>

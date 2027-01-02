@@ -17,7 +17,7 @@ function Teams() {
   const all = useTeamList().options
 
   return (
-    <div className="mx-auto max-w-[1300px] lg:-mb-8" data-tip-theme="neutral">
+    <div className="mx-auto max-w-325 lg:-mb-8" data-tip-theme="neutral">
       <PageHead
         title="Choose the team to scout"
         sub="Every page then shows how it plays: maps, utility, the Operator and its habits, each number with the rounds behind it."

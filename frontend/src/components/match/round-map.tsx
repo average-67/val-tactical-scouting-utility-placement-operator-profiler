@@ -39,7 +39,7 @@ import { capitalise, clock, SIDE_LABEL } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { boughtText } from './buys'
 import type { MatchPartProps } from './part'
-import { deathOf, killText, playerAt, sidesOf, spikeText } from './round-facts'
+import { aliveAt, deathOf, killText, playerAt, sidesOf, spikeText } from './round-facts'
 
 const TEXT = { [Side.attacker]: 'text-side-1', [Side.defender]: 'text-side-2' }
 const EDGE = { [Side.attacker]: 'border-side-1', [Side.defender]: 'border-side-2' }
@@ -67,7 +67,7 @@ function Casts({ one, casts }: { one: OneRoundOut; casts: RoundCast[] }) {
   const floor = useFloor(one.map)
   const sides = sidesOf(one)
   const { grid, metre } = one
-  const keyOf = (c: RoundCast) => `${c.who}${c.name}${c.ability}${c.t}${c.u}${c.v}`
+  const keyOf = (c: RoundCast) => String(one.casts.indexOf(c))
   const reaches = casts.map((c) => {
     const cell = Math.floor(c.v * grid) * grid + Math.floor(c.u * grid)
     const shape = { side: sides[c.who], cell, ability: c.ability, aim: c.aim }
@@ -81,7 +81,7 @@ function Casts({ one, casts }: { one: OneRoundOut; casts: RoundCast[] }) {
           key={keyOf(c)}
           {...tipOn(castTip(c))}
           className={cn(
-            'absolute grid size-6 -translate-1/2 place-items-center rounded-sm border-2 bg-background/80',
+            'absolute grid size-6 -translate-1/2 place-items-center rounded-sm border-[0.125rem] bg-background/80',
             EDGE[sides[c.who]],
           )}
           style={at(c)}
@@ -229,12 +229,10 @@ function sideOf({ one, who, slug, t, tag, buy }: SideProps): TeamSide {
       ),
     }
   }
-  const alive = one.paths.filter(
-    (p) => p.who === who && !((deathOf(one, who, p.name) ?? Infinity) <= t),
-  ).length
+  const alive = aliveAt(one, who, t)
   return {
     title: (
-      <span className="grid w-full gap-0.5">
+      <span className="grid w-full grid-cols-1 gap-0.5">
         <span className={cn('flex min-w-0 items-center gap-1.5', TEXT[side])}>
           <TeamBadge slug={slug} tag={tag(slug)} className="size-5" />
           <span className="truncate">
@@ -245,7 +243,7 @@ function sideOf({ one, who, slug, t, tag, buy }: SideProps): TeamSide {
           <span className="truncate">
             {[SIDE_LABEL[side], buy && boughtText(buy)].filter(Boolean).join(', ')}
           </span>
-          <span>{alive} alive</span>
+          <span className="shrink-0">{alive} alive</span>
         </span>
       </span>
     ),
@@ -260,9 +258,10 @@ type RoundMapProps = MatchPartProps & {
 }
 
 export function RoundMap({ s, game, team, number, buys, onNext }: RoundMapProps) {
-  const { pending, res, one } = useRound(team, s.key, game.game_number, number)
+  const asked = { team, series: s.key, game: game.game_number }
+  const { pending, res, one } = useRound({ ...asked, round: number })
   const { options } = useTeamList()
-  useRound(team, s.key, game.game_number, number + 1, !!onNext)
+  useRound({ ...asked, round: number + 1 }, !!onNext)
   if (pending) return <Skeleton role="status" aria-label="Loading" className="late-in h-120" />
   if (!one) return <FailedNote res={res} />
   if (one.paths.length === 0) return <Note>No replay for this round.</Note>

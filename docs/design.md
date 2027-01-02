@@ -7,7 +7,7 @@ Direction: calm and analytical, cool and neutral. The retro side comes from pixe
 ## The kit
 
 - Pages use only the parts on `/design`. A new part goes there first, with its state for few cases, for none and while loading.
-- One bar for every share: `ShareBar`, from zero, with the league as a line. `BarList`, `PairBars`, `PhotoTile`, `IconShares` and `Stat` are built on it.
+- One bar for every share: `ShareBar`, from zero. `BarList`, `PairBars`, `PhotoTile`, `IconShares` and `Stat` are built on it.
 - `tests/design-kit.test.ts` fails when a page draws its own table or bar, or uses a shared part that `/design` does not show.
 
 ## Colour
@@ -85,6 +85,7 @@ The bigger the type, the tighter it is set: letter spacing is -4% on the page ti
 - Space on a 4 px grid: 4, 8, 12, 16, 24, 32. The space between blocks and inside cards is `--g`: 16 px on a phone, 24 px from 1024 px, 32 px from 1440 px. Tiles in one row end at the same height.
 - Corners: 12 px on cards, 8 px on chips, inputs and buttons, 6 px and 4 px on small marks. Round only for avatars, dots and bars.
 - Borders are 1 px in `border`.
+- On a monitor larger than Full HD the whole page grows with it: 2560 by 1440 and 4K show the same layout as Full HD, only larger. So sizes are written in rem, and `px` here means the size up to Full HD. Only thin lines, shadows and breakpoints stay in px. In rem, sizes also follow the text size a reader sets in the browser. Code that computes or measures a size uses `lib/app/grow.ts`.
 
 Layers read as tiles of hardware: a rim of light on top, a bevel at the bottom edge, a soft drop under.
 
@@ -156,7 +157,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - One format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that rounds to zero but is not. On screen the count may move to the tooltip; the printed report keeps it.
 - Few cases, under 8, look the same everywhere: the mark at half strength, the percent in grey, no verdict.
 - A list to choose from leaves out what was seen in under 3% of the games. Where many are left out, one line under it counts them, and the tooltip names them. A zero in a fixed list, such as the maps or the kinds of buy, stays: it says something.
-- The league is one thin line on the bar, and its percent stands right after the team's, behind a trophy.
+- The bar shows the team alone. The league's percent stands right after the team's, behind a trophy. A small tile with a picture keeps it in the tooltip.
 - A row says what its number counts: "First kill in 12 of 20 rounds", not "They play slow".
 
 ## Widgets and graphs
@@ -169,23 +170,23 @@ One look per job, the same in both apps. The files are the same in the two repos
 | One more thing beside the answer | `PictureTile` | a small name, a title with a chevron, a number, its picture on the right half |
 | A few things with a picture and one share | `PhotoTile` | the picture under a dark cover, the name, the number, a 4 px bar |
 | Things to choose from | `PickTiles` | a picture, a name, a share, a 4 px bar at the bottom edge |
-| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100%, the league as a 2 px line over it |
+| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100% |
 | Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right; a row with a colour of its own (`fill`) has it over `chart-5` |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
-| The one share a card is about | `Ring` | 44 ticks, the league as one longer tick |
+| The one share a card is about | `Ring` | 44 ticks, the percent in the middle and the league's under it |
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
-| A gap to the league that is not a share | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
+| A gap to the league that is not a share, or a share in one list with such gaps | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
 | A gap over steps in order | `GapChart` | a zero line for the league, a solid dot for the team and a bar from the line to it; `plain` without a league, `dense` in a narrow place |
 | Up to four parts of the one whole a card is about | `SplitRing` | the ring with a colour for each part, and each part with its number and the league beside it |
 | Parts of a whole in a row, or more than four | `Stack` | a thin 8 px bar in parts, each number over its part |
 | An amount per step | `Columns` | columns of 16 px at most, thin lines behind them, a total and a face or a badge under them |
 | Moments on a clock | `TimeDots` | one line per row, 12 px dots, the league a grey dot, a thick line between the two |
-| Who wins against whom | `PairTable` | two numbers in a cell with a "×" between them, the higher one filled in the colour of its team; the row and the column light up |
+| Who wins against whom | `PairTable` | two numbers in a cell with a "×" between them, the higher one filled in the colour of its team; the row and the column light up; two empty boxes where there is no data yet |
 | Counts in a grid | `HeatCell` | a small count, one colour for each column, 40% of it at most |
 | One main number | `Stat` | a share, the league beside it, the label, the same 8 px bar |
 | Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent; its count is in the tooltip |
 | Who has the most, in a table | `Dashes` | ten dashes under the number, a colour for each column |
-| A call that held up | `CallCards` | a picture, a title with a chevron, a number with the league beside it, a 4 px bar with its line |
+| A call that held up | `CallCards` | a picture, a title with a chevron, a number with the league beside it, a 4 px bar where every card is a share |
 | A past match | `MatchRow` | the badge, the other team, the date, the score in the colour of the result, a chevron |
 | A meeting of the two teams | `MeetingCard` | the date, the score in the colour of the result, a square for each map, a picture, a chevron |
 | Who used it, and with what | `CastIcon`, `GunFace` | the face of the agent, with the ability at its corner or the gun under it |
@@ -197,7 +198,7 @@ One colour, one meaning: `chart-1` is the scouted team or the first of two parts
 
 ## Tooltips
 
-- What opens on hover says so: a title or label with a note ends with an "i" in a circle (`Hint` adds it), a word or a number with a tooltip has a dotted line under it.
+- What opens on hover says so: a title or label with a note ends with an "i" in a circle (`Hint` adds it). A word or a number with a tooltip has no line under it, only the help cursor.
 - One layer (`TipLayer`) draws every tooltip. An element gets one with `tipOn(tip)`, or by a `Tip` around it. No `data-tip` by hand and no native `title`: a test fails on both. A `Hint` is a note and may hold a link; a tooltip never holds anything to click.
 - Three kinds. A **label** is one line. An **info** card is for something with an identity: its name and two to four values. A **chart** card is for a number with a history or parts: the value and one small chart. The cards are made in `lib/stats/tip-cards.ts`.
 - A tooltip says what the place does not say. Hand over the full card: the layer leaves out what already stands beside it, and opens nothing when nothing is left. A bar of your own drawing needs `data-bar=""`, so that the layer can see it.

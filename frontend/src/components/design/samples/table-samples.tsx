@@ -144,7 +144,7 @@ export function Tables() {
           <div className="grid gap-3">
             <Share share={of([29, 48])} unit={UNIT} percent className="text-section" />
             <Share share={of([29, 48])} unit={UNIT} percent compact />
-            <ShareBar share={of([29, 48])} league={50} />
+            <ShareBar share={of([29, 48])} />
             <Share share={{ count: 4, total: 6 }} unit={UNIT} percent />
             <ShareBar share={{ count: 4, total: 6 }} />
             <p className="flex flex-wrap items-center gap-x-4 gap-y-2">

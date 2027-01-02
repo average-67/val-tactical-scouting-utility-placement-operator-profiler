@@ -5,6 +5,7 @@ import {
   type Share as ShareValue,
   type WeaponTier,
 } from '@/api/generated'
+import type { FilterKey } from '@/components/filters/page-filters'
 import type { MapPoint } from '@/components/map/map-view'
 import { cellToUv } from '@/lib/map/layer'
 import type { Line } from '@/components/shared/layout/block'
@@ -12,6 +13,14 @@ import { Share } from '@/components/shared/charts/share'
 import { BUY, capitalise } from '@/lib/text/format'
 import { numberOf, shareText, solid } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
+
+type Shown = { boardGun?: string; layered?: string; map?: string; who?: string; against?: string }
+
+export function pageFilters({ boardGun, layered, map, who, against }: Shown): FilterKey[] {
+  if (boardGun) return ['map', ...(against ? (['against'] as const) : []), 'onePlayer']
+  const player: FilterKey[] = layered ? ['holder'] : who ? ['onePlayer'] : []
+  return ['map', 'against', ...player, ...(map ? (['side'] as const) : [])]
+}
 
 export const buyRows = (o: OperatorOut) =>
   (Object.keys(BUY) as BuyKind[]).flatMap((b) => {

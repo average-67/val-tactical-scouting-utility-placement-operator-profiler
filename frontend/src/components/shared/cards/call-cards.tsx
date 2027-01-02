@@ -2,18 +2,18 @@ import { tipOn } from '@/lib/app/tips/tips'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { LeagueLine } from '@/components/shared/pictures/marks'
+import type { Share } from '@/api/generated'
+import { ShareBar } from '@/components/shared/charts/bars'
 import { Button } from '@/components/ui/button'
 import { stillMotion } from '@/lib/app/motion/motion'
 import type { Go } from '@/lib/nav/go'
 import { withLeague } from '@/components/shared/pictures/league'
 import { countTip } from '@/lib/stats/tip-cards'
+import { countOf } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
 import { GoSign } from '@/components/shared/layout/go'
 
 export type Picture = { ground?: ReactNode; art?: ReactNode; tone?: string }
-
-type Versus = { own: number; league: number; percent?: boolean }
 
 export type CallPage = Go
 
@@ -26,19 +26,14 @@ export type Call = Picture & {
   few?: boolean
   league?: string
   leagueCount?: string
-  versus?: Versus
+  share?: Share
   note?: ReactNode
   sample: string
   test?: ReactNode
 }
 
-const ONLY_COUNT = /^[\d,/]+ (games?|maps?|rounds?|series)$/
-
-const countOf = ({ value, sample }: Pick<Call, 'value' | 'sample'>) =>
-  ONLY_COUNT.test(sample) || (value.endsWith('%') && /^\d/.test(sample)) ? sample : undefined
-
 function cardTip({ title, ...said }: Call) {
-  const count = countOf(said)
+  const count = countOf(said.value, said.sample)
   return count ? countTip(title, { ...said, count }) : undefined
 }
 
@@ -127,7 +122,7 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
     return () => clearInterval(timer)
   }, [turning])
   return (
-    <li className="relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid @max-xl:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--lift-bg:var(--raised)] in-data-[theme=dark]:[--foreground:#fff] in-data-[theme=dark]:[--lift-bg:#10161f] in-data-[theme=dark]:[--muted-foreground:rgb(255_255_255/0.8)] in-data-[theme=dark]:[--ring:#fff]">
+    <li className="relative row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid @max-xl:mb-3 overflow-hidden lift hover:has-[button:active]:-translate-y-0.5 hover:has-[button:active]:shadow-(--shadow-float) rounded-lg border border-border bg-(--lift-bg) text-foreground shadow-(--shadow-float) [--lift-bg:var(--raised)] in-data-[theme=dark]:[--foreground:var(--call-ink)] in-data-[theme=dark]:[--lift-bg:var(--call-bg)] in-data-[theme=dark]:[--muted-foreground:var(--call-muted)] in-data-[theme=dark]:[--ring:var(--call-ink)]">
       <ul
         ref={track}
         aria-label={label}
@@ -224,20 +219,7 @@ const SwapButton = ({ label, onClick, children }: SwapButtonProps) => (
   </Button>
 )
 
-function VersusBar({ own, league, percent }: Versus) {
-  const full = percent ? 100 : Math.max(own, league) * 1.25
-  return (
-    <span aria-hidden data-bar="" className="relative h-bar-sm rounded-full bg-foreground/15">
-      <span
-        className="absolute inset-y-0 left-0 rounded-full bg-bar"
-        style={{ width: `${(100 * own) / full}%` }}
-      />
-      <LeagueLine at={(100 * league) / full} />
-    </span>
-  )
-}
-
-const CallText = ({ title, mark, value, league, versus, note, sample, test }: Call) => (
+const CallText = ({ title, mark, value, league, share, note, sample, test }: Call) => (
   <div className="relative @container flex flex-col bg-card">
     <div className="flex flex-1 flex-col px-4 py-2.5 text-caption">
       <div className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 @3xs:grid-cols-[1fr_auto] @3xs:gap-x-3">
@@ -255,13 +237,13 @@ const CallText = ({ title, mark, value, league, versus, note, sample, test }: Ca
         {note && <p className="order-4 col-span-2 text-pretty text-muted-foreground">{note}</p>}
       </div>
       <div className="mt-auto grid pt-1">
-        {versus ? (
-          <VersusBar {...versus} />
+        {share ? (
+          <ShareBar share={share} sm />
         ) : (
           <span aria-hidden className="h-bar-sm border-t border-foreground/20" />
         )}
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
-          <span className={cn(countOf({ value, sample }) && 'count')}>{sample}</span>
+          <span className={cn(countOf(value, sample) && 'count')}>{sample}</span>
           {test && <span className="relative z-2 ml-auto">{test}</span>}
         </div>
       </div>

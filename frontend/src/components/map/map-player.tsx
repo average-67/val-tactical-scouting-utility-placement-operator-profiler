@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react'
+import { rem } from '@/lib/app/grow'
 import { stillMotion } from '@/lib/app/motion/motion'
 import { tipOn } from '@/lib/app/tips/tips'
 import { useReplayStore } from '@/lib/map/replay-store'
@@ -21,7 +22,7 @@ import {
   trailsOf,
 } from './replay'
 import { TeamColumn } from './team-column'
-import { Layers, Transport } from './transport'
+import { Transport } from './transport'
 
 const TICK_MS = 150
 const STILL_MS = 900
@@ -42,12 +43,11 @@ type MapPlayerProps = {
   teams: (t: number) => readonly [TeamSide, TeamSide]
   ground?: (t: number, on: (layer: string) => boolean) => ReactNode
   next?: { label: string; go: () => void }
-  legend?: (on: (layer: string) => boolean) => ReactNode
 }
 
 export function MapPlayer(props: MapPlayerProps) {
   const { label, floor, length, speed, step, tracks, layers, next } = props
-  const { speed: times, resume, off, setResume, toggle } = useReplayStore()
+  const { speed: times, resume, off, setResume } = useReplayStore()
   const [on, setPlaying] = useState(resume)
   const [t, setT] = useState(resume ? 0 : (props.start ?? 0))
   const [follow, setFollow] = useState<string>()
@@ -76,8 +76,8 @@ export function MapPlayer(props: MapPlayerProps) {
   }, [over, go, setResume])
   const shown = (layer: string) => !off.includes(layer)
   const events = props.events.filter((e) => shown(e.layer))
-  const before = previousEvent(events, t, rate)
-  const after = nextEvent(events, t, rate)
+  const before = previousEvent(events, t, speed, playing ? rate : 0)
+  const after = nextEvent(events, t, speed)
   const press = () => {
     if (t >= length) setT(0)
     setPlaying(!playing)
@@ -96,7 +96,7 @@ export function MapPlayer(props: MapPlayerProps) {
   const [ours, theirs] = props.teams(t)
   return (
     <div className="grid items-start gap-4 [--map:min(40rem,max(20rem,100dvh_-_var(--around,21.25rem)))] @2xl:grid-cols-2 @min-[60rem]:grid-cols-[minmax(0,1fr)_minmax(0,var(--map))_minmax(0,1fr)] @min-[60rem]:grid-rows-[auto_1fr]">
-      <div className="mx-auto grid w-full max-w-(--map) min-w-0 gap-3 @2xl:col-span-2 @min-[60rem]:col-span-1 @min-[60rem]:col-start-2 @min-[60rem]:row-span-2 @min-[60rem]:row-start-1">
+      <div className="mx-auto grid w-full max-w-(--map) min-w-0 gap-2 @2xl:col-span-2 @min-[60rem]:col-span-1 @min-[60rem]:col-start-2 @min-[60rem]:row-span-2 @min-[60rem]:row-start-1">
         <div
           role="img"
           aria-label={`${label} at ${clock(t)}`}
@@ -115,7 +115,7 @@ export function MapPlayer(props: MapPlayerProps) {
                   key={`${track.key}${trail[0]!.t}`}
                   points={trail.map((p) => `${p.u},${p.v}`).join(' ')}
                   stroke="currentColor"
-                  strokeWidth={track.key === follow ? 2.5 : 1.5}
+                  strokeWidth={rem(track.key === follow ? 2.5 : 1.5)}
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
                   className={cn(track.ink, track.key !== follow && 'opacity-60')}
@@ -133,10 +133,11 @@ export function MapPlayer(props: MapPlayerProps) {
                   key={track.key}
                   {...tipOn(track.name)}
                   className={cn(
-                    'absolute grid size-6 -translate-1/2 place-items-center rounded-full border-2 bg-background @md:size-8',
+                    'absolute grid size-6 -translate-1/2 place-items-center rounded-full border-[0.125rem] bg-background @md:size-8',
                     track.look,
                     follow && follow !== track.key && 'opacity-30',
-                    ring && 'ring-2 ring-gold ring-offset-2 ring-offset-background',
+                    ring &&
+                      'ring-[0.125rem] ring-gold ring-offset-[0.125rem] ring-offset-background',
                   )}
                   style={{
                     ...at({ u: place.u + aside.u, v: place.v + aside.v }),
@@ -158,6 +159,7 @@ export function MapPlayer(props: MapPlayerProps) {
           after={after && (() => pick(after))}
           next={next && { label: next.label, go: carryOn }}
           clock={[t, length]}
+          layers={layers}
         />
         <EventRail
           t={t}
@@ -168,8 +170,6 @@ export function MapPlayer(props: MapPlayerProps) {
           onSeek={seek}
           onPick={pick}
         />
-        <Layers layers={layers} off={off} onToggle={toggle} />
-        {props.legend?.(shown)}
       </div>
       <div className="min-w-0 @2xl:col-span-2 @min-[60rem]:col-span-1 @min-[60rem]:col-start-1 @min-[60rem]:row-start-2">
         <KillFeed events={events} t={t} onPick={pick} />

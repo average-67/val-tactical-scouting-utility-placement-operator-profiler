@@ -74,7 +74,7 @@ export function FlagsBlock({ team, window, cut }: FlagsBlockProps) {
       title="Key habits"
       lead="Only what kept coming back in later games."
       aside={cut && 'All maps'}
-      sub="Only calls that beat a plain guess on later games. A line on the bar is the league."
+      sub="Only calls that beat a plain guess on later games."
     >
       <CallCards
         groups={[

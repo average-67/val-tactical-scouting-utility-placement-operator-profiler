@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useCallback, useState } from 'react'
 import { Slider } from '@/components/ui/slider'
+import { grown } from '@/lib/app/grow'
 import { tipOn } from '@/lib/app/tips/tips'
 import { clock } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
@@ -32,7 +33,7 @@ const MARK_PX = 24
 function Row({ t, length, events, onPick, label }: RowProps) {
   const [width, setWidth] = useState(0)
   const row = useCallback((box: HTMLDivElement) => {
-    const size = new ResizeObserver(() => setWidth(box.clientWidth))
+    const size = new ResizeObserver(() => setWidth(box.clientWidth / grown()))
     size.observe(box)
     return () => size.disconnect()
   }, [])
@@ -86,7 +87,7 @@ export function EventRail({ t, length, step, events, rows, onSeek, onPick }: Rai
     />
   )
   return (
-    <div className="grid gap-1.5">
+    <div>
       {row(0)}
       <Slider
         label={`Time, ${clock(t)}`}

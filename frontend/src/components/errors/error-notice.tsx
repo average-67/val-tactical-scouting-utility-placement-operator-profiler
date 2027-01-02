@@ -13,6 +13,24 @@ export type ErrorNoticeProps = {
   params?: Record<string, string | number>
 }
 
+function cutsOf({ code, params }: ErrorNoticeProps, search: Record<string, unknown>) {
+  const named =
+    code === 'invalid_opponent'
+      ? params?.team !== undefined
+        ? [{ ...CUTS[0], value: String(params.team) }]
+        : []
+      : CUTS.flatMap((c) => {
+          const value = params?.[c.param]
+          return value === undefined ? [] : [{ ...c, value: String(value) }]
+        })
+  const windowAtFault = code === 'no_round_detail' && !!search.window && search.window !== ALL_GAMES
+  return (windowAtFault ? [] : named).flatMap((c) => {
+    const key =
+      c.key.find((k) => String(search[k]) === c.value) ?? c.key.find((k) => search[k] !== undefined)
+    return key ? [{ ...c, key }] : []
+  })
+}
+
 export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   const known = code ? CODES[code] : undefined
   const { text, fix } = known ?? {
@@ -24,21 +42,7 @@ export function ErrorNotice({ code, params }: ErrorNoticeProps) {
   const search: Record<string, unknown> = usePageSearch()
   const { name: teamName } = useTeamList()
   const go = (next: Record<string, unknown>) => navigate({ to: '.', search: next })
-  const named =
-    code === 'invalid_opponent'
-      ? params?.team !== undefined
-        ? [{ ...CUTS[0], value: String(params.team) }]
-        : []
-      : CUTS.flatMap((c) => {
-          const value = params?.[c.param]
-          return value === undefined ? [] : [{ ...c, value: String(value) }]
-        })
-  const windowAtFault = code === 'no_round_detail' && !!search.window && search.window !== ALL_GAMES
-  const cuts = (windowAtFault ? [] : named).flatMap((c) => {
-    const key =
-      c.key.find((k) => String(search[k]) === c.value) ?? c.key.find((k) => search[k] !== undefined)
-    return key ? [{ ...c, key }] : []
-  })
+  const cuts = cutsOf({ code, params }, search)
   const onMatchup = useMatch({ from: '/teams/$team/matchup', shouldThrow: false })
   const onReport = useMatch({ from: '/teams/$team/report', shouldThrow: false })
   const versus = !!onMatchup || !!onReport

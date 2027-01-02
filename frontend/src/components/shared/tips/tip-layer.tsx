@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { grown, ungrown } from '@/lib/app/grow'
 import { listenTips, type OpenTip, WORDS_ID } from '@/lib/app/tips/tip-events'
 import { placeTip, Side } from '@/lib/app/tips/tip-place'
 import { inOneTile } from '@/lib/app/tips/tip-target'
@@ -7,24 +8,25 @@ import { isLabel } from '@/lib/stats/tip'
 import { TipBody } from './tip-body'
 
 function settle(node: HTMLElement, { at, tip, point, focus }: OpenTip) {
-  const target = at.getBoundingClientRect()
-  const view = { width: document.documentElement.clientWidth, height: window.innerHeight }
-  const bubble = { width: node.offsetWidth, height: node.offsetHeight }
+  const by = grown()
+  const target = ungrown(at.getBoundingClientRect())
+  const view = { width: document.documentElement.clientWidth / by, height: window.innerHeight / by }
+  const bubble = { width: node.offsetWidth / by, height: node.offsetHeight / by }
   const spot = placeTip({
     target,
-    focus: focus?.getBoundingClientRect(),
+    focus: focus && ungrown(focus.getBoundingClientRect()),
     bubble,
     view,
-    point,
+    point: point && { x: point.x / by, y: point.y / by },
     beside: !isLabel(tip),
   })
   if (node.dataset.side !== spot.side) node.removeAttribute('data-glide')
   node.dataset.side = spot.side
-  const now = node.getBoundingClientRect()
+  const now = ungrown(node.getBoundingClientRect())
   const moved = (getComputedStyle(node).translate || '').split(' ').map(Number.parseFloat)
   const down = spot.side === Side.above ? spot.top + bubble.height - now.bottom : spot.top - now.top
-  const x = Math.round(spot.left - now.left + (moved[0] || 0))
-  const y = Math.round(down + (moved[1] || 0))
+  const x = Math.round((spot.left - now.left) * by + (moved[0] || 0))
+  const y = Math.round(down * by + (moved[1] || 0))
   node.style.translate = `${x}px ${y}px`
   const gone =
     target.bottom < 0 || target.top > view.height || target.right < 0 || target.left > view.width

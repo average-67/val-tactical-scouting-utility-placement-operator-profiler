@@ -36,6 +36,7 @@ export type PageSearch = {
   moneySide?: string
   moneyLeague?: string
   rounds?: string
+  ends?: string
 }
 
 export const parseSide = (v: unknown) =>
@@ -78,6 +79,7 @@ const READ: { [K in keyof PageSearch]-?: (v: unknown) => PageSearch[K] } = {
   moneySide: text,
   moneyLeague: text,
   rounds: text,
+  ends: text,
 }
 
 export const pageSearch =
@@ -119,7 +121,7 @@ export const PAGE_KEYS = {
   spots: ['window', 'map', 'side', 'agent', 'player', 'ability'],
   players: ['window', 'map', 'player', 'agent', 'use'],
   habits: ['window', 'map', 'side', 'spike', 'chosen'],
-  economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague', 'rounds'],
+  economy: ['window', 'money', 'moneyMap', 'moneySide', 'moneyLeague', 'rounds', 'ends'],
   maps: ['window', 'chosen'],
   matchup: [
     'window',

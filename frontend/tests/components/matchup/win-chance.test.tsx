@@ -11,9 +11,13 @@ vi.mock('@tanstack/react-router', async (real) => ({
     <a data-search={JSON.stringify(search)}>{children}</a>
   ),
 }))
+const { asked } = vi.hoisted(() => ({ asked: [] as unknown[] }))
 vi.mock('@/api/generated', async (real) => ({
   ...(await real<object>()),
-  usePlayers: () => ({}),
+  usePlayers: (_: string, params: unknown) => {
+    asked.push(params)
+    return {}
+  },
 }))
 vi.mock('@/hooks/data/use-teams', () => ({
   useTeamList: () => ({ name: (s: string) => s }),
@@ -62,4 +66,11 @@ it('keeps the veto steps in the address on the way to the veto', () => {
   const w = { chance: 50, kind: AccuracyKind.win_estimate, records: {} }
   const view = render(<WinChance w={w} team="a" opponent="b" />)
   expect(view.getByText('Plan the maps').closest('a')!.dataset.search).toContain('bind')
+})
+
+it('reads the leaders over all games, whatever window is chosen', () => {
+  asked.length = 0
+  const w = { chance: 50, kind: AccuracyKind.win_estimate, records: {} }
+  render(<WinChance w={w} team="a" opponent="b" window="2026" />)
+  expect(asked).toEqual([{ window: ALL_GAMES }, { window: ALL_GAMES }])
 })

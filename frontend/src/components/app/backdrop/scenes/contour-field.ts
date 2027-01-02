@@ -1,3 +1,4 @@
+import type { Ring } from '@/components/app/backdrop/scene'
 import { between } from '@/lib/app/random'
 import { CELL, RING, RISE } from './contour-const'
 
@@ -109,8 +110,6 @@ export function addRises(g: Grid, rises: Rise[], now: number, area: Area) {
     addBump(g, r, lift)
   }
 }
-
-export type Ring = { x: number; y: number; far: number }
 
 export function lightRing(g: Grid, { x, y, far }: Ring) {
   const glow = 1 - far / RING.reach

@@ -90,5 +90,14 @@ export const jumpTo = (t: number, lead: number) => Math.max(0, t - lead)
 export const nextEvent = <E extends { t: number }>(events: E[], now: number, lead: number) =>
   events.find((e) => jumpTo(e.t, lead) > now)
 
-export const previousEvent = <E extends { t: number }>(events: E[], now: number, lead: number) =>
-  events.findLast((e) => jumpTo(e.t, lead) < now - lead)
+export function previousEvent<E extends { t: number }>(
+  events: E[],
+  now: number,
+  lead: number,
+  slack = 0,
+) {
+  const current = events.findLast((e) => jumpTo(e.t, lead) <= now)
+  if (!current) return undefined
+  const from = jumpTo(current.t, lead)
+  return now - from > slack ? current : events.findLast((e) => jumpTo(e.t, lead) < from)
+}

@@ -10,6 +10,7 @@ export type GapItem = {
   label: ReactNode
   icon?: ReactNode
   badge?: ReactNode
+  note?: ReactNode
   value: number
   league: number | null
   text: string
@@ -63,6 +64,7 @@ export function GapList({ items, least }: GapListProps) {
           link={it.link}
           icon={it.icon}
           badge={it.badge}
+          note={it.note}
           value={
             <Against text={it.text} league={it.leagueText} sample={it.games} few={it.small} big />
           }

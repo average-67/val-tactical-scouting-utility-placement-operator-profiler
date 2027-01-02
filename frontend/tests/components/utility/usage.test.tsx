@@ -49,6 +49,7 @@ vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 import { UsageBlock } from '@/components/utility/usage'
 import { carryOpponent, useCarry } from '@/lib/nav/carry'
 
+const listed = (name: string) => ({ name, agents: [{ agent: 'jett' }] })
 const answer = (name: string, maps: number, smokes: number) => {
   const utility = {
     maps,
@@ -57,7 +58,7 @@ const answer = (name: string, maps: number, smokes: number) => {
   const five = [{ name, current: true, agent: 'omen', deaths: 0, trades: [], utility }]
   return {
     games: maps,
-    players: [{ name }],
+    players: [listed(name)],
     detail_five: five,
     earlier: [] as object[],
     utility,
@@ -141,22 +142,24 @@ it('shows nothing when one of the two teams has no round detail', () => {
   expect(container.innerHTML).toBe('')
 })
 
-it('shows a former player beside the current ones and says who has no round detail', () => {
+it('shows the current players alone, with an empty place for one without round detail', () => {
   const c9 = answer('OXY', 45, 90)
   const mitch = { ...c9.detail_five[0]!, name: 'mitch', current: false }
   page.answers.c9 = {
     ...c9,
-    players: [{ name: 'OXY' }, { name: 'Jackk' }, { name: 'Zellsis' }],
-    detail_five: [...c9.detail_five, mitch],
-  }
-  page.answers.c9 = {
-    ...page.answers.c9,
+    players: ['Zellsis', 'Jackk', 'OXY'].map(listed),
+    detail_five: [mitch, ...c9.detail_five],
     earlier: [{ name: 'Zellsis', team: 'sen', agent: 'sova', utility: c9.utility }],
   }
   render(<UsageBlock team="c9" />)
-  expect(card('C9').getByText('at SEN')).toBeTruthy()
-  expect(card('C9').getByRole('link', { name: /OXY/ })).toBeTruthy()
-  expect(card('C9').queryByRole('link', { name: /mitch/ })).toBeNull()
-  expect(card('C9').getByText('former')).toBeTruthy()
-  expect(card('C9').getByText(/no round detail for the maps of Jackk, so the players/)).toBeTruthy()
+  const places = within(card('C9').getByRole('list', { name: 'By player' })).getAllByRole('link')
+  expect(places.map((p) => p.textContent)).toEqual(['2Zellsisat SEN', 'No data yetJackk', '2OXY'])
+  expect(places[1]!.dataset.tip).toBe('No data yet')
+})
+
+it('draws no graph for a team without current players', () => {
+  page.answers.c9 = { ...answer('OXY', 45, 90), players: [] }
+  render(<UsageBlock team="c9" />)
+  expect(card('C9').getByRole('link', { name: /Smokes/ })).toBeTruthy()
+  expect(screen.queryByRole('list', { name: 'By player' })).toBeNull()
 })

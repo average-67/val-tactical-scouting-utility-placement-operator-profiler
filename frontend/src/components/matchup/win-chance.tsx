@@ -19,8 +19,8 @@ import type { MapPair } from './matchup-data'
 
 const CLOSE = 15
 
-function useLeader(team: string, window?: string) {
-  const players = ok(usePlayers(team, { window }).data)?.players ?? []
+function useLeader(team: string) {
+  const players = ok(usePlayers(team, { window: ALL_GAMES }).data)?.players ?? []
   const [best] = players
     .filter((p) => p.totals.maps >= GREY_UNDER && p.agents[0])
     .toSorted((a, b) => kd(b.totals) - kd(a.totals))
@@ -46,8 +46,8 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
   })
   const [a, b] = records.map(({ r }) => (live(r) ? percentOf(r) : 0))
   const close = Math.abs(a - b) < CLOSE
-  const mine = useLeader(team, window)
-  const theirs = useLeader(opponent, window)
+  const mine = useLeader(team)
+  const theirs = useLeader(opponent)
   const leaders = [mine, theirs].filter((x) => x !== undefined)
   return (
     <Hero

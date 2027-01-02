@@ -5,7 +5,7 @@ import type { Share as ShareValue } from '@/api/generated'
 import type { Go } from '@/lib/nav/go'
 import { isSmall } from '@/lib/stats/shapes'
 import { cn } from '@/lib/utils'
-import { type League, ShareBar } from './bars'
+import { ShareBar } from './bars'
 import { GoLink, GoPicture } from '@/components/shared/layout/go'
 import { ShareStack } from './share'
 
@@ -14,7 +14,6 @@ export type IconShare = {
   icon: ReactNode
   name?: string
   share: ShareValue
-  league?: League
   tip: TipData
   link?: Go
 }
@@ -23,7 +22,7 @@ type IconSharesProps = { items: IconShare[]; label: string; fill?: string }
 
 export const IconShares = ({ items, label, fill }: IconSharesProps) => (
   <ul aria-label={label} className="flex flex-wrap gap-y-4">
-    {items.map(({ key, icon, name, share, league, tip, link }) => (
+    {items.map(({ key, icon, name, share, tip, link }) => (
       <li
         key={key}
         {...tipOn(tip)}
@@ -37,7 +36,7 @@ export const IconShares = ({ items, label, fill }: IconSharesProps) => (
         <GoPicture go={name ? undefined : link} whole label={key}>
           {icon}
         </GoPicture>
-        <ShareBar share={share} league={league} fill={fill} sm className="my-1 w-16" />
+        <ShareBar share={share} fill={fill} sm className="my-1 w-16" />
         <ShareStack share={share} />
         {name && (
           <GoLink

@@ -76,13 +76,15 @@ export function ShareIcon({ share, unit = APP.unit }: ShareIconProps) {
   const Icon = unit === 'series' ? Swords : APP.unitIcon
   return (
     <span {...tipOn(xOfN(share, unit))} className="whitespace-nowrap">
-      {percentText(share)} <Icon aria-hidden className="inline size-3.5 align-[-2px]" />
+      {percentText(share)} <Icon aria-hidden className="inline size-3.5 align-[-0.125rem]" />
       <span className="sr-only">({xOfN(share, unit)})</span>
     </span>
   )
 }
 
-export const ShareStack = ({ share, className }: { share: ShareValue; className?: string }) => (
+type ShareStackProps = { share: ShareValue; className?: string }
+
+export const ShareStack = ({ share, className }: ShareStackProps) => (
   <span className={cn('grid justify-items-center tabular-nums', className)}>
     <span className={cn('text-body font-medium', isSmall(share) && 'text-muted-foreground')}>
       {percentText(share)}

@@ -9,9 +9,9 @@ import { ok } from '@/lib/query/api'
 import { Share } from '@/components/shared/charts/share'
 import { isSmall, live } from '@/lib/stats/shapes'
 
-type OperatorSurvivalProps = { team: string; window?: string; map?: string }
+type OperatorSurvivalProps = { team: string; window?: string; map?: string; aside?: string }
 
-export function OperatorSurvival({ team, window, map }: OperatorSurvivalProps) {
+export function OperatorSurvival({ team, window, map, aside }: OperatorSurvivalProps) {
   const { player } = useLineup()
   const players = ok(usePlayers(team, { window, map }).data)?.players ?? []
   const held = players.flatMap((p) => {
@@ -27,7 +27,8 @@ export function OperatorSurvival({ team, window, map }: OperatorSurvivalProps) {
       mark="scope"
       title="Operator survival"
       lead="More of the ring: they survive more of the rounds they hold it."
-      sub="Rounds they were not killed in, out of the rounds they held the Operator at the end of the buy phase. The long tick is the league."
+      sub="Rounds they were not killed in, out of the rounds they held the Operator at the end of the buy phase."
+      aside={aside}
     >
       <div className="fill flex flex-col gap-4">
         <div className="flex grow flex-wrap items-center justify-around gap-4">

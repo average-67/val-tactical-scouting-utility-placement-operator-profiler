@@ -94,7 +94,9 @@ function dropOnMap(
   return {
     own: {
       block,
-      patch: { pins: placePin(pins, a.name, x, y, a.type === 'pin' ? a.index : undefined) },
+      patch: {
+        pins: placePin(pins, { name: a.name, x, y }, a.type === 'pin' ? a.index : undefined),
+      },
     },
     say: `${a.name} placed on the map.`,
   }
@@ -114,7 +116,12 @@ function reorderCopy(a: CopySpot, o: CopySpot, input: DropInput): DropResult | u
 
 function dropCopyOnSlot(a: CopySpot & { name: string }, o: SlotSpot, input: DropInput): DropResult {
   const rows = input.state.own[o.block]?.rows ?? []
-  const next = addToken(rows, o.row, a.name, o.type === 'token' ? o.index : undefined, a.badge)
+  const next = addToken(rows, {
+    row: o.row,
+    name: a.name,
+    index: o.type === 'token' ? o.index : undefined,
+    badge: a.badge,
+  })
   if (next === rows) return { say: CANNOT_MOVE }
   const target = next.find((r) => r.id === o.row)
   const say = target

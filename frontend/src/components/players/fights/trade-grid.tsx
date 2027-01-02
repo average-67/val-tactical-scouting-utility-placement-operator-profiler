@@ -1,6 +1,5 @@
 import { Block } from '@/components/shared/layout/block'
 import { PairTable } from '@/components/shared/charts/pair-table'
-import { NoDetail } from '@/components/players/no-detail'
 import { useLinks } from '@/hooks/address/use-links'
 import { shareCard } from '@/lib/stats/tip-cards'
 import type { DetailPlayer, Player } from '@/api/generated'
@@ -10,12 +9,11 @@ type TradeGridBlockProps = { lineup: Player[]; five: DetailPlayer[] }
 
 export function TradeGridBlock({ lineup, five }: TradeGridBlockProps) {
   const links = useLinks()
-  if (!five.some((p) => p.trades.length)) return null
-  const faces = five.map(({ name, agent, current }) => ({
+  if (lineup.length < 2 || !five.some((p) => p.trades.length)) return null
+  const faces = lineup.map(({ name, agents }) => ({
     name,
-    agent: agent ?? undefined,
-    former: !current,
-    link: current ? links.player(name) : undefined,
+    agent: agents[0]?.agent,
+    link: links.player(name),
   }))
   return (
     <Block
@@ -41,11 +39,6 @@ export function TradeGridBlock({ lineup, five }: TradeGridBlockProps) {
             }
           )
         }}
-      />
-      <NoDetail
-        lineup={lineup}
-        shown={five.map((p) => p.name)}
-        former={five.some((p) => !p.current)}
       />
     </Block>
   )

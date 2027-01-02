@@ -24,7 +24,7 @@ export function GunSourcesBlock({ guns }: GunSourcesBlockProps) {
     <Block
       mark="credits"
       title="Gun sources"
-      lead="Past the league line at Kept: they save guns more than others."
+      lead="Above the league at Kept: they save guns more than others."
       sub="Rifles, snipers and other main guns held when the buy phase ends. Read from the credits, so a few stay unknown and are left out."
       few="guns"
     >

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { Block, Part } from '@/components/shared/layout/block'
 import { Button } from '@/components/ui/button'
+import { rem } from '@/lib/app/grow'
 import { useTheme } from '@/lib/app/theme'
 import { TONES } from '@/lib/game/tones'
 import { MARKS } from '@/components/design/sample'
@@ -63,12 +64,9 @@ const MOTION = [
 ] as const
 
 function useToken(name: string) {
-  const theme = useTheme((s) => s.theme)
-  const [value, setValue] = useState('')
-  useEffect(() => {
-    setValue(getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim())
-  }, [name, theme])
-  return value
+  return useSyncExternalStore(useTheme.subscribe, () =>
+    getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim(),
+  )
 }
 
 type SwatchProps = { name: string; role?: string; copied: boolean; onCopy: () => void }
@@ -158,10 +156,7 @@ function Motion() {
             <span className="text-caption text-muted-foreground">
               <span className="font-label">{d}</span>, {use}
             </span>
-            <span
-              className="mt-1 flex rounded-full bg-track"
-              style={{ containerType: 'size', height: 8 }}
-            >
+            <span className="mt-1 flex h-2 rounded-full bg-track" style={{ containerType: 'size' }}>
               <span
                 className="h-2 w-12 rounded-full bg-brand"
                 style={{
@@ -205,7 +200,7 @@ export const Tokens = () => (
         <ul className="flex items-end gap-3">
           {SPACE.map((n) => (
             <li key={n} className="grid justify-items-center gap-1 text-caption">
-              <span className="bg-brand" style={{ width: n * 4, height: n * 4 }} />
+              <span className="bg-brand" style={{ width: rem(n * 4), height: rem(n * 4) }} />
               {n * 4}
             </li>
           ))}

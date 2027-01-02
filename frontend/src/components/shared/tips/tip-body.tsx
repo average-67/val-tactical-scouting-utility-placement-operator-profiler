@@ -15,12 +15,12 @@ import { LeagueSign } from '@/components/shared/pictures/marks'
 import { TipChartView } from './tip-chart'
 
 export const TIP_SURFACE =
-  'tip-surface w-max max-w-[min(calc(20rem*var(--fs,1)),calc(100vw-24px))] border border-line-strong bg-popover text-left font-sans text-label font-normal text-popover-foreground normal-case shadow-3'
+  'tip-surface w-max max-w-[min(calc(20rem*var(--fs,1)),calc(100vw-1.5rem))] border border-line-strong bg-popover text-left font-sans text-label font-normal text-popover-foreground normal-case shadow-3'
 
 type LabelProps = { card: TipCard }
 
 const Label = ({ card: { title, sub, keys } }: LabelProps) => (
-  <div className={cn(TIP_SURFACE, 'flex items-center gap-2 rounded-sm px-[9px] py-[5px]')}>
+  <div className={cn(TIP_SURFACE, 'flex items-center gap-2 rounded-sm px-2.25 py-1.25')}>
     <span className="min-w-0 font-medium break-words">
       {title}
       {sub && <span className="ml-1.5 font-normal text-muted-foreground">{sub}</span>}
@@ -110,7 +110,7 @@ function Mark({ row: { icon, look }, faded }: MarkProps) {
           {icon}
         </span>
       ) : (
-        look && <span aria-hidden className={cn('size-mark rounded-[2px]', look)} />
+        look && <span aria-hidden className={cn('size-mark rounded-[0.125rem]', look)} />
       )}
     </span>
   )
@@ -251,7 +251,7 @@ type TipBodyProps = { tip: TipData }
 export function TipBody({ tip }: TipBodyProps) {
   if (typeof tip === 'string')
     return (
-      <div className={cn(TIP_SURFACE, 'rounded-sm px-[9px] py-[5px] font-medium')}>
+      <div className={cn(TIP_SURFACE, 'rounded-sm px-2.25 py-1.25 font-medium')}>
         {withSign(tip)}
       </div>
     )

@@ -1,6 +1,7 @@
 import { ChevronDown, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { type ReactNode, useContext, useState } from 'react'
+import { grown } from '@/lib/app/grow'
 import { cn } from '@/lib/utils'
 import { Portal } from './filter-portal'
 
@@ -54,8 +55,8 @@ export function FilterChip({
           <Popover.Content
             data-tip-theme="neutral"
             align="start"
-            sideOffset={6}
-            collisionPadding={12}
+            sideOffset={6 * grown()}
+            collisionPadding={12 * grown()}
             className={cn(
               'pop-in z-50 rounded-lg border border-border bg-popover text-foreground shadow-3',
               wide

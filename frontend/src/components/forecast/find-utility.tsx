@@ -57,7 +57,7 @@ function MarkLayer({ map, mark, onMark, onDone }: MarkLayerProps) {
       {mark && (
         <span
           aria-hidden
-          className="pointer-events-none absolute z-10 size-7 -translate-1/2 rounded-full border-3 border-brand bg-background/40 shadow-2"
+          className="pointer-events-none absolute z-10 size-7 -translate-1/2 rounded-full border-[0.1875rem] border-brand bg-background/40 shadow-2"
           style={{ left: `${100 * mark.u}%`, top: `${100 * mark.v}%` }}
         />
       )}

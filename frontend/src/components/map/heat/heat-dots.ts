@@ -1,8 +1,10 @@
+import { grown } from '@/lib/app/grow'
+
 const PITCH = 4
 const SOFT = 0.55
 const LEAST = 0.12
 
-export type Field = { value: (u: number, v: number) => number; colours: Uint8ClampedArray }
+type Field = { value: (u: number, v: number) => number; colours: Uint8ClampedArray }
 
 export function heatDots(canvas: HTMLCanvasElement, { value, colours }: Field, detail = 1) {
   const box = canvas.parentElement!
@@ -17,7 +19,7 @@ export function heatDots(canvas: HTMLCanvasElement, { value, colours }: Field, d
   ctx.globalAlpha = SOFT
   ctx.drawImage(soft, 0, 0, W, H)
   ctx.globalAlpha = 1
-  const step = PITCH * px
+  const step = PITCH * px * grown()
   for (let y = step / 2; y < H; y += step)
     for (let x = step / 2; x < W; x += step) {
       const t = value(x / W, y / H)

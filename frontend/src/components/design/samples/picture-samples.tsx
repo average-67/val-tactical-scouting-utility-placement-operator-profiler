@@ -17,7 +17,7 @@ import { WonRate } from '@/components/shared/charts/won-rate'
 import { Button } from '@/components/ui/button'
 import { APP } from '@/lib/game/app'
 import { flagOf } from '@/lib/game/flags'
-import { pct, percentText, unitOf, xOfN } from '@/lib/stats/shapes'
+import { percentText, unitOf, xOfN } from '@/lib/stats/shapes'
 import { shareCard } from '@/lib/stats/tip-cards'
 import { HERO, MARKS, photo, picture, ROWS, UNIT } from '@/components/design/sample'
 import { MET, NOT_DRAWN } from '@/components/design/game-lists'
@@ -134,7 +134,7 @@ function Icons() {
     <Spec
       title="Pictures with a share"
       part="IconShares"
-      use="The picture, a thin bar with the league, and the share."
+      use="The picture, a thin bar and the share."
     >
       <IconShares
         label="Pictures with a share"
@@ -143,7 +143,6 @@ function Icons() {
           name: r.name,
           icon: picture(r.name, 40),
           share: share(r.own[0], r.own[1]),
-          league: LEAGUE,
           tip: shareCard(r.name, share(r.own[0], r.own[1]), {
             unit: UNIT,
             league: LEAGUE,
@@ -163,7 +162,7 @@ function call(id: string, title: string, count: number, src: string): Call {
     title,
     value: percentText(own),
     league: 'league 43%',
-    versus: { own: pct(own), league: 43, percent: true },
+    share: own,
     sample: xOfN(own, 'games'),
     test: <HoldsUp row={{ kind: 'win_estimate', result: 'holds_up' }} />,
   }
@@ -206,6 +205,7 @@ const MATCHES = [...'wwlwwlwl'].map((r, i) => ({
   won: r === 'w',
   date: `2026-08-${String(17 - i).padStart(2, '0')}`,
   event: 'Example event',
+  games: [],
 })) as unknown as HistorySeries[]
 
 function Past() {

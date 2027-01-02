@@ -6,6 +6,7 @@ import type { HistoryMap, HistoryRound, HistorySeries, MapPlayer, ReplayOut } fr
 const data = vi.hoisted(() => ({
   theirs: {} as { pending?: boolean; s?: unknown },
   replay: undefined as unknown,
+  game: { pending: false, one: undefined as unknown, res: undefined as unknown },
 }))
 type LinkProps = {
   to: string
@@ -16,6 +17,7 @@ type LinkProps = {
 
 vi.mock('@/hooks/address/use-place', () => ({ useCountry: () => undefined }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => () => {},
   Link: ({ to, params, search, children, ...rest }: LinkProps) => {
     const query = new URLSearchParams(JSON.parse(JSON.stringify(search))).toString()
     return (
@@ -41,7 +43,7 @@ vi.mock('@/hooks/data/use-their-match', () => ({ useTheirMatch: () => data.their
 vi.mock('@/components/teams/team-badge', () => ({ TeamBadge: () => null }))
 vi.mock('@/hooks/data/use-accuracy', () => ({ useAccuracyRows: () => ({ row: () => undefined }) }))
 vi.mock('@/hooks/data/use-one-game', () => ({
-  useGame: () => ({ pending: false, one: undefined }),
+  useGame: () => data.game,
   useRound: () => ({ pending: false, one: undefined }),
 }))
 vi.mock('@/api/generated', async (load) => ({
@@ -242,4 +244,9 @@ it('shows the agents we called for a match without a recorded veto', () => {
   expect(screen.getByAltText('raze')).toBeTruthy()
   expect(screen.queryByTestId('replay-steps')).toBeNull()
   expect(screen.queryByText('First name')).toBeNull()
+})
+
+it('says when the replay of a map does not load', () => {
+  show('timeline')
+  expect(screen.getByText('Could not load this. Try again.')).toBeTruthy()
 })

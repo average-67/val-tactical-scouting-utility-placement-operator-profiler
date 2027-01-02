@@ -30,7 +30,7 @@ export function BuyVsBlock({ vs, pistol }: BuyVsBlockProps) {
       mark="credits"
       title="Win rate vs enemy buy"
       sub="Each row is their buy against the enemy's buy. Overtime is left out."
-      lead="The white line is the league. Pistol rows have no league number."
+      lead="Pistol rows have no league number."
     >
       <div className="grid gap-3 @md:grid-cols-2 @[54rem]:grid-cols-4">
         <Group

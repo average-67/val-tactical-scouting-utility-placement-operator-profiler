@@ -103,6 +103,20 @@ function UnheldWeaponHero({ g, map, gun, whole }: UnheldWeaponHeroProps) {
   )
 }
 
+type HolderNameProps = { who?: string | null; agent?: string; gun: string; map?: string }
+
+function HolderName({ who, agent, gun, map }: HolderNameProps) {
+  if (!who) return agent ? <AgentName name={agent} map={map} /> : gun
+  return (
+    <span className="flex items-center gap-x-3">
+      <PlayerFlag handle={who} className={HEAD_FLAG} />
+      <span className="min-w-0">
+        <PlayerName name={who} map={map} />
+      </span>
+    </span>
+  )
+}
+
 type HeldWeaponHeroProps = {
   o: OperatorOut
   gun: string
@@ -134,20 +148,7 @@ function HeldWeaponHero({
       mark="scope"
       title={`${gun} ${agent && !who ? 'agent' : 'player'}`}
       sub="Rounds held at the end of the buy phase."
-      name={
-        who ? (
-          <span className="flex items-center gap-x-3">
-            <PlayerFlag handle={who} className={HEAD_FLAG} />
-            <span className="min-w-0">
-              <PlayerName name={who} map={map} />
-            </span>
-          </span>
-        ) : agent ? (
-          <AgentName name={agent} map={map} />
-        ) : (
-          gun
-        )
-      }
+      name={<HolderName who={who} agent={agent} gun={gun} map={map} />}
       note={
         who &&
         on && (
@@ -256,7 +257,7 @@ export function HoldTimes({ o, gun, side, pickable }: HoldTimesProps) {
       mark="credits"
       title={`${gun} by side and buy`}
       lead={pickable ? 'Press a side to see only its rounds.' : undefined}
-      sub="Rounds held at the end of the buy phase. The long tick is the league."
+      sub="Rounds held at the end of the buy phase."
       few="rounds"
     >
       <div className="fill flex flex-col gap-5">

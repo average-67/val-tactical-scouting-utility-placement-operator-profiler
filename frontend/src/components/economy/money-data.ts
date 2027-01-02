@@ -14,6 +14,9 @@ const creditsText = (v: number) => countText(toHundred(v))
 const leagueMaps = (league: MoneyLeague) =>
   `, ${league.name ?? 'the league'} ${unitCount(league.maps)}`
 
+export const leagueBeside = (leagues: MoneyLeague[], own: boolean) =>
+  (own && leagues[1]) || leagues[0]
+
 export const isThin = (money: Money, league: MoneyLeague, round: number) =>
   Math.min(money.maps_by_round[round], league.maps) < GREY_UNDER
 

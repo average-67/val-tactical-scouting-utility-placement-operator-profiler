@@ -19,6 +19,8 @@ it('prints x of n, with a comma over 999', () => {
   expect(xOfN(s(0, 1), 'attack rounds')).toBe('0/1 attack round')
   expect(xOfN(s(1, 1), 'series')).toBe('1/1 series')
   expect(xOfN(s(1, 1), 'games won')).toBe('1/1 game won')
+  expect(xOfN(s(1, 1), 'misses')).toBe('1/1 miss')
+  expect(xOfN(s(2, 2), 'misses')).toBe('2/2 misses')
   expect(fraction(s(434, 1309))).toBe('434/1,309')
   expect(shareText(s(2982, 5842), 'picks')).toBe('51% (2,982/5,842 picks)')
   expect(fraction(s(0, 0))).toBe('—')

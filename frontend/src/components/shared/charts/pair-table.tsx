@@ -10,7 +10,6 @@ import {
   type Pair,
   useBeside,
 } from '@/components/shared/charts/pair-counts'
-import { FormerNote } from '@/components/players/no-detail'
 import type { Go } from '@/lib/nav/go'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +28,8 @@ type Lit = { row?: string; col?: string }
 const MOST_COLS_BESIDE = 5
 
 export const NAME_CELL = `${NAME_LOOK} @3xl:w-48`
+
+export const NO_DATA = 'No data yet'
 
 export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProps) {
   const beside = useBeside() && cols.length <= MOST_COLS_BESIDE
@@ -79,20 +80,18 @@ export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProp
             </th>
             {cols.map((c) => {
               const pair = pairOf(r.name, c.name)
+              const empty = !pair && r.name !== c.name
               const tips = beside ? undefined : pair?.tips
               return (
                 <td
                   key={c.name}
-                  tabIndex={pair && 0}
-                  {...tipOn(tips && cellCard(tips))}
+                  tabIndex={pair || empty ? 0 : undefined}
+                  {...tipOn(empty ? NO_DATA : tips && cellCard(tips))}
                   data-lit={(beside && (lit.row === r.name || lit.col === c.name)) || undefined}
                   className="group/pair relative h-14 min-w-36 border-t px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-lit:bg-foreground/5 @md:min-w-0"
                 >
-                  {pair ? (
-                    <Counts {...pair} tips={tips} beside={beside} />
-                  ) : (
-                    r.name !== c.name && <span className="text-faint">—</span>
-                  )}
+                  {pair && <Counts {...pair} tips={tips} beside={beside} />}
+                  {empty && <NoCounts />}
                 </td>
               )
             })}
@@ -102,6 +101,26 @@ export function PairTable({ caption, corner, rows, cols, pairOf }: PairTableProp
     </Table>
   )
 }
+
+const EMPTY_BOX =
+  'grid h-cell-sm min-w-8 place-items-center rounded-xs bg-track text-section before:invisible before:content-["0"] @3xl:min-w-11'
+
+const NoCounts = () => (
+  <>
+    <span aria-hidden className="inline-flex items-center gap-1 @3xl:gap-1.5">
+      <span className={EMPTY_BOX} />
+      <span className="text-faint">×</span>
+      <span className={EMPTY_BOX} />
+    </span>
+    <span className="sr-only">{NO_DATA}</span>
+  </>
+)
+
+type FormerNoteProps = { children?: ReactNode }
+
+export const FormerNote = ({ children = 'former' }: FormerNoteProps) => (
+  <span className="text-center text-caption font-normal text-muted-foreground">{children}</span>
+)
 
 type DotProps = { className: string }
 

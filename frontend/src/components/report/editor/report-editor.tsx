@@ -4,13 +4,13 @@ import { SortableContext } from '@dnd-kit/sortable'
 import { Pencil } from 'lucide-react'
 import { type ReactNode, useContext } from 'react'
 import { createPortal, flushSync } from 'react-dom'
+import { grown } from '@/lib/app/grow'
 import { draftKey as makeDraftKey, COLS, useEditMode } from '@/lib/report/report-store'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Board } from './board'
 import { MapDrop } from './map-drop'
 import {
-  collide,
   EditorCtx,
   keyboardSlots,
   OrderCtx,
@@ -122,7 +122,7 @@ function Inner({
   board,
   children,
 }: Props & { storeKey: string }) {
-  const { api, order, defs, said, moving, setMoving, add, onDragEnd } = useEditor({
+  const { api, order, defs, said, moving, setMoving, add, onDragEnd, collision } = useEditor({
     storeKey,
     sections,
     pool,
@@ -139,7 +139,8 @@ function Inner({
       <OrderCtx.Provider value={{ order, defs }}>
         <DndContext
           sensors={sensors}
-          collisionDetection={collide}
+          collisionDetection={collision}
+          autoScroll={{ acceleration: 10 * grown() }}
           onDragStart={({ active }) => setMoving(spot(active) ?? null)}
           onDragCancel={() => setMoving(null)}
           onDragEnd={onDragEnd}

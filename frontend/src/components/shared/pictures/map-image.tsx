@@ -1,4 +1,5 @@
 import { Tip } from '@/components/shared/tips/hint'
+import { rem } from '@/lib/app/grow'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { still } from '@/lib/game/head-art'
@@ -23,7 +24,7 @@ export function MapImage({
     <Tip tip={{ title: mapTitle(map), quiet: true }}>
       <span
         className={cn('inline-block shrink-0 overflow-hidden rounded-sm bg-secondary', className)}
-        style={{ width, height }}
+        style={{ width: rem(width), height: rem(height) }}
       >
         {MAPS.has(map) && (
           <img src={mapImage(map, kind)} alt={mapTitle(map)} className="size-full object-cover" />

@@ -127,37 +127,21 @@ function Step({
     >
       <span className="relative my-7 grow">
         <span className="glide absolute inset-x-0 h-px bg-chart-5" style={{ top: `${zero}%` }} />
-        <span className={cn('absolute inset-0', few && 'opacity-few')}>
-          {gap != null && (
-            <span
-              className={cn(
-                'glide absolute left-1/2 -translate-x-1/2',
-                dense ? 'w-2.5' : 'w-3 sm:w-4',
-                less
-                  ? 'bg-linear-to-b from-negative/5 to-negative/65'
-                  : plain
-                    ? 'bg-linear-to-t from-bar/5 to-bar/65'
-                    : 'bg-linear-to-t from-positive/5 to-positive/65',
-              )}
-              style={{ top: `${Math.min(zero, end)}%`, height: `${Math.abs(end - zero)}%` }}
-            />
-          )}
-          {gap != null && (
-            <Dot
-              at={end}
-              look={cn(
-                dense ? 'size-2.5' : 'size-3 sm:size-4',
-                less ? LESS_DOT : plain ? 'bg-bar' : MORE_DOT,
-              )}
-            />
-          )}
-        </span>
+        <GapMark
+          gap={gap}
+          zero={zero}
+          end={end}
+          less={less}
+          few={few}
+          plain={plain}
+          dense={dense}
+        />
         {gap != null && (roomy || !few) && (!dense || widest) && (
           <span
             className={cn(
               'glide absolute left-1/2 -translate-x-1/2 font-label font-bold',
               few ? 'text-muted-foreground' : 'text-foreground',
-              less ? 'translate-y-2.5' : '-translate-y-[calc(100%+10px)]',
+              less ? 'translate-y-2.5' : '-translate-y-[calc(100%+0.625rem)]',
               !roomy && !widest && 'max-sm:hidden',
             )}
             style={{ top: `${end}%` }}
@@ -175,6 +159,39 @@ function Step({
     </span>
   )
 }
+
+type GapMarkProps = Pick<StepProps, 'gap' | 'zero' | 'few' | 'plain' | 'dense'> & {
+  end: number
+  less: boolean
+}
+
+const GapMark = ({ gap, zero, end, less, few, plain, dense }: GapMarkProps) => (
+  <span className={cn('absolute inset-0', few && 'opacity-few')}>
+    {gap != null && (
+      <span
+        className={cn(
+          'glide absolute left-1/2 -translate-x-1/2',
+          dense ? 'w-2.5' : 'w-3 sm:w-4',
+          less
+            ? 'bg-linear-to-b from-negative/5 to-negative/65'
+            : plain
+              ? 'bg-linear-to-t from-bar/5 to-bar/65'
+              : 'bg-linear-to-t from-positive/5 to-positive/65',
+        )}
+        style={{ top: `${Math.min(zero, end)}%`, height: `${Math.abs(end - zero)}%` }}
+      />
+    )}
+    {gap != null && (
+      <Dot
+        at={end}
+        look={cn(
+          dense ? 'size-2.5' : 'size-3 sm:size-4',
+          less ? LESS_DOT : plain ? 'bg-bar' : MORE_DOT,
+        )}
+      />
+    )}
+  </span>
+)
 
 type DotProps = { at: number; look: string }
 

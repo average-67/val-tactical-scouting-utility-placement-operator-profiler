@@ -12,7 +12,6 @@
 
 @media screen {
   :is([data-tip], [data-count]):not(a, button) { cursor: help; }
-  :is(p, span, b, dt, dd, td, h3):is([data-tip], [data-count]):not(:empty, :has(*), .sr-only) { text-decoration: underline dotted var(--faint) 1px; text-underline-offset: 0.25em; }
 }
 
 @media (pointer: coarse) {

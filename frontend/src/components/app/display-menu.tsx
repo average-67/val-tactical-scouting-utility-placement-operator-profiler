@@ -16,6 +16,7 @@ import type { ReactNode } from 'react'
 import { Seg } from '@/components/shared/layout/block'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
+import { grown } from '@/lib/app/grow'
 import {
   LEVEL,
   type TextSize,
@@ -49,8 +50,8 @@ function Switch({ icon: Icon, label, on, onToggle, children }: SwitchProps) {
       />
       <span className="flex-1">{label}</span>
       {children}
-      <span className="relative h-[18px] w-8 shrink-0 rounded-full bg-track transition-colors duration-200 group-aria-checked:bg-brand">
-        <span className="absolute top-0.5 left-0.5 grid size-3.5 place-items-center rounded-full bg-foreground shadow-sm transition-[translate,width] duration-300 ease-[cubic-bezier(.3,1.5,.5,1)] group-active:w-[18px] group-aria-checked:translate-x-3.5 group-aria-checked:group-active:-translate-x-0 group-aria-checked:bg-primary-foreground">
+      <span className="relative h-4.5 w-8 shrink-0 rounded-full bg-track transition-colors duration-200 group-aria-checked:bg-brand">
+        <span className="absolute top-0.5 left-0.5 grid size-3.5 place-items-center rounded-full bg-foreground shadow-sm transition-[translate,width] duration-300 ease-[cubic-bezier(.3,1.5,.5,1)] group-active:w-4.5 group-aria-checked:translate-x-3.5 group-aria-checked:group-active:-translate-x-0 group-aria-checked:bg-primary-foreground">
           <Check
             aria-hidden
             strokeWidth={3.5}
@@ -112,7 +113,7 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
           <button
             type="button"
             aria-label={rail ? 'Display settings' : undefined}
-            className={`nav-item flex w-full items-center gap-2 overflow-hidden rounded-md px-3 py-[9px] max-lg:min-h-11 font-label font-medium text-muted-foreground hover:text-foreground data-[state=open]:bg-accent-tint data-[state=open]:text-foreground`}
+            className={`nav-item flex w-full items-center gap-2 overflow-hidden rounded-md px-3 py-2.25 max-lg:min-h-11 font-label font-medium text-muted-foreground hover:text-foreground data-[state=open]:bg-accent-tint data-[state=open]:text-foreground`}
           >
             <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
             <span className="rail-fade whitespace-nowrap">Display</span>
@@ -125,8 +126,8 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
           data-tip-theme="neutral"
           side={compact ? 'bottom' : 'right'}
           align="end"
-          sideOffset={compact ? 8 : rail ? 22 : 28}
-          collisionPadding={12}
+          sideOffset={(compact ? 8 : rail ? 22 : 28) * grown()}
+          collisionPadding={12 * grown()}
           className="z-50 grid w-60 gap-2 max-md:gap-3 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)"
         >
           <Seg
@@ -146,20 +147,25 @@ export function DisplayMenu({ compact, rail }: { compact?: boolean; rail?: boole
             icon={Waves}
             label="Waves"
             on={waves && !still}
-            onToggle={() => (still ? setAccess({ still: false }) : setEffects({ waves: !waves }))}
+            onToggle={() => {
+              if (still) setAccess({ still: false })
+              setEffects({ waves: still || !waves })
+            }}
           />
           <Switch
             icon={Snowflake}
             label="Snow"
             on={snow && !still}
-            onToggle={() => (still ? setAccess({ still: false }) : setEffects({ snow: !snow }))}
+            onToggle={() => {
+              if (still) setAccess({ still: false })
+              setEffects({ snow: still || !snow })
+            }}
           />
           {!still && (waves || snow) && (
             <div className="grid gap-1 px-1 text-label text-muted-foreground">
               <span aria-hidden>Animation speed</span>
               <Slider
                 label="Animation speed"
-                className="max-md:data-[orientation=horizontal]:h-11"
                 min={LEVEL.min}
                 max={LEVEL.max}
                 step={LEVEL.step}

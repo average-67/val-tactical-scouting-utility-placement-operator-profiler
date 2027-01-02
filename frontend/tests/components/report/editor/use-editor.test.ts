@@ -1,4 +1,4 @@
-import type { DragEndEvent } from '@dnd-kit/core'
+import type { CollisionDetection, DragEndEvent } from '@dnd-kit/core'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { useEditor } from '@/components/report/editor/use-editor'
@@ -41,4 +41,34 @@ it('adds, hides, adds again, reorders and reads the draft back from storage', ()
   const again = renderHook(() => useEditor(input))
   expect(again.result.current.order).toEqual(['c', 'b', 'a', note])
   expect(again.result.current.api.draft.own[note].title).toBe('Notes')
+})
+
+it('puts a picture where the pointer let go, however far the page scrolled', () => {
+  const { result } = renderHook(() => useEditor(input))
+  act(() => result.current.add({ kind: 'map' }))
+  const block = result.current.order.at(-1)!
+  const active = {
+    data: { current: { type: 'copy', label: 'Sova', name: 'Sova', kind: 'entity' } },
+    rect: { current: { translated: null } },
+  }
+  act(() => {
+    result.current.collision({
+      active,
+      pointerCoordinates: { x: 50, y: 25 },
+      droppableContainers: [],
+      droppableRects: new Map(),
+    } as unknown as Parameters<CollisionDetection>[0])
+  })
+  act(() =>
+    result.current.onDragEnd({
+      active,
+      over: {
+        data: { current: { type: 'mini', block, label: 'map' } },
+        rect: { left: 0, top: 0, width: 100, height: 100 },
+      },
+      activatorEvent: new MouseEvent('mousedown', { clientX: 10, clientY: 10 }),
+      delta: { x: 40, y: 75 },
+    } as unknown as DragEndEvent),
+  )
+  expect(result.current.api.draft.own[block].pins).toEqual([{ name: 'Sova', x: 0.5, y: 0.25 }])
 })

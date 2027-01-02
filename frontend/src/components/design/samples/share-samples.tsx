@@ -195,7 +195,7 @@ function LeagueGaps() {
     <Spec
       title="More or less than the league?"
       part="GapList"
-      use="A number that is no share. The league is the line in the middle."
+      use="A gap to the league. The league is the line in the middle."
       needs
     >
       <GapList
@@ -240,7 +240,7 @@ function OneRing() {
       mark={MARKS[2]}
       title="The one share it is about"
       part="Ring"
-      use="One share a card. The long tick is the league."
+      use="One share a card, the league under its count."
     >
       <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] place-items-center gap-4">
         <Ring label="Won" share={share(29, 48)} unit={UNIT} league={share(500, 1000)} />

@@ -1,10 +1,11 @@
 import type { Share } from '@/api/generated'
-import type { Draft } from '@/lib/report/report-store'
+import { type Draft, ordered } from '@/lib/report/report-store'
 import { xOfN } from '@/lib/stats/shapes'
 
 type Part = { k?: string; text?: string }
 export type BlockRow = {
   keys?: string[]
+  list?: string
   item: string
   itemKey?: string
   detail?: string | Part[]
@@ -37,6 +38,24 @@ function ownRows(b: NonNullable<Draft['own'][string]>): BlockRow[] {
   return []
 }
 
+function asDragged(rows: BlockRow[], stored: string[] = []) {
+  const lists = [...new Set(rows.map((r) => r.list))]
+  const heads = ordered(
+    rows.flatMap((r) => r.keys?.slice(0, 1) ?? []),
+    stored,
+  )
+  const within = (r: BlockRow) => {
+    const at = stored.indexOf(r.keys?.[1] ?? '')
+    return at < 0 ? stored.length : at
+  }
+  return rows.toSorted(
+    (a, b) =>
+      lists.indexOf(a.list) - lists.indexOf(b.list) ||
+      heads.indexOf(a.keys?.[0] ?? '') - heads.indexOf(b.keys?.[0] ?? '') ||
+      within(a) - within(b),
+  )
+}
+
 export function sheetCsv(
   draft: Draft,
   order: string[],
@@ -53,7 +72,7 @@ export function sheetCsv(
     if (!src) continue
     const said = ({ k, text }: Part) => (text && k && draft.text[`${id}/${k}`]) || text
     const title = draft.text[`${id}/title`] ?? src.title
-    for (const r of src.rows) {
+    for (const r of asDragged(src.rows, draft.order?.[id])) {
       if (r.keys?.some((k) => draft.off[id]?.includes(k))) continue
       lines.push([
         title,

@@ -1,4 +1,5 @@
 import { Skull } from 'lucide-react'
+import { rem } from '@/lib/app/grow'
 import { tipOn } from '@/lib/app/tips/tips'
 import { cn } from '@/lib/utils'
 import { at, type Place } from './replay'
@@ -38,7 +39,7 @@ export function KillMarks({ kills, t, flash, hide = Infinity }: KillMarksProps) 
                 x2={k.u}
                 y2={k.v}
                 stroke="currentColor"
-                strokeWidth={2}
+                strokeWidth={rem(2)}
                 vectorEffect="non-scaling-stroke"
                 className={k.look}
               />

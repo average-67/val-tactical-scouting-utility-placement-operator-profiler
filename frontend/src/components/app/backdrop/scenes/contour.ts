@@ -2,7 +2,6 @@ import type { Scene, SceneContext } from '@/components/app/backdrop/scene'
 import { DRIFT, LIT, PACE, RING, RISE } from './contour-const'
 import {
   type Area,
-  type Ring,
   type Rise,
   addRises,
   baseField,
@@ -21,7 +20,6 @@ export function contour(glyphs?: Glyphs): Scene {
   let t = 0
   let clock = 0
   let gliding = false
-  let rings: Ring[] = []
   const pointer = newPointer()
 
   const paint = (c: SceneContext, s: Surface, dt: number) => {
@@ -33,6 +31,7 @@ export function contour(glyphs?: Glyphs): Scene {
 
   return {
     layout(c) {
+      const widened = c.width !== area.width
       area = { width: c.width, height: c.height }
       surface = {
         grid: makeGrid(area),
@@ -41,6 +40,7 @@ export function contour(glyphs?: Glyphs): Scene {
         brand: c.colours.brand,
         glyphs,
       }
+      if (!widened) return
       const count = Math.max(2, Math.round((area.width * area.height) / RISE.area))
       rises = Array.from({ length: count }, () => makeRise(clock, Math.random(), area))
     },
@@ -60,10 +60,10 @@ export function contour(glyphs?: Glyphs): Scene {
         glide(s.grid, pointer, dt / 1000)
       }
       gliding = on
-      rings = [...rings, ...c.clicks.splice(0).map((at) => ({ ...at, far: 0 }))]
+      c.rings = c.rings
         .map((r) => ({ ...r, far: r.far + dt * RING.pace }))
         .filter((r) => r.far < RING.reach)
-      for (const r of rings) lightRing(s.grid, r)
+      for (const r of c.rings) lightRing(s.grid, r)
       paint(c, s, dt)
     },
   }

@@ -1,11 +1,12 @@
+import { rem } from '@/lib/app/grow'
 import { FINE, type Fills, parts, SNOW } from '@/lib/app/winter/winter-art'
 
 type SpriteProps = { rows: readonly string[]; fills?: Fills; className?: string }
 
 export const Sprite = ({ rows, fills, className }: SpriteProps) => (
   <svg
-    width={rows[0].length * FINE}
-    height={rows.length * FINE}
+    width={rem(rows[0].length * FINE)}
+    height={rem(rows.length * FINE)}
     viewBox={`0 0 ${rows[0].length} ${rows.length}`}
     shapeRendering="crispEdges"
     className={className}

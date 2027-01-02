@@ -73,24 +73,30 @@ test('moveToken refuses a full row, another kind, a duplicate and a missing plac
 })
 
 test('addToken appends unless the row is full or already has it; removeToken drops one', () => {
-  expect(addToken(rows(), 'bans', 'Orianna')[0].items).toEqual(['Ahri', 'Azir', 'Orianna'])
+  expect(addToken(rows(), { row: 'bans', name: 'Orianna' })[0].items).toEqual([
+    'Ahri',
+    'Azir',
+    'Orianna',
+  ])
   const r = rows()
-  expect(addToken(r, 'bans', 'Ahri')).toBe(r)
-  expect(addToken(r, 'picks', 'Ahri')[1].items).toEqual(['Rell', 'Ahri'])
-  expect(addToken(addToken(r, 'picks', 'Ahri'), 'picks', 'Azir')[1].items).toEqual(['Rell', 'Ahri'])
+  expect(addToken(r, { row: 'bans', name: 'Ahri' })).toBe(r)
+  expect(addToken(r, { row: 'picks', name: 'Ahri' })[1].items).toEqual(['Rell', 'Ahri'])
+  expect(
+    addToken(addToken(r, { row: 'picks', name: 'Ahri' }), { row: 'picks', name: 'Azir' })[1].items,
+  ).toEqual(['Rell', 'Ahri'])
   expect(removeToken(r, 'bans', 0)[0].items).toEqual(['Azir'])
 })
 
 test('addToken copies a tile at a place with its x/n badge; the badge moves with the name and goes when it is removed', () => {
-  const r = addToken(rows(), 'picks', 'Orianna', 0, '7/12')
+  const r = addToken(rows(), { row: 'picks', name: 'Orianna', index: 0, badge: '7/12' })
   expect(r[1].items).toEqual(['Orianna', 'Rell'])
   expect(r[1].badges).toEqual({ Orianna: '7/12' })
-  expect(addToken(r, 'picks', 'Azir', 0, '1/2')).toBe(r)
+  expect(addToken(r, { row: 'picks', name: 'Azir', index: 0, badge: '1/2' })).toBe(r)
   const moved = moveToken(r, { row: 'picks', index: 0 }, { row: 'bans', index: 0 })
   expect(moved[0].badges).toEqual({ Orianna: '7/12' })
   expect(moved[1].badges).toEqual({})
   expect(removeToken(moved, 'bans', 0)[0].badges).toEqual({})
-  expect(addToken(rows(), 'bans', 'Orianna')[0].badges).toBeUndefined()
+  expect(addToken(rows(), { row: 'bans', name: 'Orianna' })[0].badges).toBeUndefined()
 })
 
 test('ordered and reorderIn: stored order first, absent means data order, other lists keep theirs', () => {
@@ -104,10 +110,12 @@ test('ordered and reorderIn: stored order first, absent means data order, other 
 })
 
 test('placePin keeps pins inside the image and moves one by index', () => {
-  const pins = placePin(undefined, 'Sova', 1.4, -0.2)
+  const pins = placePin(undefined, { name: 'Sova', x: 1.4, y: -0.2 })
   expect(pins).toEqual([{ name: 'Sova', x: 1, y: 0 }])
-  expect(placePin(pins, 'Sova', 0.25, 0.5, 0)).toEqual([{ name: 'Sova', x: 0.25, y: 0.5 }])
-  expect(placePin(pins, 'Jett', Number.NaN, 0.3)).toHaveLength(2)
+  expect(placePin(pins, { name: 'Sova', x: 0.25, y: 0.5 }, 0)).toEqual([
+    { name: 'Sova', x: 0.25, y: 0.5 },
+  ])
+  expect(placePin(pins, { name: 'Jett', x: Number.NaN, y: 0.3 })).toHaveLength(2)
 })
 
 test('a corrupt stored draft or template list loads as an empty, usable one', () => {

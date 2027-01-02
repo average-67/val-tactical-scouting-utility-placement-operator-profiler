@@ -1,9 +1,10 @@
 import { useNotice } from '@/hooks/screen/use-notice'
+import { rem } from '@/lib/app/grow'
 import { FINE } from '@/lib/app/winter/winter-art'
 
 export type Bulb = readonly [x: number, y: number]
 
-const COLOURS = ['#ff5a5a', '#ffd24a', '#5fc8ff', '#ff8fd0']
+const COLOURS = [1, 2, 3, 4].map((n) => `var(--snow-bulb-${n})`)
 const STRINGS = 3
 const PATTERNS = ['twinkle', 'chase', 'steady']
 
@@ -35,8 +36,8 @@ export function Lights({ size: [width, height], live, bulbs }: LightsProps) {
       key={of}
       data-lights={pattern}
       data-string={of}
-      width={width * FINE}
-      height={height * FINE}
+      width={rem(width * FINE)}
+      height={rem(height * FINE)}
       viewBox={`0 0 ${width} ${height}`}
       className="absolute inset-0 overflow-visible"
     >

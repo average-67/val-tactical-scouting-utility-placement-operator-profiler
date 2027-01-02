@@ -2,11 +2,26 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { OperatorOut, OperatorTimingOut, Share } from '@/api/generated'
-import { holderLine, TIER_WEAPON, windowLayers } from '@/components/operator/operator-data'
+import {
+  holderLine,
+  pageFilters,
+  TIER_WEAPON,
+  windowLayers,
+} from '@/components/operator/operator-data'
 
 const rate = (count: number, total = 10): Share => ({ count, total })
 
 describe('operator visuals data', () => {
+  it('shows an opponent that is set, also beside a gun that counts every opponent', () => {
+    expect(pageFilters({ boardGun: 'vandal' })).toEqual(['map', 'onePlayer'])
+    expect(pageFilters({ boardGun: 'vandal', against: 'sentinels' })).toContain('against')
+    expect(pageFilters({ layered: 'operator', map: 'haven' })).toEqual([
+      'map',
+      'against',
+      'holder',
+      'side',
+    ])
+  })
   it('turns timing cells into minimap cells', () => {
     const t = {
       layer: { grid: 20 },

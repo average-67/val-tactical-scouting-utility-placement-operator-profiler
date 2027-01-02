@@ -1,3 +1,4 @@
+import { grown } from '@/lib/app/grow'
 import { stillMotion } from '@/lib/app/motion/motion'
 import type { Scene, SceneContext } from './scene'
 
@@ -36,7 +37,7 @@ export function createEngine(
     colours: { ink: [0, 0, 0], brand: [0, 0, 0] },
     light: false,
     pointer: { x: -1e4, y: -1e4, on: false },
-    clicks: [],
+    rings: [],
   }
   let scene: Scene | undefined
   let frame = 0
@@ -47,7 +48,7 @@ export function createEngine(
   const physical = () => [innerWidth * devicePixelRatio, innerHeight * devicePixelRatio]
   const measure = () => {
     screen = physical()
-    const scale = Math.min(1, Math.sqrt(MAX_AREA / Math.max(1, innerWidth * innerHeight)))
+    const scale = Math.min(1 / grown(), Math.sqrt(MAX_AREA / Math.max(1, innerWidth * innerHeight)))
     c.width = Math.round(innerWidth * scale)
     c.height = Math.round(innerHeight * scale)
     c.dpr = Math.max(
@@ -89,13 +90,6 @@ export function createEngine(
     cancelAnimationFrame(frame)
     frame = 0
   }
-  const start = () => {
-    stop()
-    c.pointer.on = false
-    measure()
-    draw()
-    loop()
-  }
   const redraw = () => {
     measure()
     draw()
@@ -108,6 +102,7 @@ export function createEngine(
     if (!moving()) {
       stop()
       c.pointer.on = false
+      c.rings = []
     }
     redraw()
     loop()
@@ -122,9 +117,10 @@ export function createEngine(
   }
   const click = (e: PointerEvent) => {
     if (!moving()) return
-    c.clicks.push({
+    c.rings.push({
       x: (e.clientX * c.width) / innerWidth,
       y: (e.clientY * c.height) / innerHeight,
+      far: 0,
     })
     moved = performance.now()
     loop()
@@ -140,7 +136,7 @@ export function createEngine(
   addEventListener('pointerdown', click, { passive: true })
   document.addEventListener('pointerleave', leave)
   document.addEventListener('visibilitychange', visibility)
-  still.addEventListener('change', start)
+  still.addEventListener('change', refresh)
 
   return {
     setScene(next: Scene) {
@@ -158,7 +154,7 @@ export function createEngine(
       removeEventListener('pointerdown', click)
       document.removeEventListener('pointerleave', leave)
       document.removeEventListener('visibilitychange', visibility)
-      still.removeEventListener('change', start)
+      still.removeEventListener('change', refresh)
       scene?.dispose?.()
     },
   }

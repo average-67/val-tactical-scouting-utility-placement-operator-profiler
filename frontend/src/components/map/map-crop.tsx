@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CastIcon, WeaponImage } from '@/components/shared/pictures/icons'
+import { grown, rem } from '@/lib/app/grow'
 import type { Taken } from '@/lib/game/callouts'
 import { hasWeaponImage } from '@/lib/game/val-assets'
 import type { Reach } from '@/lib/map/reach'
@@ -29,7 +30,7 @@ function useWholeNames({ u, v }: { u: number; v: number }) {
   useLayoutEffect(() => {
     const el = window.current
     if (!el) return
-    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    const read = () => setSize({ w: el.clientWidth / grown(), h: el.clientHeight / grown() })
     read()
     const sizes = new ResizeObserver(read)
     sizes.observe(el)
@@ -54,7 +55,7 @@ export function MapCrop({ map, points, reach }: MapCropProps) {
   const { marks, names, taken } = layOut(points, top, SIZE)
   const { u, v } = centreOf(points[0], reach?.end)
   const { window, shows, width } = useWholeNames({ u, v })
-  const size = `max(100cqw, ${SIZE}px)`
+  const size = `max(100cqw, ${rem(SIZE)})`
   return (
     <div ref={window} aria-hidden className="absolute inset-0 [container-type:size]">
       <div
@@ -73,12 +74,12 @@ export function MapCrop({ map, points, reach }: MapCropProps) {
           return (
             <span
               key={p.id}
-              className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-sm border-2 border-background shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)]"
+              className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-sm border-[0.125rem] border-background shadow-[0_2px_6px_rgb(var(--shadow-ink)/0.5)]"
               style={{
                 left: `${p.u * 100}%`,
                 top: `${p.v * 100}%`,
-                width: w + 4,
-                height: h + 4,
+                width: rem(w + 4),
+                height: rem(h + 4),
                 background: sideColour(p.side),
               }}
             >

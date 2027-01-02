@@ -58,8 +58,10 @@ export function numbers(): Scene {
   return {
     layout(c) {
       waves.layout(c)
+      const widened = c.width !== width
       width = c.width
       mask = new Uint8Array(c.width * c.height)
+      if (!widened) return
       marks = Array.from({ length: Math.max(4, Math.round((c.width * c.height) / AREA)) }, () =>
         place(c.height, Math.random() * c.width),
       )

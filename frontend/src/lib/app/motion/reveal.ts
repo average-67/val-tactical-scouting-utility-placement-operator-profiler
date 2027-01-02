@@ -1,11 +1,18 @@
 import { stillMotion } from '@/lib/app/motion/motion'
 const CARD =
   ':is(.bg-card.rounded-lg:not(.chip-in), .reveal, :is(h2, h3):not(.bg-card.rounded-lg *)):not(.reveal *):not(.in)'
+const TOP_CARD = '.bg-card.rounded-lg'
 const MAX_HOLD_MS = 1500
 const MAX_STEP = 5
 const RISE_MS = MAX_STEP * 90 + 420 + 800
 
 type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }
+
+function withSnow(card: HTMLElement) {
+  const tile = card.matches(TOP_CARD) && card.closest('[data-tile], [data-page-head]')
+  if (!tile || tile.querySelector(`${TOP_CARD}.in`)) return [card]
+  return [card, ...tile.querySelectorAll<HTMLElement>(':scope > [data-snow]')]
+}
 
 export function startReveal(busy: Busy, root: HTMLElement = document.body) {
   if (stillMotion() || !('IntersectionObserver' in window)) return
@@ -38,7 +45,8 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
           holdTimer ??= window.setTimeout(release, MAX_HOLD_MS)
           continue
         }
-        card.style.setProperty('--i', String(Math.min(batch++, MAX_STEP)))
+        const turn = String(Math.min(batch++, MAX_STEP))
+        for (const el of withSnow(card)) el.style.setProperty('--i', turn)
         card.classList.add('in', 'rise')
         shown.add(card)
         window.setTimeout(() => card.classList.remove('rise'), RISE_MS)

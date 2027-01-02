@@ -1,5 +1,6 @@
 import { stillMotion } from '@/lib/app/motion/motion'
 import { useEffect, useRef, useState } from 'react'
+import { rem } from '@/lib/app/grow'
 import { useAccess } from '@/lib/app/theme'
 import { APP } from '@/lib/game/app'
 
@@ -171,9 +172,11 @@ export function ScopeMark({
     const px = cv.width / N
     const t0 = performance.now()
     let frame = 0
+    let drawn = 0
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw)
-      if (cv.checkVisibility?.() === false) return
+      if (now - drawn < 33 || cv.checkVisibility?.() === false) return
+      drawn = now
       const beam = (((now - t0) % TURN) / TURN) * Math.PI * 2
       ctx.clearRect(0, 0, cv.width, cv.height)
       ctx.fillStyle = getComputedStyle(cv).getPropertyValue(m.accent)
@@ -203,9 +206,9 @@ export function ScopeMark({
       ref={box}
       data-mark={letter}
       className={`relative inline-block shrink-0 ${className ?? ''}`}
-      style={{ width: size, height: size }}
+      style={{ width: rem(size), height: rem(size) }}
     >
-      <svg viewBox={`0 0 ${N} ${N}`} width={size} height={size} aria-hidden>
+      <svg viewBox={`0 0 ${N} ${N}`} className="size-full" aria-hidden>
         <path d={m.lit} fill={`var(${m.accent})`} />
         <path d={m.ink} fill="currentColor" />
         <g ref={blips}>

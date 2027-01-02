@@ -33,6 +33,17 @@ const heldGun = (gun?: string) => Object.values(Weapon).find((w) => w === gun)
 export const layeredGun = (gun?: string) => LAYERED.find((w) => w === gun)
 export const shown = (k: GunUse) => k.kills >= FEW || layeredGun(k.gun) !== undefined
 
+function gunOnMap(weapon: string | undefined, kills: GunUse[], fought: boolean, rare: boolean) {
+  const known =
+    weapon === ALL ||
+    heldGun(weapon) !== undefined ||
+    (fought ? kills.some((k) => k.gun === weapon && shown(k)) : GUNS[weapon ?? ''])
+  const main = rare ? kills.find((k) => k.kills >= FEW && !heldGun(k.gun))?.gun : undefined
+  return (known && weapon) || main || Weapon.operator
+}
+
+const gunOfAll = (weapon?: string) => (weapon && hasWeaponImage(weapon) ? weapon : Weapon.operator)
+
 export function useGun(team: string) {
   const { window, map, against, agent, player, weapon } = usePageSearch()
   const navigate = useNavigate()
@@ -55,16 +66,7 @@ export function useGun(team: string) {
   const fights = map ? ok(fq.data) : undefined
   const kills = gunKills(fights?.cells ?? [])
   const thin = !!o && o.hold.attacker.count + o.hold.defender.count < MIN_HELD
-  const known =
-    weapon === ALL ||
-    heldGun(weapon) !== undefined ||
-    (fights ? kills.some((k) => k.gun === weapon && shown(k)) : GUNS[weapon ?? ''])
-  const main = kills.find((k) => k.kills >= FEW && !heldGun(k.gun))?.gun
-  const gun = map
-    ? (known && weapon) || (thin && !agent && !player && main) || Weapon.operator
-    : weapon && hasWeaponImage(weapon)
-      ? weapon
-      : Weapon.operator
+  const gun = map ? gunOnMap(weapon, kills, !!fights, thin && !agent && !player) : gunOfAll(weapon)
   const missing = !!weapon && weapon !== ALL && weapon !== gun
   const pick = (g: string) =>
     navigate({

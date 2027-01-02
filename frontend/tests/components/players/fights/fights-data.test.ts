@@ -104,8 +104,11 @@ describe('trades', () => {
     expect(tradePair(roster, 'c', 'b')).toEqual({ left: s(1, 40), right: s(0, 30) })
     expect(tradePair(roster, 'b', 'c')).toEqual({ left: s(0, 30), right: s(1, 40) })
   })
-  it('has no pair with oneself or without a trade', () => {
+  it('counts zero for two players who never traded each other', () => {
+    expect(tradePair(roster, 'a', 'd')).toEqual({ left: s(0, 20), right: s(0, 50) })
+  })
+  it('has no pair with oneself or with a player without round detail', () => {
     expect(tradePair(roster, 'a', 'a')).toBeUndefined()
-    expect(tradePair(roster, 'a', 'd')).toBeUndefined()
+    expect(tradePair(roster, 'c', 'gone')).toBeUndefined()
   })
 })

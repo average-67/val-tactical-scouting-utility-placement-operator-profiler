@@ -31,6 +31,19 @@
   },
   "overrides": [
     {
+      "files": ["src/routes/**"],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    },
+    {
+      "files": ["src/api/generated.ts"],
+      "rules": {
+        "max-lines": "off",
+        "max-params": "off"
+      }
+    },
+    {
       "files": ["src/lib/**"],
       "rules": {
         "no-restricted-imports": [

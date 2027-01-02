@@ -143,3 +143,16 @@ it('opens the page of the call', () => {
   const link = screen.getByRole('link', { name: 'Call d' })
   expect(link.getAttribute('href')).toBe('/teams/$team/players')
 })
+
+it('draws a bar under a share, also with few cases, and a plain line without one', () => {
+  const shares = [{ count: 71, total: 138 }, { count: 2, total: 5 }, undefined]
+  const groups = shares.map((share, i) => ({
+    name: `${i}`,
+    calls: group('A', 'a').calls.map((c) => ({ ...c, share })),
+  }))
+  render(<CallCards groups={groups} />)
+  const bars = groups.map(({ name }) =>
+    Boolean(screen.getByRole('list', { name }).querySelector('[data-bar]')),
+  )
+  expect(bars).toEqual([true, true, false])
+})

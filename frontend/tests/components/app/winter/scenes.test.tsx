@@ -2,8 +2,10 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Pile } from '@/components/app/winter/pile'
 import { FooterWinter } from '@/components/app/winter/scenes'
+import { Snow } from '@/components/app/winter/snow'
 import { useAccess, useBackgroundEffects } from '@/lib/app/theme'
 import { loose, onWake } from '@/lib/app/winter/snow-bits'
+import { inView } from '@/lib/app/winter/snow-land'
 
 const show = (day: string, reduced = false) => {
   vi.setSystemTime(new Date(day))
@@ -82,7 +84,60 @@ it('only the ground carries the figures, a drift on a widget leaves them alone',
         <Pile place={JSON.stringify(shape)} shape={shape} rows={8} edge={7} live />
       </div>,
     ).container.querySelector('i')!.style.translate
-  expect(lifted('ground')).toMatch(/^0px -\d+px$/)
+  expect(lifted('ground')).toMatch(/^0px -[\d.]+rem$/)
   expect(lifted({ peak: 9, reach: 22, deep: 3, seed: 2 })).toBe('')
+  vi.restoreAllMocks()
+})
+
+it('catches no flakes before its card is in', () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 60, 9))
+  const caught = (visibility: 'hidden' | 'visible') => {
+    render(
+      <div style={{ visibility }}>
+        <Pile place={visibility} shape="ground" rows={8} edge={7} live />
+      </div>,
+    )
+    const places = inView(false, 800).length
+    cleanup()
+    return places
+  }
+  expect(caught('hidden')).toBe(0)
+  expect(caught('visible')).toBe(1)
+  vi.restoreAllMocks()
+})
+
+function sky(width: number) {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => ({ clearRect: vi.fn(), fillRect: vi.fn(), scale: vi.fn() }) as never,
+  )
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+}
+
+it('keeps the flakes where they are when only the height changes', () => {
+  sky(0)
+  render(<Snow />)
+  const random = vi.spyOn(Math, 'random')
+  vi.stubGlobal('innerHeight', innerHeight - 80)
+  fireEvent(window, new Event('resize'))
+  expect(random).not.toHaveBeenCalled()
+  vi.stubGlobal('innerWidth', innerWidth - 80)
+  fireEvent(window, new Event('resize'))
+  expect(random).toHaveBeenCalled()
+  vi.restoreAllMocks()
+})
+
+it('does no layout work for a snow that is not on screen', () => {
+  sky(0)
+  const measured = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+  render(<Snow boxed />)
+  vi.advanceTimersByTime(500)
+  expect(measured).not.toHaveBeenCalled()
   vi.restoreAllMocks()
 })

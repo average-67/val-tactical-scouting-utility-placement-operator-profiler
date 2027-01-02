@@ -32,7 +32,7 @@ const Slots = ({ turn, shown }: SlotsProps) => (
         <li
           key={player}
           aria-current={now || undefined}
-          className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 rounded-lg border border-border bg-card/85 px-1 py-2 text-center aria-current:border-brand aria-current:ring-2 aria-current:ring-brand"
+          className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 rounded-lg border border-border bg-card/85 px-1 py-2 text-center aria-current:border-brand aria-current:ring-[0.125rem] aria-current:ring-brand"
         >
           {agent ? (
             <AgentIcon name={agent} player={player} size={40} />
@@ -80,6 +80,16 @@ const AgentGrid = ({ agents, gone, chosen, onPick }: AgentGridProps) => (
   </ul>
 )
 
+type ScoreProps = { agents: ReplayMap['agents'] }
+
+const Score = ({ agents }: ScoreProps) => {
+  const called = agents.filter((a) => a.shown.length > 0)
+  return (
+    called.length > 0 &&
+    `${APP.name} had ${called.filter((a) => a.hit).length}/${called.length} agents right`
+  )
+}
+
 type AgentCallsProps = { maps: ReplayMap[]; calls?: Record<string, string | undefined> }
 
 export const AgentCalls = ({ maps, calls = {} }: AgentCallsProps) => (
@@ -102,7 +112,7 @@ export const AgentCalls = ({ maps, calls = {} }: AgentCallsProps) => (
           </strong>
           <span className="text-right text-label">
             {m.last && <span className="block">Last time here: {lastTime(m.last)}</span>}
-            {APP.name} had {m.agents.filter((a) => a.hit).length}/{m.agents.length} agents right
+            <Score agents={m.agents} />
           </span>
         </p>
         <ul className="grid grid-cols-2 gap-3 @md:grid-cols-5">
