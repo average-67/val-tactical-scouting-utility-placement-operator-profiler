@@ -6,7 +6,7 @@ import type { SlotKind } from '@/lib/report/report-store'
 import { isFaded, percentText, xOfN } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
-import { Ed, KeptTile, SheetTitle, TileList } from '@/components/report/editor/kept'
+import { Ed, KeptTile, TileList } from '@/components/report/editor/kept'
 
 type RateProps = { share: ShareValue; unit: string; value?: string }
 
@@ -18,9 +18,9 @@ export function Rate({ share, unit, value }: RateProps) {
       <b>{big}</b>
       <span>{value && count === total ? unitCount(total, unit) : xOfN(share, unit)}</span>
       {!value && (
-        <span className="rp-bar" aria-hidden>
+        <span className="rp-bar led" aria-hidden>
           <i
-            className={cn(isFaded(share) && 'opacity-few')}
+            className={cn('dots', isFaded(share) && 'opacity-few')}
             style={{ width: `${(100 * count) / total}%` }}
           />
         </span>
@@ -90,27 +90,5 @@ export function Tiles({ children }: TilesProps) {
     <ul className="rp-grid">
       <TileList>{children}</TileList>
     </ul>
-  )
-}
-
-export type Tendency = TileLook & { k?: string; label: string; rate: ShareValue }
-
-type TendenciesProps = { items: Tendency[] }
-
-export function Tendencies({ items }: TendenciesProps) {
-  const shown = items.slice(0, 5)
-  return (
-    <div className="rp-block rp-tall">
-      <SheetTitle text="Main calls" />
-      {items.length === 0 ? (
-        <Ed k="none" text="No habit stands out." as="p" className="mt-3 text-muted-foreground" />
-      ) : (
-        <Tiles>
-          {shown.map((t) => (
-            <Tile {...t} key={t.k ?? t.label + t.name} k={t.k ?? t.label + t.name} />
-          ))}
-        </Tiles>
-      )}
-    </div>
   )
 }

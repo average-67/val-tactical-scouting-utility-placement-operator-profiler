@@ -2,14 +2,7 @@ import { expect, it } from 'vitest'
 import type { SheetMap } from '@/api/generated'
 import { sheetCsv } from '@/lib/report/csv'
 import { emptyDraft } from '@/lib/report/report-store'
-import {
-  layoutsOf,
-  mapRows,
-  metersOf,
-  setupKey,
-  tendencyRows,
-  vetoRows,
-} from '@/lib/report/sheet-rows'
+import { layoutsOf, mapRows, metersOf, setupKey, vetoRows } from '@/lib/report/sheet-rows'
 
 const x = (count: number, total: number) => ({ count, total })
 const haven = {
@@ -63,19 +56,10 @@ it("uses the coach's texts and leaves out what was taken off", () => {
   expect(csv).not.toContain('Won after planting')
 })
 
-it('writes the main calls with their label', () => {
-  const rows = tendencyRows([
-    { label: 'C9 ban most', name: 'Ascent', rate: x(12, 32), unit: 'series' },
-  ])
-  expect(sheetCsv(emptyDraft(), ['t'], { t: { title: 'Main calls', rows } })).toContain(
-    'Main calls,Ascent,C9 ban most,12,32,12/32 series',
-  )
-})
-
-it('one page holds the main calls and the two fullest maps', () => {
-  const [, page, veto] = layoutsOf(['tendencies', 'veto', 'map:a', 'map:b', 'map:c'])
-  expect(page.sections).toEqual(['tendencies', 'map:a', 'map:b'])
-  expect(veto.sections).toEqual(['veto', 'map:a', 'map:b', 'map:c'])
+it('one page holds the keys, the lineup and room for our plan', () => {
+  const [, page, veto] = layoutsOf(['keys', 'lineup', 'veto', 'map:a', 'map:b', 'map:c'])
+  expect(page.sections).toEqual(['keys', 'lineup', 'notes'])
+  expect(veto.sections).toEqual(['veto', 'map:a', 'map:b', 'map:c', 'notes'])
 })
 
 it('lists the tiles as the coach dragged them, each list on its own', () => {

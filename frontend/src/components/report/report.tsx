@@ -1,4 +1,4 @@
-import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useContext, useState } from 'react'
 import { LICENCE, riotNotice, TEAM_MARKS } from '@/lib/text/notices'
 import { windowLabel } from '@/lib/nav/window'
 import { GREY_UNDER } from '@/lib/stats/shapes'
@@ -6,11 +6,11 @@ import { shortDate } from '@/lib/text/history-text'
 import { useLinks } from '@/hooks/address/use-links'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { ScopeMark } from '@/components/app/sidebar/scope-mark'
-import { followMask } from '@/components/page-head/head-mask'
 import { COVER } from '@/lib/report/draft-ops'
 import { EditorCtx } from '@/components/report/editor/dnd'
 import { Ed } from '@/components/report/editor/kept'
 import { EditToggle } from '@/components/report/editor/report-editor'
+import { FormCode } from '@/components/shared/charts/form-code'
 import { GoLink } from '@/components/shared/layout/go'
 import { TeamTag } from '@/components/teams/team-tag'
 import { Button } from '@/components/ui/button'
@@ -104,6 +104,7 @@ export function Paper({ meta, credit, app, line, children }: PaperProps) {
 }
 
 type Fact = { label: string; value: string }
+type Form = { name: string; won: boolean[] }
 
 type CoverProps = {
   kicker?: string
@@ -114,6 +115,7 @@ type CoverProps = {
   slug?: string
   forSlug?: string
   facts: Fact[]
+  form?: Form[]
   hero?: ReactNode
   children: ReactNode
 }
@@ -126,6 +128,7 @@ export function Cover({
   slug,
   forSlug,
   facts,
+  form = [],
   hero,
   children,
 }: CoverProps) {
@@ -133,14 +136,11 @@ export function Cover({
   const numbers = useOnCover(COVER.facts.id)
   const editing = useContext(EditorCtx)?.editing
   const links = useLinks()
-  const art = useRef<HTMLDivElement>(null)
-  const drawn = !!hero && picture
-  useEffect(() => (drawn && art.current ? followMask(art.current) : undefined), [drawn])
   return (
     <section className="rp-cover">
       <header className="rp-head">
-        {drawn && (
-          <div ref={art} className="rp-hero" aria-hidden>
+        {hero && picture && (
+          <div className="rp-hero fade-r" aria-hidden>
             {hero}
           </div>
         )}
@@ -184,6 +184,16 @@ export function Cover({
               </div>
             ))}
           </dl>
+        )}
+        {numbers && form.some((f) => f.won.length > 0) && (
+          <div className="rp-form">
+            {form.map((f) => (
+              <div key={f.name}>
+                <span>{f.name}</span>
+                <FormCode won={f.won} />
+              </div>
+            ))}
+          </div>
         )}
       </header>
       <p className="rp-key">Faded: fewer than {GREY_UNDER}</p>

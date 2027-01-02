@@ -1,4 +1,5 @@
 import { Bento, Tile } from '@/components/shared/layout/bento'
+import { FormCode } from '@/components/shared/charts/form-code'
 import { Columns } from '@/components/shared/charts/columns'
 import { GapChart } from '@/components/shared/charts/gap-chart'
 import { SubHead } from '@/components/shared/layout/block'
@@ -51,6 +52,22 @@ function Gap() {
       needs
     >
       <GapChart {...chart} />
+    </Spec>
+  )
+}
+
+const GAMES = Array.from({ length: 40 }, (_, i) => (i * 7) % 5 < 3)
+
+function Code() {
+  const few = useSampleState() === 'few'
+  return (
+    <Spec
+      title="The last games as a code"
+      part="FormCode"
+      use="A small mark in a head: one bar for each game, oldest first, high and lit when it was won."
+      needs
+    >
+      <FormCode won={few ? GAMES.slice(0, 5) : GAMES} />
     </Spec>
   )
 }
@@ -270,6 +287,9 @@ export const GraphSamples = () => (
   <Bento page="design-graphs">
     <Tile id="gap" span={4}>
       <Gap />
+    </Tile>
+    <Tile id="code" span={4}>
+      <Code />
     </Tile>
     <Tile id="plain" span={4}>
       <PlainGap />

@@ -6,6 +6,7 @@ import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { StartOpponent } from '@/components/start/next-opponent'
+import { StartKeys } from '@/components/start/start-keys'
 import { topTiles } from '@/components/start/top-tiles'
 import { Answer, useNextMap, useWaits } from '@/components/start/answer'
 import { OperatorPlan, UtilityPlan } from '@/components/start/map-plans'
@@ -55,6 +56,11 @@ function Start() {
               next: !us && <StartOpponent team={team} window={window} />,
               last: matches.length > 0 && <LastMatches mark="clock" matches={matches} />,
             })}
+            {detail && (
+              <Tile id="keys" span={12}>
+                <StartKeys team={team} window={window} vs={us} />
+              </Tile>
+            )}
             {detail && (
               <Tile id="utility" span={6}>
                 <UtilityPlan team={team} window={window} map={map} plan={plan} />

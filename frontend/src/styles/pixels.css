@@ -41,3 +41,15 @@
 @utility shade-d {
   background: var(--shade-d) 0 0 / calc(8 * var(--dot, 0.5rem)) calc(12 * var(--dot, 0.5rem)) repeat-x, linear-gradient(rgb(0 0 0 / 0.78) 0 0) 0 100% / 100% calc(100% - 12 * var(--dot, 0.5rem)) no-repeat;
 }
+@utility marks {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0.375rem;
+    z-index: 5;
+    pointer-events: none;
+    --ink: linear-gradient(color-mix(in srgb, var(--foreground) 55%, transparent) 0 0);
+    background: var(--ink) 0 0 / 0.75rem 0.125rem, var(--ink) 0 0 / 0.125rem 0.75rem, var(--ink) 100% 0 / 0.75rem 0.125rem, var(--ink) 100% 0 / 0.125rem 0.75rem, var(--ink) 0 100% / 0.75rem 0.125rem, var(--ink) 0 100% / 0.125rem 0.75rem, var(--ink) 100% 100% / 0.75rem 0.125rem, var(--ink) 100% 100% / 0.125rem 0.75rem;
+    background-repeat: no-repeat;
+  }
+}

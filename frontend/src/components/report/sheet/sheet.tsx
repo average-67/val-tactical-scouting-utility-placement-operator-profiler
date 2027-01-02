@@ -1,24 +1,33 @@
 import type { SheetMap } from '@/api/generated'
+import { useForm } from '@/hooks/data/use-form'
+import { keyRows } from '@/lib/report/key'
+import { usePlanKeys } from '@/hooks/data/use-plan-keys'
+import { keyCards } from './key-art'
+import { Keys, Notes } from './sheet-keys'
 import { APP } from '@/lib/game/app'
 import type { BlockRow } from '@/lib/report/csv'
 import { dataLine } from '@/lib/report/lines'
 import { sheetPicks } from '@/lib/report/sheet-picks'
 import { countText } from '@/lib/stats/shapes'
+import { useLineup } from '@/hooks/data/use-lineup'
 import { useLinks } from '@/hooks/address/use-links'
 import { useDetail, useTeamOption } from '@/hooks/data/use-teams'
 import { type Meta, Cover, Paper } from '@/components/report/report'
-import { Tendencies } from './sheet-tiles'
 import { ReportEditor, Sections } from '@/components/report/editor/report-editor'
 import type { SectionDef } from '@/components/report/editor/dnd'
 import { SheetActions } from './sheet-actions'
-import { agentPool, MapArt, mapChoices, sheetBoard, tendencyItems } from './sheet-model'
-import { MapSection, VetoSection } from './sheet-sections'
+import { agentPool, MapArt, mapChoices, sheetBoard } from './sheet-model'
+import { LineupSection, MapSection, VetoSection } from './sheet-sections'
 import { SheetColours } from './sheet-theme'
-import { layoutsOf, mapRows, tendencyRows, vetoRows } from '@/lib/report/sheet-rows'
+import { layoutsOf, lineupRows, mapRows, vetoRows } from '@/lib/report/sheet-rows'
 import { COLS } from '@/lib/report/report-store'
 import { mapTitle } from '@/lib/text/format'
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
+
+const KEYS = 'How to beat them'
+const LINEUP = 'The lineup'
+const NOTES = 'Our plan'
 
 const bare = (m: SheetMap) => m.defaults.length === 0
 
@@ -45,26 +54,28 @@ export function Sheet({
   const tag = useTeamOption(team)?.tag
   const forTag = useTeamOption(opponent)?.tag
   const links = useLinks()
-  const theirLinks = useLinks(opponent)
+  const { lineup } = useLineup()
   const picks = sheetPicks(maps)
   const { rounds, top } = picks
-  const items = tendencyItems(picks, {
-    them: tag,
-    us: forTag,
-    links,
-    ourLinks: opponent ? theirLinks : undefined,
-  })
+  const held = picks.operator
+  const keys = usePlanKeys(team, maps, window)
+  const form = [
+    { name: tag || meta.team, won: useForm(team, window) },
+    { name: forTag || (meta.opponent ?? ''), won: useForm(opponent, window) },
+  ]
   const sections: (SectionDef & { rows: BlockRow[] })[] = [
-    ...(detail
-      ? [
-          {
-            id: 'tendencies',
-            title: 'Main calls',
-            render: () => <Tendencies items={items} />,
-            rows: tendencyRows(items),
-          },
-        ]
-      : []),
+    {
+      id: 'keys',
+      title: KEYS,
+      render: () => <Keys title={KEYS} keys={keyCards(keys)} />,
+      rows: keyRows(keys),
+    },
+    {
+      id: 'lineup',
+      title: LINEUP,
+      render: () => <LineupSection title={LINEUP} holder={held?.operator.main_holder} />,
+      rows: lineupRows(lineup),
+    },
     {
       id: 'veto',
       title: 'Map bans',
@@ -80,6 +91,12 @@ export function Sheet({
         render: () => <MapSection m={m} team={team} window={window} />,
         rows: mapRows(m),
       })),
+    {
+      id: 'notes',
+      title: NOTES,
+      render: () => <Notes title={NOTES} parts={['Attack', 'Defence', 'Buys and timeouts']} />,
+      rows: [],
+    },
   ]
   return (
     <ReportEditor
@@ -108,6 +125,7 @@ export function Sheet({
             forTag={forTag}
             slug={team}
             forSlug={opponent}
+            form={form}
             hero={top && <MapArt map={top.map} agent={top.agent} />}
             facts={[
               { label: 'Window', value: meta.window },

@@ -415,7 +415,7 @@ main :is(p, li) a:is(:not([class]), [class='active']) { color: var(--accent-text
   html, body { background: #fff !important; }
   body::before { display: none; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; animation: none !important; transition: none !important; box-shadow: none !important; }
-  aside, canvas:not([role="img"]), .no-print { display: none !important; }
+  aside, canvas:not([role="img"], .pixels), .no-print { display: none !important; }
   main { max-width: none !important; padding: 0 !important; }
   main > :not(.paper, .page-in), main > .page-in > :not(.paper) { display: none !important; }
   h2, h3 { break-after: avoid; }

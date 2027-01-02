@@ -159,6 +159,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - No bare totals: a page says how often, or how many a map, never how many in a whole season.
 - The pages with something to do (the map veto and Beat the forecast) show the choice first and the numbers around it. They are practice for a coach: no points, streaks or sounds.
 - The report is built from the same cards and tiles as the pages. Its sheet is dark like the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
+- The report opens with three keys (`Keys`): what to take away from the team, the number behind it and what to do. Start shows the same three (`KeyTiles`). It ends with empty lines for our own plan. "One page" holds the keys, the lineup and those lines.
 
 ## Numbers
 
@@ -256,6 +257,8 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark`): a thin ring wi
 ## Decoration
 
 No gradients as decoration, no glass or blur, no glow but one (see below), no purple accent, no sparkle icons. An icon earns its place: it replaces a word or helps to find one. Our own 9 by 9 pixel glyphs belong in blocks, never in the background. No logos, frames, fonts, icons or sounds of the game.
+
+Micrographics are small technical marks: the code of the last games (`FormCode`) and the corner marks of a map (`marks`). They stay at the edge, they are few, and what they say is true: no made-up codes, serial numbers or coordinates.
 
 One glow for each page: the name in its answer (`stands-out`), in a tile with an accent border, or what to press next (`glows`). Nothing else glows, so the eye goes there first.
 

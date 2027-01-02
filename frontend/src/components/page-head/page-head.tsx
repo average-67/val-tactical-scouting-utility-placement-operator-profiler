@@ -18,6 +18,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { mapTitle } from '@/lib/text/format'
 import { GoLink } from '@/components/shared/layout/go'
 import { Card } from '@/components/ui/card'
+import { FormCode } from '@/components/shared/charts/form-code'
+import { useForm } from '@/hooks/data/use-form'
 import { LyingSnow } from '@/components/app/winter/lying-snow'
 
 type PageHeadProps = {
@@ -78,6 +80,7 @@ export function PageHead({ detail, children, filters, title, sub, map }: PageHea
   const [sameTeam] = useState(() => !!slug && lastTeam() === slug)
   useEffect(() => rememberTeam(slug), [slug])
   const start = !slug || tabOf(path) === 'start'
+  const won = useForm(start ? slug : undefined, window)
   const heading = title ?? tab?.label ?? ''
   return (
     <>
@@ -95,7 +98,12 @@ export function PageHead({ detail, children, filters, title, sub, map }: PageHea
               </h1>
               <SubLine sub={sub} detail={detail} window={window} map={map} />
             </div>
-            {slug && start && <TeamKpis team={slug} window={window} map={map} still={sameTeam} />}
+            {slug && start && (
+              <div className="grid gap-3 max-sm:w-full">
+                <TeamKpis team={slug} window={window} map={map} still={sameTeam} />
+                <FormCode won={won} className="w-full rounded-sm bg-card/90 px-1" />
+              </div>
+            )}
           </div>
         </Card>
         <LyingSnow place="head-left" size="big" corner="left" />

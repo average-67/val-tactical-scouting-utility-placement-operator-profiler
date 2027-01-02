@@ -1,27 +1,61 @@
-import { type ReactNode, useContext } from 'react'
+import { type ReactNode, useContext, useMemo } from 'react'
 import type { SheetMap } from '@/api/generated'
 import { useMapsOperator, Weapon } from '@/api/generated'
+import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { MapFloor, MapNames } from '@/components/map/map-floor'
 import { spread } from '@/components/map/mark-logic'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { GoPicture } from '@/components/shared/layout/go'
 import { CastIcon, SideDot } from '@/components/shared/pictures/icons'
 import { Share } from '@/components/shared/charts/share'
-import { weaponImage } from '@/lib/game/val-assets'
+import { portrait, weaponImage } from '@/lib/game/val-assets'
 import { useLineup } from '@/hooks/data/use-lineup'
 import { useLinks } from '@/hooks/address/use-links'
 import type { Go } from '@/lib/nav/go'
-import { abilityTitle, cellToUv } from '@/lib/map/layer'
+import { abilityTitle, cells, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
-import { type MeterRow, metersOf, setupKey } from '@/lib/report/sheet-rows'
+import { type MeterRow, metersOf, mostBanned, setupKey } from '@/lib/report/sheet-rows'
 import { live } from '@/lib/stats/shapes'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { Rate, Tile, Tiles } from './sheet-tiles'
 import { EditorCtx } from '@/components/report/editor/dnd'
 import { DragChip, Ed, KeptTile, SheetTitle, TileList } from '@/components/report/editor/kept'
 import { MapArt } from './sheet-model'
+
+type LineupSectionProps = { title: string; holder?: string | null }
+
+export function LineupSection({ title, holder }: LineupSectionProps) {
+  const { lineup, player } = useLineup()
+  return (
+    <div className="rp-block rp-tall">
+      <SheetTitle text={title} />
+      <Tiles>
+        {lineup.map((p) => {
+          const main = p.agents[0]
+          return (
+            <Tile
+              key={p.name}
+              k={`player:${p.name}`}
+              art={main && <img src={portrait(main.agent)} alt="" />}
+              icon={
+                p.name === holder && (
+                  <img src={weaponImage(Weapon.operator)} alt="Operator" className="h-5 w-auto" />
+                )
+              }
+              label={main && capitalise(main.agent)}
+              name={p.name}
+              rate={main?.games}
+              unit="maps"
+              link={player(p.name)}
+            />
+          )
+        })}
+      </Tiles>
+    </div>
+  )
+}
 
 type VetoSectionProps = { maps: SheetMap[] }
 
@@ -42,7 +76,7 @@ export function VetoSection({ maps }: VetoSectionProps) {
     <div className="rp-block">
       <SheetTitle text="Map bans" />
       <Tiles>
-        {maps
+        {mostBanned(maps)
           .filter((m) => m.veto && live(m.veto.bans))
           .map((m) => (
             <Tile
@@ -80,7 +114,12 @@ export function MapSection({ m, team, window }: MapSectionProps) {
     { map: m.map, window },
     { query: { enabled: !!team && !!m.operator.hold?.count } },
   )
-  const spot = operatorSpot(ok(timing.data)?.layer)
+  const layer = ok(timing.data)?.layer
+  const spot = operatorSpot(layer)
+  const heat = useMemo(
+    () => (layer ? cells(layer).map((c) => ({ u: c.u, v: c.v, w: c.count })) : []),
+    [layer],
+  )
   const places = spread(
     [
       ...m.defaults.map((d) => ({ ...cellToUv(d.cell), ...MARK })),
@@ -111,7 +150,7 @@ export function MapSection({ m, team, window }: MapSectionProps) {
         {(m.defaults.length > 0 || spot) && (
           <div className="rp-floor">
             <MapFloor map={m.map} />
-            <MapNames map={m.map} />
+            <HeatLayer points={heat} />
             {m.defaults.map((d, i) => (
               <span
                 key={setupKey(d)}
@@ -127,6 +166,7 @@ export function MapSection({ m, team, window }: MapSectionProps) {
                 <img src={weaponImage(Weapon.operator)} alt="Operator" />
               </span>
             )}
+            <MapNames map={m.map} />
           </div>
         )}
         <ul className="rp-setups">

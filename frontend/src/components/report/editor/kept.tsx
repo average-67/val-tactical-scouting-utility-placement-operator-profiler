@@ -33,12 +33,13 @@ function useKept() {
 type EdProps = {
   k: string
   text: string
+  blank?: string
   as?: ElementType
   go?: Go
   className?: string
 }
 
-export function Ed({ k, text, as = 'span', go, className }: EdProps) {
+export function Ed({ k, text, blank, as = 'span', go, className }: EdProps) {
   const ed = useContext(EditorCtx)
   const sec = useContext(SectionCtx)
   const id = `${sec}/${k}`
@@ -57,10 +58,12 @@ export function Ed({ k, text, as = 'span', go, className }: EdProps) {
         as={Tag}
         value={value}
         className={cn(className, edited && 'ed-edited')}
-        label={`Edit text: ${text.slice(0, 40)}`}
+        label={`Edit text: ${(text || blank || '').slice(0, 40)}`}
+        placeholder={blank}
+        multiline={!!blank}
         onCommit={(v) => ed.setText(id, v, text)}
       />
-      {edited && (
+      {edited && !blank && (
         <Tip tip={{ title: 'Back to the data', foot: [text] }}>
           <button type="button" className="ed-reset no-print" onClick={() => ed.setText(id)}>
             <RotateCcw className="size-3" aria-hidden /> reset to data
