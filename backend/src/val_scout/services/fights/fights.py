@@ -32,6 +32,7 @@ from val_scout.services.matches.slices import detail_games, league, own
 
 if TYPE_CHECKING:
     from val_scout.dao.reads.events import Kill
+    from val_scout.dao.reads.games import Seat
     from val_scout.dao.store import Store
     from val_scout.services.fights.fight_rounds import PlayerGame
     from val_scout.services.matches.slices import Counted, Pair, Slice
@@ -45,8 +46,8 @@ class Line:
 
     def add(self, pg: PlayerGame) -> None:
         self.total.add(pg.total)
-        for side, tally in pg.sides.items():
-            self.sides[side].add(tally)
+        for side, part in pg.sides.items():
+            self.sides[side].add(part)
         self.guns.update(pg.guns)
 
 
@@ -56,6 +57,14 @@ def _line(store: Store, s: Slice, player: int) -> Line:
         if found := player_games(store, g.game).get((s.team, player)):
             line.add(found)
     return line
+
+
+def tally(store: Store, played: list[Seat]) -> Tally:
+    total = Tally()
+    for seat in played:
+        if found := player_games(store, seat.game).get((seat.team, seat.player)):
+            total.add(found.total)
+    return total
 
 
 def _guns_out(c: Counter[tuple[str, str]], rounds: int) -> list[GunPick]:

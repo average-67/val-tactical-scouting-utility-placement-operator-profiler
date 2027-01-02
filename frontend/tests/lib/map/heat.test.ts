@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { heatCells, heatPlaces } from '@/lib/map/heat'
+import { heatCells, heatFaces, heatPlaces } from '@/lib/map/heat'
 
 it('adds up the counts of one square, busiest first', () => {
   const rows = [
@@ -17,4 +17,15 @@ it('names each place with its share of everything drawn', () => {
     { u: 0.51, v: 0.5, count: 1 },
   ])
   expect(first.share).toEqual({ count: 4, total: 4 })
+})
+
+it('puts a face on the busiest square of a place: who was there longest in all of it', () => {
+  const at = { u: 0.5, v: 0.5 }
+  const beside = { u: 0.51, v: 0.5 }
+  const [face] = heatFaces('lotus', [
+    { ...at, count: 5, player: 'OXY', agent: 'jett' },
+    { ...at, count: 4, player: 'v1c', agent: 'omen' },
+    { ...beside, count: 3, player: 'v1c', agent: 'omen' },
+  ])
+  expect(face).toMatchObject({ ...at, tag: 'v1c', agent: 'Omen', rate: { count: 12, total: 12 } })
 })

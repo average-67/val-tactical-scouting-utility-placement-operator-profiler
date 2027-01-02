@@ -33,7 +33,7 @@ A team page is `/teams/$team/<page>`. The chosen team, opponent, filters, map, a
 | -- | -- |
 | Team | Start, Players, Economy, Habits, Maps |
 | On the map | Weapons, Utility |
-| Next opponent | Head to head, Match report, Beat the forecast |
+| Next match | Head to head, Match report, Beat the forecast |
 | One match | its veto, score, buys and each round to play back |
 | Without a team | the list of teams, Accuracy, About, Terms, Privacy, and `/design` with every building part |
 

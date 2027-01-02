@@ -1,5 +1,13 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Side, useMapsFights, useMapsOperator, useOperator, Weapon } from '@/api/generated'
+import {
+  Gun,
+  Side,
+  useMapsFights,
+  useMapsOperator,
+  useMapsPositions,
+  useOperator,
+  Weapon,
+} from '@/api/generated'
 import { useChoice } from '@/hooks/address/use-pick'
 import { usePageSearch } from '@/hooks/data/use-teams'
 import { GUNS } from '@/lib/game/weapons/guns'
@@ -11,8 +19,7 @@ import { gunKills, type GunUse } from '@/components/operator/fights-data'
 
 export const ALL = 'all'
 export const View = {
-  hold: 'hold',
-  heat: 'heat',
+  stand: 'stand',
   aim: 'aim',
   kill: 'kill',
   death: 'death',
@@ -24,10 +31,7 @@ const FIGHTS: readonly (readonly [View, string])[] = [
   [View.death, 'Died at'],
 ]
 const AIM: readonly [View, string] = [View.aim, 'Where they aim']
-const HOLD: readonly [View, string][] = [
-  [View.hold, 'Where they wait'],
-  [View.heat, 'Time spent'],
-]
+const STAND: readonly [View, string] = [View.stand, 'Where they stand']
 export const FEW = 10
 const heldGun = (gun?: string) => Object.values(Weapon).find((w) => w === gun)
 export const layeredGun = (gun?: string) => LAYERED.find((w) => w === gun)
@@ -99,11 +103,18 @@ export function useGunMap({ g, team, map, window, against, side }: GunMapInput) 
     { query: { enabled: !!layered } },
   )
   const timing = ok(tq.data)
+  const carried = Object.values(Gun).find((w) => w === g.gun)
+  const placed = !!carried || g.gun === ALL
+  const pq = useMapsPositions(
+    team,
+    { map, window, weapon: carried, opponent: against, side },
+    { query: { enabled: placed } },
+  )
   const lines = (g.fights?.sight_lines ?? []).filter(
     (l) => l.weapon === g.gun && (!side || l.side === side),
   )
-  const views = [...(lines.length ? [AIM] : []), ...(layered ? HOLD : []), ...FIGHTS]
+  const views = [...(placed ? [STAND] : []), ...(lines.length ? [AIM] : []), ...FIGHTS]
   const [view, setView] = useChoice('show', views)
-  const source = view === View.hold || view === View.heat ? tq : g.fq
-  return { timing, lines, views, view, setView, source }
+  const source = view === View.stand ? pq : g.fq
+  return { timing, stood: ok(pq.data), lines, views, view, setView, source }
 }

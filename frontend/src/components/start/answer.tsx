@@ -1,9 +1,11 @@
 import {
   AccuracyKind,
+  type HistorySeries,
   Side,
   useMapsOperator,
   useOperator,
   useOverview,
+  useSheet,
   useSpots,
   useVetoPlan,
   VetoAction,
@@ -11,10 +13,16 @@ import {
 } from '@/api/generated'
 import { Hero } from '@/components/shared/cards/hero'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { AheadBar, Signature } from '@/components/shared/cards/signature'
+import { trendStat } from '@/components/shared/charts/trend'
+import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { MapArt } from '@/components/shared/pictures/map-image'
 import { MapName } from '@/components/shared/layout/names'
 import { ShareIcon } from '@/components/shared/charts/share'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
+import { useLinks } from '@/hooks/address/use-links'
+import { tipOn } from '@/lib/app/tips/tips'
 import { useDetail, useTeamList } from '@/hooks/data/use-teams'
 import { hunts } from '@/lib/forecast/hunts'
 import { splash } from '@/lib/game/head-art'
@@ -22,17 +30,22 @@ import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
 import { teamTarget, vetoTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER } from '@/lib/stats/shapes'
+import { mapTrend, sideTrend } from '@/lib/stats/map-trend'
+import { GREY_UNDER, live, numberOf, pct, percent, percentText, solid } from '@/lib/stats/shapes'
+import { shareCard } from '@/lib/stats/tip-cards'
+import { signedText } from '@/lib/text/units'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
 import { useUs } from './use-us'
 
-type AnswerProps = { team: string; window: string }
+const NAMED = 3
 
-export function Answer({ team, window }: AnswerProps) {
+type AnswerProps = { team: string; window: string; matches?: HistorySeries[] }
+
+export function Answer({ team, window, matches = [] }: AnswerProps) {
   const us = useUs(team)
-  return us ? <Plan key={`${team}|${us}`} them={team} us={us} window={window} /> : null
+  return <Plan key={`${team}|${us}`} them={team} us={us} window={window} matches={matches} />
 }
 
 function useWaiting(team: string, map: string | undefined, window: string) {
@@ -68,9 +81,9 @@ function useWaiting(team: string, map: string | undefined, window: string) {
   }
 }
 
-function useNextMap(them: string, us: string, window: string) {
+export function useNextMap(them: string, us: string, window: string) {
   const { row } = useAccuracyRows()
-  const plan = useVetoPlan(them, { opponent: us, window })
+  const plan = useVetoPlan(them, { opponent: us, window }, { query: { enabled: !!us } })
   const overview = useOverview(them, { window })
   const step = (action: VetoAction) =>
     ok(plan.data)?.order.find((s) => s.who === VetoWho.team && s.action === action)
@@ -78,10 +91,11 @@ function useNextMap(them: string, us: string, window: string) {
   const ban = step(VetoAction.ban)
   const maps = ok(overview.data)?.maps ?? []
   const map = pick ? pick.map : mapWithMost(maps, (m) => m.maps.total)
-  const pending = plan.isPending || overview.isPending
+  const pending = (!!us && plan.isPending) || overview.isPending
   if (!map) return { pending }
+  const record = maps.find((m) => m.map === map)
   const played = {
-    count: maps.find((m) => m.map === map)?.maps.total ?? 0,
+    count: record?.maps.total ?? 0,
     total: mapTotals(maps).maps.total,
   }
   const note = !pick ? (
@@ -98,10 +112,21 @@ function useNextMap(them: string, us: string, window: string) {
   const test = pick && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />
   const n = pick?.rate?.total
   const early = n && n < GREY_UNDER ? `Only ${n} series so far.` : ''
-  return { pending, map, note, test, first: ban && mapTitle(ban.map), pick: !!pick, early }
+  return {
+    pending,
+    map,
+    note,
+    test,
+    ban,
+    pick: !!pick,
+    early,
+    record,
+    others: mapTotals(maps.filter((m) => m.map !== map)).maps,
+  }
 }
 
 export function useWaits(team: string, window: string) {
+  const { row } = useAccuracyRows()
   const us = useUs(team)
   const next = useNextMap(team, us ?? '', window)
   const { pending, operator, trap } = useWaiting(team, next.map, window)
@@ -109,15 +134,35 @@ export function useWaits(team: string, window: string) {
   return [
     ...(operator ? [{ name: 'Expect', call: operator }] : []),
     ...(trap ? [{ name: 'Clear', call: trap }] : []),
+    ...(next.ban?.rate
+      ? [
+          {
+            name: 'They ban first',
+            call: {
+              id: 'ban',
+              page: vetoTarget(team, { vs: us, window }),
+              title: mapTitle(next.ban.map),
+              ...numberOf(next.ban.rate, 'series'),
+              league:
+                next.ban.shown.length > 1 &&
+                `Then ${next.ban.shown.slice(1, NAMED).map(mapTitle).join(' and ')}`,
+              ground: <MapArt map={next.ban.map} />,
+              test: <HoldsUp row={row(AccuracyKind.veto_first_ban)} />,
+            },
+          },
+        ]
+      : []),
   ]
 }
 
-type PlanProps = { them: string; us: string; window: string }
+type PlanProps = { them: string; us?: string; window: string; matches: HistorySeries[] }
 
-function Plan({ them, us, window }: PlanProps) {
+function Plan({ them, us, window, matches }: PlanProps) {
   const { name } = useTeamList()
-  const next = useNextMap(them, us, window)
-  const { map, note, test, first, pick, early } = next
+  const links = useLinks()
+  const sheet = ok(useSheet(them, { opponent: us, window }).data)
+  const next = useNextMap(them, us ?? '', window)
+  const { map, note, test, early, record, others } = next
   const { pending, operator, forward, spot, trap } = useWaiting(them, map, window)
   if (next.pending || pending)
     return <Skeleton role="status" aria-label="Loading" className="h-105" />
@@ -128,17 +173,14 @@ function Plan({ them, us, window }: PlanProps) {
       spot &&
       `${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()}${spot.callout ? ` at ${spot.callout}` : ''}`,
   ].filter(Boolean)
-  const text = [
-    early,
-    pick && first && `First ban: ${first}.`,
-    waits.length > 0 && `When you attack: ${waits.join(', ')}.`,
-  ]
-    .filter(Boolean)
-    .join(' ')
+  const five = sheet?.maps.find((m) => m.map === map)?.comp
+  const { won } = mapTrend(matches, map)
+  const { attack, defence } = sideTrend(matches, map)
+  const gap = record && others ? percent(record.maps) - percent(others) : 0
   return (
     <Hero
       mark="crosshair"
-      title={`Game plan vs ${name(them)}`}
+      title={us ? `Plan of ${name(us)} vs ${name(them)}` : `Main map of ${name(them)}`}
       lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
       sub="What to expect, not a promise: the badge opens its test on later games."
       name={<MapName map={map} />}
@@ -146,12 +188,53 @@ function Plan({ them, us, window }: PlanProps) {
       test={test}
       ground={splash(map)}
       figure={spot && portrait(spot.agent)}
-      actions={[
-        { label: 'Plan the maps', to: vetoTarget(them, { vs: us, window }) },
-        { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
+      stats={[
+        ...(record ? [trendStat('Maps won', record.maps, 'maps', won)] : []),
+        ...(live(attack.share) ? [trendStat('Attack', attack.share, 'rounds', attack.points)] : []),
+        ...(live(defence.share)
+          ? [trendStat('Defence', defence.share, 'rounds', defence.points)]
+          : []),
       ]}
+      actions={
+        us
+          ? [
+              { label: 'Plan the maps', to: vetoTarget(them, { vs: us, window }) },
+              { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
+            ]
+          : []
+      }
     >
-      {text}
+      {early && <p className="mb-3 text-label text-muted-foreground">{early}</p>}
+      {five?.comp && (
+        <p className="mb-4 text-label font-normal text-muted-foreground">
+          <Signature
+            label="Usual five"
+            picks={five.comp.map((agent) => ({
+              name: capitalise(agent),
+              icon: <AgentIcon name={agent} size={32} />,
+              go: links.agent(agent, map),
+              tip: shareCard('This five', five.rate, { unit: 'maps', sub: `On ${mapTitle(map)}` }),
+            }))}
+          />
+        </p>
+      )}
+      {record && solid(record.maps) && solid(others) && (
+        <AheadBar
+          label={`Wins ${gap < 0 ? 'less' : 'more'} here than on other maps`}
+          part={pct(record.maps) / 100}
+          line={pct(others) / 100}
+          note={
+            <span {...tipOn(shareCard('Other maps', others, { unit: 'maps', sub: 'Won' }))}>
+              Other maps {percentText(others)}
+            </span>
+          }
+          value={`${signedText(gap)} points`}
+          behind={gap < 0}
+        />
+      )}
+      {!us && waits.length > 0 && (
+        <p className="text-label font-medium">When you attack: {waits.join(', ')}.</p>
+      )}
     </Hero>
   )
 }

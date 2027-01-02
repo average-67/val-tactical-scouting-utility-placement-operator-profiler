@@ -46,15 +46,13 @@ it('marks the one row the address chose', () => {
   ])
 })
 
-it('draws a pair in the colour of its row, the other side in grey, and says so in the legend', () => {
+it('draws every pair in the two colours of the legend', () => {
   const share = { count: 20, total: 40 }
-  const row = (key: string, fill: string) => ({ key, label: key, a: share, b: share, fill })
-  const items = [row('a', 'bg-one'), row('b', 'bg-two'), row('c', 'bg-one')]
+  const items = ['a', 'b'].map((key) => ({ key, label: key, a: share, b: share }))
   const { container } = render(<PairBars names={['Us', 'Them']} items={items} />)
   const looks = (at: string) =>
     [...container.querySelectorAll(at)].map((e) => /\bbg-\S+/.exec(e.className)?.[0])
-  const [own, other] = ['bg-one', 'bg-chart-5']
-  expect(looks('.bar-fill')).toEqual([own, other, 'bg-two', other, own, other])
-  expect(looks('.size-mark > *')).toEqual([own, 'bg-two'])
-  expect(looks('.size-mark')).toEqual([undefined, other])
+  const pair = ['bg-chart-1', 'bg-chart-2']
+  expect(looks('.bar-fill')).toEqual([...pair, ...pair])
+  expect(looks('.size-mark')).toEqual(pair)
 })

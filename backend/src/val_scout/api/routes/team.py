@@ -13,10 +13,10 @@ from val_scout.api.deps import (
     UtilityCut,
     WindowFilters,
 )
-from val_scout.api.params import WeaponQuery
+from val_scout.api.params import GunQuery, WeaponQuery
 from val_scout.api.responses import ERRORS, problem
 from val_scout.schemas.enums import ErrorCode, Weapon
-from val_scout.schemas.map.maps import FightsLayer, UtilityLayer
+from val_scout.schemas.map.maps import FightsLayer, PositionsOut, UtilityLayer
 from val_scout.schemas.map.spots import SpotsOut
 from val_scout.schemas.operator.holds import OperatorOut
 from val_scout.schemas.operator.timing import OperatorTimingOut
@@ -32,6 +32,7 @@ from val_scout.services.live.answers import (
     HOLDS,
     OVERVIEW,
     PLAYERS,
+    POSITIONS,
     SPIKE,
     SPOTS,
     TIMING,
@@ -283,6 +284,22 @@ def _fights(api: APIRouter) -> None:
     )
     def maps_fights(f: OpponentPlaceFilters, data: Data) -> FightsLayer:
         return served(data, FIGHTS, f)
+
+    @api.get(
+        "/maps/positions",
+        summary="Show where a team's players stand on a map with a gun",
+        description="Decision: where to expect each gun, and when.\n\n"
+        "The seconds the team's players stood in each part of the map in the first 100 s of a "
+        "round, per side, part of the round (0-20, 20-40, 40-60, 60-100 s), player and agent. "
+        "`weapon` keeps the rounds the player held that gun at the end of the buy phase. Map "
+        "required. `opponent` as in /operator. `side` keeps that side. A record, not a forecast.",
+        responses=OPPONENT_PLACE_ERRORS,
+    )
+    def maps_positions(
+        f: OpponentPlaceFilters, data: Data, cut: SideCut, weapon: GunQuery = None
+    ) -> PositionsOut:
+        found = served(data, POSITIONS[weapon], f, **({"weapon": weapon} if weapon else {}))
+        return found.model_copy(update={"layer": cuts.layer(found.layer, cut, None)})
 
 
 def _spike(api: APIRouter) -> None:

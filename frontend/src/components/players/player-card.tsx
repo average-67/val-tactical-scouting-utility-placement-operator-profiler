@@ -1,23 +1,38 @@
+import { PastLine } from './past-line'
+import { MapArt } from '@/components/shared/pictures/map-image'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { type AgentRate, BuyKind, type Player, type Share as ShareValue } from '@/api/generated'
 import { playerGuns } from '@/components/operator/guns/guns-data'
-import { AgentIcon } from '@/components/shared/pictures/agent-icon'
-import { GoPicture } from '@/components/shared/layout/go'
-import { Hero, PictureTile } from '@/components/shared/cards/hero'
+import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { Accent, Hero, PictureTile } from '@/components/shared/cards/hero'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { Hint } from '@/components/shared/tips/hint'
 import { Gun } from '@/components/shared/pictures/icons'
 import { Block } from '@/components/shared/layout/block'
 import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
+import { ShareBar } from '@/components/shared/charts/bars'
 import { Share } from '@/components/shared/charts/share'
+import { Signature } from '@/components/shared/cards/signature'
+import { TrendLine, trendStat } from '@/components/shared/charts/trend'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import { useLinks } from '@/hooks/address/use-links'
 import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
-import { countText, numberOf, shareText } from '@/lib/stats/shapes'
+import {
+  adrByEvent,
+  adrPoints,
+  kdByEvent,
+  kdPoints,
+  LOWEST_ADR,
+  LOWEST_KD,
+  withLine,
+  wonByEvent,
+} from '@/lib/stats/player-form'
+import { countText, numberOf, percentText, shareText } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { tipOn } from '@/lib/app/tips/tips'
@@ -32,7 +47,6 @@ import {
   perMap,
   KIND_WORD,
   perRound,
-  sideCard,
   snipersOf,
   specialPistols,
 } from '@/components/players/fights/fights-data'
@@ -40,6 +54,7 @@ import type { Fought, Style } from '@/components/players/fights/fights-data'
 import { Places, SideIcon, SidesLine } from './player-tables'
 
 const MOST = 3
+const BEFORE = 5
 
 const agentCard = (a: AgentRate): TipCard => {
   const role = roleOf(a.agent)
@@ -74,38 +89,38 @@ const adrCard = (p: Fought): TipCard => ({
   })),
 })
 
-const roundStats = (p: Fought) => [
-  {
+const adrStat = (p: Fought) => {
+  const points = adrPoints(adrByEvent(p.events ?? []))
+  return {
     label: 'ADR',
     value: perRound(p.fights),
     sample: unitCount(p.fights.rounds, 'rounds'),
-    tip: adrCard(p),
-  },
-  {
-    label: 'KAST',
-    ...numberOf(p.fights.kast, 'rounds'),
-    tip: sideCard('KAST', (x) => x.kast, p, {
-      hint: 'Rounds with a kill, an assist, a survival or a trade within 5 s',
-    }),
-  },
-]
-
-function mapStats({ totals }: Player) {
-  const [kills, , assists] = perMap(totals, totals.maps)
-  const sample = unitCount(totals.maps, 'maps')
-  return [
-    { label: 'Kills a map', value: kills, sample },
-    { label: 'Assists a map', value: assists, sample },
-  ]
+    trend: <TrendLine values={points.map((e) => e.value)} floor={LOWEST_ADR} />,
+    tip: withLine(adrCard(p), points),
+  }
 }
+
+const killsStat = ({ totals }: Player) => ({
+  label: 'Kills a map',
+  value: perMap(totals, totals.maps)[0],
+  sample: unitCount(totals.maps, 'maps'),
+})
 
 type PlayerHeroProps = { p: Player; styles: Style[]; map?: string }
 
 export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
+  const events = p.events ?? []
   const { row } = useAccuracyRows()
   const links = useLinks()
   const main = p.agents[0]
   const role = main && roleOf(main.agent)
+  const kd = kdPoints(kdByEvent(events))
+  const results = wonByEvent(events)
+  const won = {
+    count: events.reduce((n, e) => n + e.won.count, 0),
+    total: p.totals.maps,
+  }
+  const shown = styles.find((s) => s.share)
   const where = map ?? bestWorst(p.maps).best?.map
   return (
     <Hero
@@ -120,19 +135,15 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
       }
       note={
         main && (
-          <span className="mt-1 inline-flex gap-2 align-middle">
-            {p.agents.slice(0, MOST).map((a) => (
-              <span key={a.agent} className="flex" {...tipOn(agentCard(a))}>
-                <GoPicture
-                  go={links.agent(a.agent, map)}
-                  label={capitalise(a.agent)}
-                  className="lift shadow-none! hover:shadow-(--shadow-2)!"
-                >
-                  <AgentIcon name={a.agent} size={32} />
-                </GoPicture>
-              </span>
-            ))}
-          </span>
+          <Signature
+            label="Signature agents"
+            picks={p.agents.slice(0, MOST).map((a) => ({
+              name: capitalise(a.agent),
+              icon: <AgentIcon name={a.agent} size={32} />,
+              go: links.agent(a.agent, map),
+              tip: agentCard(a),
+            }))}
+          />
         )
       }
       test={
@@ -145,39 +156,94 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
           label: 'K/D',
           value: kdText(p.totals),
           sample: unitCount(p.totals.maps, 'maps'),
-          tip: kdCard(p),
+          trend: <TrendLine values={kd.map((e) => e.value)} floor={LOWEST_KD} />,
+          tip: withLine(kdCard(p), kd),
         },
-        ...(isFought(p) ? roundStats(p) : mapStats(p)),
+        ...(events.length > 0 ? [trendStat('Won', won, 'maps', results)] : []),
+        isFought(p) ? adrStat(p) : killsStat(p),
       ]}
     >
-      {styles.length > 0 && (
+      {shown?.share && (
+        <div className="mb-3 grid w-full max-w-80 gap-1.5 text-label font-medium">
+          <span className="flex items-baseline justify-between gap-3">
+            {shown.label}
+            <span className="text-positive">{percentText(shown.share)}</span>
+          </span>
+          <ShareBar share={shown.share} />
+          <span className="text-caption text-muted-foreground">{shown.why}</span>
+        </div>
+      )}
+      {styles.some((s) => s !== shown) && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
-          {styles.map((s) => (
-            <li key={s.key} className="text-label font-medium">
-              <Hint tip={s.why}>{s.label}</Hint>
-            </li>
-          ))}
+          {styles
+            .filter((s) => s !== shown)
+            .map((s) => (
+              <li key={s.key} className="text-label font-medium">
+                <Hint tip={s.why}>{s.label}</Hint>
+              </li>
+            ))}
         </ul>
       )}
     </Hero>
   )
 }
 
-type AgentTileProps = { p: Player; a: AgentRate }
+export function BeforeBlock({ p }: { p: Player }) {
+  const links = useLinks()
+  return (
+    <Block
+      mark="pin"
+      title="Agents on past teams"
+      lead={`${p.name}'s agents with other teams.`}
+      sub="History only: it does not count for the forecasts or for this team's numbers."
+    >
+      <PastLine p={p} unit="maps" />
+      <ul className="grid grid-cols-2 gap-2 @lg:grid-cols-5">
+        {p.before.slice(0, BEFORE).map((a) => (
+          <li key={a.agent}>
+            <PhotoTile
+              go={links.agent(a.agent)}
+              tip={shareCard(capitalise(a.agent), a.games, {
+                unit: 'maps',
+                sub: 'With other teams',
+                rows: [shareRow('Won', a.won)],
+              })}
+              art={<AgentArt name={a.agent} />}
+              name={capitalise(a.agent)}
+              share={a.games}
+              unit="maps"
+              bar
+              className="min-h-44"
+            />
+          </li>
+        ))}
+      </ul>
+    </Block>
+  )
+}
 
-export function AgentTile({ p, a }: AgentTileProps) {
+type AgentTileProps = { p: Player; a: AgentRate; tag?: string }
+
+export function AgentTile({ p, a, tag }: AgentTileProps) {
   const team = useRouteTeam() ?? ''
   const { window, map } = usePageSearch()
   const won = numberOf(a.won, 'maps won')
+  const where = map ?? bestWorst(p.maps).best?.map
   return (
     <PictureTile
       name="Also plays"
+      tag={tag}
       call={{
         page: teamTarget(team, 'players', { window, map, player: p.name, agent: a.agent }),
         title: capitalise(a.agent),
         ...won,
         word: 'won',
-        league: `Picked ${shareText(a.games, 'maps')}, K/D ${kdText(a)}`,
+        league: (
+          <>
+            Picked <Accent>{shareText(a.games, 'maps')}</Accent>, K/D <Accent>{kdText(a)}</Accent>
+          </>
+        ),
+        ground: where && <MapArt map={where} />,
         art: (
           <img
             src={portrait(a.agent)}

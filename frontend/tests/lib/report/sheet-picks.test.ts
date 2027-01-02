@@ -17,26 +17,6 @@ const map = (name: string, more: Record<string, unknown> = {}) =>
     ...more,
   }) as unknown as SheetMap
 
-test('likeliest ban needs a solid rate with at least two bans, most bans first', () => {
-  const maps = [
-    map('a', { veto: { bans: rate(1, 10), picks: rate(0, 10) } }),
-    map('b', { veto: { bans: rate(3, 10), picks: rate(0, 10) } }),
-    map('c', { veto: { bans: rate(5, 10), picks: rate(0, 10) } }),
-  ]
-  expect(sheetPicks(maps).likelyBan?.map).toBe('c')
-  expect(sheetPicks([maps[0]]).likelyBan).toBeUndefined()
-})
-
-test('best post-plant and pistol are the highest solid percent', () => {
-  const maps = [
-    map('a', { post_plant: { rate: rate(6, 10) }, pistol: { rate: rate(2, 10) } }),
-    map('b', { post_plant: { rate: rate(8, 10) }, pistol: { rate: rate(1, 7) } }),
-  ]
-  const picks = sheetPicks(maps)
-  expect(picks.bestPlant?.map).toBe('b')
-  expect(picks.bestPistol?.map).toBe('a')
-})
-
 test('top setup is the highest solid share', () => {
   const setup = (x: number) => ({
     cell: 1,
@@ -51,13 +31,17 @@ test('top setup is the highest solid share', () => {
   expect(top?.rounds.count).toBe(7)
 })
 
-test('counters need a clear-with list and a solid hit', () => {
-  const counter = (clear: string[], hit: Share) => ({ ability: 'a', clear_with: clear, hit })
-  const maps = [
-    map('a', { counters: [counter([], rate(5, 10)), counter(['x'], rate(1, 2))] }),
-    map('b', { counters: [counter(['x'], rate(5, 10))] }),
-  ]
-  expect(sheetPicks(maps).hit?.map).toBe('b')
+test('the defence spot to avoid has a name and is not a spawn', () => {
+  const spot = (callout: string | null, x: number, side = 'defender') => ({
+    callout,
+    side,
+    rounds: rate(x, 10),
+  })
+  const defaults = [spot('Defender spawn', 10), spot(null, 9), spot('B Main', 7)]
+  const attack = [spot('A Lobby', 9, 'attacker')]
+  const maps = [map('a', { defaults: attack }), map('b', { defaults })]
+  expect(sheetPicks(maps).defence).toMatchObject({ map: 'b', callout: 'B Main' })
+  expect(sheetPicks([maps[0]]).defence).toBeUndefined()
 })
 
 test('operatorSpot sums counts per cell and picks the busiest', () => {

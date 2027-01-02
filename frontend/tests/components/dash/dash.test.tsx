@@ -49,17 +49,17 @@ it('shows the form as ten squares, each a way to its match', () => {
 it('opens the match page of a series where none is picked here', () => {
   render(<LastMatches mark="crosshair" matches={matches} />)
   const rows = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-  expect(rows).toHaveLength(15)
-  expect(rows.at(-1)).toBe('/match/s4')
+  expect(rows).toHaveLength(14)
+  expect(rows.at(-1)).toBe('/match/s3')
   expect(screen.queryByRole('button', { name: /^Team 0/ })).toBeNull()
 })
 
 it('turns to older matches and back', () => {
   render(<LastMatches mark="crosshair" matches={matches} onOpen={vi.fn()} />)
   expect(turn('Newer matches').disabled).toBe(true)
-  expect(screen.queryByText('Team 5')).toBeNull()
+  expect(screen.queryByText('Team 4')).toBeNull()
   fireEvent.click(turn('Older matches'))
-  expect(screen.queryByText('Team 5')).not.toBeNull()
+  expect(screen.queryByText('Team 4')).not.toBeNull()
   fireEvent.click(turn('Older matches'))
   expect(turn('Older matches').disabled).toBe(true)
 })

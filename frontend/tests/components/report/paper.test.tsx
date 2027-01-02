@@ -2,14 +2,12 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { type Api, EditorCtx } from '@/components/report/editor/dnd'
-import { followMask } from '@/components/page-head/head-mask'
 import { Cover, Paper } from '@/components/report/report'
 import { Tile } from '@/components/report/sheet/sheet-tiles'
 import { COVER, toggleHidden } from '@/lib/report/draft-ops'
 import { emptyDraft } from '@/lib/report/report-store'
 import { GRID_LINE } from '@/lib/text/notices'
 
-vi.mock('@/components/page-head/head-mask', () => ({ followMask: vi.fn() }))
 vi.mock('@/hooks/address/use-links', () => ({ useLinks: () => ({}) }))
 
 afterEach(cleanup)
@@ -57,14 +55,13 @@ it('fades a bar built on fewer than 8 and names the unit in the singular', () =>
   expect(container.textContent).toContain('1/1 round')
 })
 
-it('masks the cover picture that arrives after the first draw', () => {
-  const cover = (hero?: string) => (
-    <Cover team="A" facts={[]} hero={hero}>
+it('draws the last games of both teams as a code of wins and losses', () => {
+  const won = Array.from({ length: 50 }, (_, i) => i % 2 === 0)
+  const { getByRole } = render(
+    <Cover team="A" facts={[]} form={[{ name: 'A', won }]}>
       x
-    </Cover>
+    </Cover>,
   )
-  const { rerender } = render(cover())
-  expect(followMask).not.toHaveBeenCalled()
-  rerender(cover('art'))
-  expect(followMask).toHaveBeenCalledOnce()
+  const code = getByRole('img', { name: /^Last 40 \w+, oldest first: 20 won$/ })
+  expect(code.querySelectorAll('.bg-bar')).toHaveLength(20)
 })

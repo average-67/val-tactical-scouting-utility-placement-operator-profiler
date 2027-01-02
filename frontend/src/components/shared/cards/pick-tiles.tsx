@@ -52,7 +52,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
           : wide
             ? 'grid-cols-1'
             : beside
-              ? 'grid-cols-[repeat(auto-fit,minmax(10.25rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]'
+              ? 'grid-cols-[repeat(auto-fit,minmax(10.25rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))]'
               : tiles.length < 5
                 ? 'grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]'
                 : 'grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))]',
@@ -115,7 +115,11 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
                 )}
               </span>
               {t.share && (
-                <ShareBar share={t.share} sm className="absolute inset-x-0 bottom-0 rounded-none" />
+                <ShareBar
+                  share={t.share}
+                  sm
+                  className="absolute inset-x-0 bottom-0 rounded-none bg-raised"
+                />
               )}
             </button>
           </Tip>

@@ -8,13 +8,15 @@ import { Share, withCounts } from '@/components/shared/charts/share'
 import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { AgentName, PlayerName } from '@/components/shared/layout/names'
 import { PhotoTile } from '@/components/shared/cards/photo-tile'
-import { Ring } from '@/components/shared/charts/ring'
+import { SquareLines, Squares } from '@/components/shared/charts/squares'
 import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { MapSide } from '@/components/map/use-map-view'
+import { SideIcon } from '@/components/players/player-tables'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { usePick } from '@/hooks/address/use-pick'
 import { splash } from '@/lib/game/head-art'
 import { AGENTS, portrait } from '@/lib/game/val-assets'
+import { mapWithMost } from '@/lib/stats/totals'
 import { sumShares } from '@/lib/stats/shapes'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { agentKey, capitalise, mapTitle, SIDE_LABEL } from '@/lib/text/format'
@@ -85,21 +87,22 @@ function UnheldWeaponHero({ g, map, gun, whole }: UnheldWeaponHeroProps) {
           ...(said.close.total ? [stat('From under 15 m', said.close, 'kills')] : []),
         ]
       }
-    >
-      {said ? (
-        <>
-          {said.lead}
-          {whole}
-        </>
-      ) : held && rounds ? (
-        <>
-          Held in <Share share={rounds} unit="rounds" percent compact /> of rounds, too few to say
-          who holds it and where.
-        </>
-      ) : (
-        `Nobody held the ${gun} in this window.`
-      )}
-    </Hero>
+      said={
+        said ? (
+          <>
+            {said.lead}
+            {whole}
+          </>
+        ) : held && rounds ? (
+          <>
+            Held in <Share share={rounds} unit="rounds" percent compact /> of rounds, too few to say
+            who holds it and where.
+          </>
+        ) : (
+          `Nobody held the ${gun} in this window.`
+        )
+      }
+    />
   )
 }
 
@@ -143,6 +146,7 @@ function HeldWeaponHero({
   const on = agent ?? o.by_agent?.[0]?.agent
   const who = player ?? (agent ? undefined : o.main_holder)
   const said = line ?? holderLine(o, gun, { agent, player })
+  const where = map ?? mapWithMost(o.by_map, (m) => m.hold.count)
   return (
     <Hero
       mark="scope"
@@ -160,7 +164,7 @@ function HeldWeaponHero({
       test={
         line && gun === 'Operator' && <HoldsUp row={row('operator_timing_windows')} unit="rounds" />
       }
-      ground={map && splash(map)}
+      ground={where && splash(where)}
       figure={on && AGENTS.has(agentKey(on)) ? portrait(on) : undefined}
       art={on ? undefined : <GunArt gun={pictured} />}
       stats={[
@@ -168,15 +172,16 @@ function HeldWeaponHero({
         stat('Won without', o.won_without, 'rounds', o.league_won_without),
         stat('First duels won', o.opening_duels, 'duels', o.league_opening_duels),
       ]}
-    >
-      {said && (
-        <>
-          {line && withCounts(`${said.lead} `)}
-          {withCounts(said.rest)}
-          {whole}
-        </>
-      )}
-    </Hero>
+      said={
+        said && (
+          <>
+            {line && withCounts(`${said.lead} `)}
+            {withCounts(said.rest)}
+            {whole}
+          </>
+        )
+      }
+    />
   )
 }
 
@@ -260,23 +265,24 @@ export function HoldTimes({ o, gun, side, pickable }: HoldTimesProps) {
       sub="Rounds held at the end of the buy phase."
       few="rounds"
     >
-      <div className="fill flex flex-col gap-5">
-        <div className="grid h-auto! grow grid-cols-2 content-stretch! place-items-center gap-4">
+      <div className="fill flex flex-col justify-between gap-6">
+        <div className="grid h-auto! grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
           {[Side.attacker, Side.defender].map((s) => (
-            <Ring
-              big
+            <Squares
               key={s}
               label={SIDE_LABEL[s]}
               share={o.hold[s]}
               league={o.league_hold[s]}
               unit="rounds"
-              look={s === Side.attacker ? 'fill-side-1' : 'fill-side-2'}
+              mark={<SideIcon side={s} />}
+              look={s === Side.attacker ? 'bg-side-1' : 'bg-side-2'}
+              ink={s === Side.attacker ? 'text-side-1' : 'text-side-2'}
               on={pickable && side === s}
               onPick={pickable ? () => onSide(side === s ? MapSide.both : s) : undefined}
             />
           ))}
         </div>
-        <BarList refName="none" items={buyRows(o)} />
+        <SquareLines label={`${gun} by buy`} unit="rounds" items={buyRows(o)} />
       </div>
     </Block>
   )

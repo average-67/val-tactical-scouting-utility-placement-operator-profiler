@@ -1,18 +1,12 @@
 import type { SheetMap } from '@/api/generated'
-import { Weapon } from '@/api/generated'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
-import { AbilityIcon } from '@/components/shared/pictures/icons'
 import type { useLinks } from '@/hooks/address/use-links'
 import { MapImage } from '@/components/shared/pictures/map-image'
-import { abilityTitle } from '@/lib/map/layer'
-import { AGENTS, MAPS, MapImageKind, portrait, weaponImage } from '@/lib/game/val-assets'
+import { AGENTS, MAPS, MapImageKind, portrait } from '@/lib/game/val-assets'
 import { SlotKind } from '@/lib/report/report-store'
 import { still } from '@/lib/game/head-art'
-import { LABEL } from '@/lib/stats/habits'
-import type { SheetPicks } from '@/lib/report/sheet-picks'
-import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
+import { capitalise, mapTitle } from '@/lib/text/format'
 import type { BoardDef, Entity, MapChoice } from '@/components/report/editor/dnd'
-import type { Tendency } from './sheet-tiles'
 import { BIG_MAP } from './sheet-size'
 
 export const MapArt = ({ map, agent }: { map: string; agent?: string }) => (
@@ -22,86 +16,7 @@ export const MapArt = ({ map, agent }: { map: string; agent?: string }) => (
   </>
 )
 
-const mapDrag = (map: string) => ({ name: mapTitle(map), kind: SlotKind.map })
-
 type Links = ReturnType<typeof useLinks>
-
-type TendencyNames = { them?: string; us?: string; links?: Links; ourLinks?: Links }
-
-export function tendencyItems(
-  picks: SheetPicks,
-  { them = 'They', us = 'We', links, ourLinks }: TendencyNames = {},
-): Tendency[] {
-  const { likelyBan, top, operator: held, bestPlant, hit, bestPistol } = picks
-  const items: Tendency[] = []
-  if (likelyBan)
-    items.push({
-      art: <MapArt map={likelyBan.map} />,
-      ban: true,
-      label: `${them} ban most`,
-      name: mapTitle(likelyBan.map),
-      rate: likelyBan.veto.bans,
-      unit: 'series',
-      drag: mapDrag(likelyBan.map),
-      link: links?.map(likelyBan.map),
-    })
-  if (top)
-    items.push({
-      art: <MapArt map={top.map} agent={top.agent} />,
-      icon: <AbilityIcon ability={top.ability} size={32} />,
-      label: `${capitalise(top.agent)}, before 20 s`,
-      name: abilityTitle(top.ability),
-      sub: `${mapTitle(top.map)}, ${sideWord(top.side)}`,
-      rate: top.early,
-      unit: 'casts',
-      link: links?.ability(top.ability, top.map),
-    })
-  if (held)
-    items.push({
-      art: <MapArt map={held.map} />,
-      icon: (
-        <img src={weaponImage(Weapon.operator)} alt="Operator" className="rp-opimg h-8 w-auto" />
-      ),
-      label: `${them} Operator rounds`,
-      name: held.operator.main_holder ?? 'A player',
-      sub: mapTitle(held.map),
-      rate: held.hold,
-      link: held.operator.main_holder
-        ? links?.player(held.operator.main_holder, held.map)
-        : undefined,
-    })
-  if (bestPlant)
-    items.push({
-      art: <MapArt map={bestPlant.map} />,
-      label: LABEL.post_plant,
-      name: mapTitle(bestPlant.map),
-      rate: bestPlant.post_plant.rate,
-      drag: mapDrag(bestPlant.map),
-      link: links?.map(bestPlant.map),
-    })
-  if (hit) {
-    const ours = hit.clear_with[0]
-    items.push({
-      art: <MapArt map={hit.map} />,
-      icon: <AbilityIcon ability={ours.ability} size={32} />,
-      label: `${us} can reach`,
-      name: abilityTitle(ours.ability),
-      sub: `Their ${abilityTitle(hit.ability).toLowerCase()}, ${mapTitle(hit.map)}`,
-      rate: ours.count,
-      unit: 'casts',
-      link: ourLinks?.ability(ours.ability, hit.map),
-    })
-  } else if (bestPistol)
-    items.push({
-      art: <MapArt map={bestPistol.map} />,
-      label: LABEL.pistol,
-      name: mapTitle(bestPistol.map),
-      rate: bestPistol.pistol.rate,
-      drag: mapDrag(bestPistol.map),
-      link: links?.map(bestPistol.map),
-    })
-  return items
-}
 
 export const sheetBoard = (maps: SheetMap[], links: Links): BoardDef => ({
   title: 'Veto and comps',

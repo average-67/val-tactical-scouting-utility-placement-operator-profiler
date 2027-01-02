@@ -1,12 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { type HistorySeries, useHistory, useOverview } from '@/api/generated'
+import { useHistory, useOverview } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
-import { MapVeto, Maps, Openings, Players, Rounds, TopRifle } from '@/components/dash/widgets'
+import { MapVeto, Maps } from '@/components/dash/widgets'
 import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { Answer, useWaits } from '@/components/start/answer'
-import { PictureTile } from '@/components/shared/cards/hero'
+import { StartOpponent } from '@/components/start/next-opponent'
+import { StartKeys } from '@/components/start/start-keys'
+import { topTiles } from '@/components/start/top-tiles'
+import { Answer, useNextMap, useWaits } from '@/components/start/answer'
+import { OperatorPlan, UtilityPlan } from '@/components/start/map-plans'
+import { useUs } from '@/components/start/use-us'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { useDetail, useTeamList } from '@/hooks/data/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -29,6 +33,8 @@ function Start() {
   const o = ok(ovq.data)
   const waits = useWaits(team, window)
   const detail = useDetail(team)
+  const us = useUs(team)
+  const { map: plan } = useNextMap(team, us ?? '', window)
   const loading = !waits || hq.isPending || !o
   return (
     <>
@@ -44,15 +50,25 @@ function Start() {
         <>
           <Status pending={loading} />
           <Bento page="start" className={cn(loading && 'hidden')}>
-            {topTiles({ team, window, waits, matches })}
-            {o && (
-              <Tile id="rounds" span={6}>
-                <Rounds o={o} team={team} window={window} cut={!!map} />
+            {topTiles({
+              answer: <Answer team={team} window={window} matches={matches} />,
+              waits: us ? waits : [],
+              next: !us && <StartOpponent team={team} window={window} />,
+              last: matches.length > 0 && <LastMatches mark="clock" matches={matches} />,
+            })}
+            {detail && (
+              <Tile id="keys" span={12}>
+                <StartKeys team={team} window={window} vs={us} />
               </Tile>
             )}
             {detail && (
-              <Tile id="rifle" span={6}>
-                <TopRifle team={team} window={window} map={map} />
+              <Tile id="utility" span={12}>
+                <UtilityPlan team={team} window={window} map={map} plan={plan} />
+              </Tile>
+            )}
+            {detail && (
+              <Tile id="operator" span={12}>
+                <OperatorPlan key={map} team={team} window={window} map={map} plan={plan} />
               </Tile>
             )}
             {detail && (
@@ -60,22 +76,12 @@ function Start() {
                 <FlagsBlock team={team} window={window} cut={!!map} />
               </Tile>
             )}
-            {detail && (
-              <Tile id="fights" span={6}>
-                <Players team={team} window={window} map={map} />
-              </Tile>
-            )}
-            {o && (
-              <Tile id="maps" span={6}>
-                <Maps maps={o.maps} />
-              </Tile>
-            )}
-            <Tile id="veto" span={detail ? 8 : 12}>
+            <Tile id="veto" span={8}>
               <MapVeto team={team} window={window} />
             </Tile>
-            {detail && (
-              <Tile id="openings" span={4}>
-                <Openings team={team} window={window} map={map} />
+            {o && (
+              <Tile id="maps" span={4}>
+                <Maps maps={o.maps} />
               </Tile>
             )}
           </Bento>
@@ -83,38 +89,4 @@ function Start() {
       )}
     </>
   )
-}
-
-type TopTilesProps = {
-  team: string
-  window: string
-  waits: ReturnType<typeof useWaits>
-  matches: HistorySeries[]
-}
-
-function topTiles({ team, window, waits, matches }: TopTilesProps) {
-  const short = matches.length > 0 && matches.length < 4
-  const alone = waits?.length === 0
-  const [first, second] = (waits ?? []).map((w, i) => (
-    <Tile
-      key={`waits-${i + 1}`}
-      id={`waits-${i + 1}`}
-      span={short && waits?.length === 1 ? 6 : 3}
-      tall={!short && waits?.length === 1}
-    >
-      <PictureTile {...w} />
-    </Tile>
-  ))
-  const last = matches.length > 0 && (
-    <Tile key="matches" id="matches" span={short ? (alone ? 12 : 6) : 3} tall={!short}>
-      <LastMatches mark="clock" matches={matches} />
-    </Tile>
-  )
-  return [
-    <Tile key="answer" id="answer" span={alone ? (short ? 12 : 9) : 6} tall narrow="row">
-      <Answer team={team} window={window} />
-    </Tile>,
-    ...(short ? [last, first] : [first, last]),
-    second,
-  ]
 }

@@ -1,3 +1,4 @@
+import type { MapArea } from '@/lib/map/zoom'
 import raw from './callouts.json'
 
 type Callout = [string, string, number, number]
@@ -8,6 +9,14 @@ export const calloutUv = (map: string, name: string) => {
   const found = callouts(map).find(([n]) => n === name)
   return found && { u: found[2], v: found[3] }
 }
+
+const AREAS = ['A Site', 'B Site', 'C Site', 'Attacker spawn', 'Defender spawn']
+
+export const mapAreas = (map: string): MapArea[] =>
+  AREAS.flatMap((name) => {
+    const at = calloutUv(map, name)
+    return at ? [{ name: name.replace(' spawn', 's'), ...at }] : []
+  })
 
 export const placeAt = (map: string, u: number, v: number) =>
   callouts(map)

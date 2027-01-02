@@ -133,7 +133,7 @@ function RoundCell({ r, about, open, onOpen, children }: RoundCellProps) {
   const lane = (took: boolean) => (
     <span
       className={cn(
-        'grid h-7 place-items-center rounded-xs',
+        'grid h-7 place-items-center',
         took ? tone : 'bg-track/30',
         took && r.turning && 'ring-[0.125rem] ring-foreground',
       )}

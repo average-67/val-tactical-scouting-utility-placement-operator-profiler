@@ -4,7 +4,10 @@ import { Bento, Tile } from '@/components/shared/layout/bento'
 import { GapList } from '@/components/shared/charts/gap-list'
 import { withLeague } from '@/components/shared/pictures/league'
 import { Seg } from '@/components/shared/layout/block'
-import { Ring, SplitRing } from '@/components/shared/charts/ring'
+import { PartsBar } from '@/components/shared/charts/parts-bar'
+import { ShareColumns } from '@/components/shared/charts/share-columns'
+import { SquareLines, Squares } from '@/components/shared/charts/squares'
+import { TrendLine } from '@/components/shared/charts/trend'
 import { Stat, Stats } from '@/components/shared/cards/stat'
 import type { Go } from '@/lib/nav/go'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
@@ -45,9 +48,9 @@ function useBars() {
 }
 
 const PARTS = [
-  { key: 'a', name: 'Part one', count: 18, look: 'text-chart-1', league: 160 },
-  { key: 'b', name: 'Part two', count: 14, look: 'text-chart-2', league: 160 },
-  { key: 'c', name: 'The rest', count: 8, look: 'text-chart-5', league: 100 },
+  { key: 'a', name: 'Part one', count: 18, fill: 'bg-chart-1', league: 160 },
+  { key: 'b', name: 'Part two', count: 14, fill: 'bg-chart-2', league: 160 },
+  { key: 'c', name: 'The rest', count: 8, fill: 'bg-chart-5', league: 100 },
 ]
 
 function Numbers() {
@@ -239,19 +242,75 @@ function OneRing() {
     <Spec
       mark={MARKS[2]}
       title="The one share it is about"
-      part="Ring"
-      use="One share a card, the league under its count."
+      part="Squares, SquareLines"
+      use="Five squares, one for every 20%. The last one fills in part. The line on the bar is the league."
     >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] place-items-center gap-4">
-        <Ring label="Won" share={share(29, 48)} unit={UNIT} league={share(500, 1000)} />
-        <Ring label="Few games" share={share(3, 6)} unit="games" />
-        <Ring
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-4">
+        <Squares label="Won" share={share(29, 48)} unit={UNIT} league={share(500, 1000)} />
+        <Squares label="Few games" share={share(3, 6)} unit="games" />
+        <Squares
           label="To choose"
           share={share(17, 48)}
           unit={UNIT}
           on={ring}
           onPick={() => setRing(!ring)}
         />
+      </div>
+      <div className="mt-6">
+        <SquareLines
+          label="A few shares"
+          unit={UNIT}
+          items={[8, 16, 29].map((count) => ({
+            key: String(count),
+            label: `${count} won`,
+            share: share(count, 48),
+          }))}
+        />
+      </div>
+    </Spec>
+  )
+}
+
+const EVENTS = [18, 24, 22, 29, 31]
+
+function Upright() {
+  const share = useShare()
+  return (
+    <Spec
+      title="A few shares side by side"
+      part="ShareColumns"
+      use="Up to seven names, each with its picture. The number is over the bar."
+    >
+      <ShareColumns
+        label="Shares side by side"
+        unit="games"
+        bars={[
+          { name: SIDES[0], look: 'bg-chart-1' },
+          { name: SIDES[1], look: 'bg-chart-2' },
+        ]}
+        items={ROWS.slice(0, 4).map((r) => ({
+          key: r.name,
+          name: r.name,
+          picture: picture(r.name, 28),
+          shares: [share(r.own[0], r.own[1]), share(r.other[0], r.other[1])],
+        }))}
+      />
+    </Spec>
+  )
+}
+
+function Trends() {
+  const few = useSampleState() !== 'ready'
+  return (
+    <Spec
+      title="Is it going up or down?"
+      part="TrendLine"
+      use="Beside a number, in its colour: event by event."
+    >
+      <div className="flex h-full flex-wrap items-center justify-around gap-4">
+        <span className="flex w-20 text-accent-text">
+          <TrendLine values={few ? [] : EVENTS} />
+        </span>
       </div>
     </Spec>
   )
@@ -262,11 +321,11 @@ function Split() {
   return (
     <Spec
       title="The parts of one whole"
-      part="SplitRing"
+      part="PartsBar"
       use="Up to four parts, each with its number and the league."
       needs
     >
-      <SplitRing
+      <PartsBar
         label="All"
         unit="games"
         parts={PARTS.map(({ count, league, ...p }, i) => ({
@@ -296,6 +355,12 @@ export const ShareSamples = () => (
     <Tile id="wide" span={8}>
       <Wide />
     </Tile>
+    <Tile id="upright" span={8}>
+      <Upright />
+    </Tile>
+    <Tile id="trends" span={4}>
+      <Trends />
+    </Tile>
     <Tile id="pair" span={NOT_DRAWN.includes('GapList') ? 12 : 6}>
       <Pairs />
     </Tile>
@@ -304,10 +369,10 @@ export const ShareSamples = () => (
         <LeagueGaps />
       </Tile>
     )}
-    <Tile id="ring" span={NOT_DRAWN.includes('SplitRing') ? 12 : 6}>
+    <Tile id="ring" span={NOT_DRAWN.includes('PartsBar') ? 12 : 6}>
       <OneRing />
     </Tile>
-    {!NOT_DRAWN.includes('SplitRing') && (
+    {!NOT_DRAWN.includes('PartsBar') && (
       <Tile id="split" span={6}>
         <Split />
       </Tile>

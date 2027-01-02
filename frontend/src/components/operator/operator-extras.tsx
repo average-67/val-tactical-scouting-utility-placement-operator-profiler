@@ -71,7 +71,7 @@ type LastHoldersProps = { o: OperatorOut; gun: string; map?: string }
 export function LastHoldersBlock({ o, gun, map }: LastHoldersProps) {
   const { player } = useLineup()
   const last = (o.last_holder ?? []).filter((h) => h.maps.count > 1)
-  if (last.length === 0) return null
+  if (last.length < 2) return null
   return (
     <Block
       mark="scope"

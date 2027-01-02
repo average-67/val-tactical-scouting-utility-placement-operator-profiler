@@ -6,17 +6,23 @@ import { type Player, type PlayersOut, usePlayers } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
+import { sideTag } from '@/lib/stats/side-tags'
 import { matchesAgent } from '@/lib/game/agents'
 import { snipersFirst, styles } from '@/components/players/fights/fights-data'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { BigRoundsBlock } from '@/components/players/fights/big-rounds'
-import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/players/player-card'
+import {
+  AgentTile,
+  BeforeBlock,
+  PlayerGuns,
+  PlayerHero,
+  PlayerPlaces,
+} from '@/components/players/player-card'
 import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/fights/players-fights'
 import { TradeGridBlock } from '@/components/players/fights/trade-grid'
 import { AssistGrid } from '@/components/players/fights/assist-grid'
 import { NextFive } from '@/components/players/next-five'
 import { FaceRow, NotListed } from '@/components/players/players-sections'
-import { UsageBlock } from '@/components/utility/usage'
 
 export const Route = createFileRoute('/teams/$team/players')({
   validateSearch: pageSearch(...PAGE_KEYS.players),
@@ -111,7 +117,7 @@ function Body(props: BodyProps) {
           </Tile>
           {also.map((a, i) => (
             <Tile key={a.agent} id={`agent-${i + 2}`} span={4} tall={also.length === 1}>
-              <AgentTile p={open} a={a} />
+              <AgentTile p={open} a={a} tag={sideTag(a, open.agents, i)} />
             </Tile>
           ))}
           {map && five.length > 0 && (
@@ -130,11 +136,13 @@ function Body(props: BodyProps) {
           <Tile id="places" span={6}>
             <PlayerPlaces p={open} map={map} />
           </Tile>
+          {open.before.length > 0 && (
+            <Tile id="before" span={12}>
+              <BeforeBlock p={open} />
+            </Tile>
+          )}
           <Tile id="stats" span={12}>
             <ScoreboardBlock players={players} />
-          </Tile>
-          <Tile id="usage" span={12}>
-            <UsageBlock team={team} window={window} map={map} />
           </Tile>
           <Tile id="agents" span={12}>
             <MapAgentsBlock players={players} />

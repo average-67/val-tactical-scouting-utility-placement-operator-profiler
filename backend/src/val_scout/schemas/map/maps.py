@@ -259,3 +259,13 @@ class FightsLayer(Windowed):
     ranges: list[GunRange] = Field(
         description="Per gun and side, how far away the victims stood; most used gun first."
     )
+
+
+class PositionsOut(Windowed):
+    """Where the team's players stand on one map with a gun in hand. A record."""
+
+    layer: MapLayer = Field(
+        description='Seconds stood in each cell in the first 100 s of a round: columns "cell", '
+        '"side", "window", "player" and "agent" (indexes into names), "count" (seconds); every '
+        "cell with a second is listed."
+    )

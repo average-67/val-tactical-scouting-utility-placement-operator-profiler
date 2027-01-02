@@ -7,12 +7,13 @@ import { CastIcon } from '@/components/shared/pictures/icons'
 import { PlaceList } from '@/components/shared/cards/place-list'
 import { HeatMap } from '@/components/map/heat/heat-map'
 import { MapView } from '@/components/map/map-view'
+import { CastLegend } from '@/components/map/cast-legend'
 import { ReachLayer } from '@/components/map/reach-layer'
 import { MapSide } from '@/components/map/use-map-view'
 import { spotId, spotShare } from '@/components/spots/spots-data'
 import { useFloor } from '@/hooks/data/use-floor'
 import { useLinks } from '@/hooks/address/use-links'
-import { heatCells, heatPlaces, type HeatSpot } from '@/lib/map/heat'
+import { heatCells, heatFaces } from '@/lib/map/heat'
 import { kindLabel } from '@/hooks/data/utility-view'
 import { abilityTitle, cells, cellToUv } from '@/lib/map/layer'
 import { castReach } from '@/lib/map/reach'
@@ -31,25 +32,26 @@ export const BANDS: readonly (readonly [TimeBand, string])[] = [
   [TimeBand.late, '40\u00a0s+'],
 ]
 
-const LIST_LENGTH = 8
+const LIST_LENGTH = 10
 
 export const Show = { spots: 'spots', heat: 'heat', hits: 'hits', stacks: 'stacks' } as const
 export type Show = (typeof Show)[keyof typeof Show]
 
 export const SHOWS: readonly (readonly [Show, string])[] = [
   [Show.spots, 'Usual spots'],
-  [Show.heat, 'All casts'],
-  [Show.hits, 'Where it hits'],
+  [Show.heat, 'Where they cast'],
+  [Show.hits, 'Where it hits enemies'],
   [Show.stacks, '3 or more together'],
 ]
 const READ: Record<Show, string> = {
-  [Show.spots]: 'Spots they use again and again.',
-  [Show.heat]: 'Brighter: more casts from there.',
+  [Show.spots]: 'The same cast from the same place, round after round.',
+  [Show.heat]: 'Where their players stood when they used it. Brighter: more casts from there.',
   [Show.hits]:
-    'Brighter: more hits there. An ability counts once a round in each square where it hurt an enemy.',
+    'Where enemies stood when it hurt them, counted once a round in each square. Brighter: more hits.',
   [Show.stacks]: 'Places where 3 or more of one kind came in the same round.',
 }
 const MIN_STACK = 2
+const FACES = 4
 
 export const inBand = (s: Spot, band: TimeBand) =>
   band === TimeBand.any ||
@@ -120,7 +122,6 @@ export function UtilityMapBlock(props: Props) {
         mark="smoke"
         title={`Utility on ${mapTitle(map)}`}
         sub="Rounds with a cast from the same spot, out of the caster's rounds on that side. The drawing shows where it goes: walls and traps to size, a dashed circle for a throw, whose landing is an estimate: the first wall on its line. Smokes placed on the tactical map have no drawing: their landing is not recorded."
-        lead={READ[show]}
         aside={aside}
         controls={
           <>
@@ -134,6 +135,7 @@ export function UtilityMapBlock(props: Props) {
         }
       >
         <AbilityPicker v={v} shown={top.rows} />
+        {!missing && <p className="mt-3 text-muted-foreground">{READ[show]}</p>}
         {!missing && <Shown {...props} />}
       </Block>
     </div>
@@ -147,7 +149,7 @@ function Shown(props: Props) {
   return <Heat key={show} {...props} hits={show === Show.hits} />
 }
 
-const PAIR = 'mt-4 map-pair'
+const PAIR = 'mt-3 map-pair [--map:clamp(20rem,100dvh_-_28rem,34rem)]'
 
 type RoundsMapProps = Omit<ComponentProps<typeof MapView>, 'unit' | 'limit' | 'quiet'>
 
@@ -193,45 +195,50 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
           />
         }
       />
-      <PlaceList
-        unit="rounds"
-        map={map}
-        active={active && spotId(active)}
-        pinned={pin}
-        onHover={onHover}
-        onPick={(id) => onPin(pin === id ? undefined : id)}
-        rows={list.map((s) => ({
-          id: spotId(s),
-          name: s.callout ?? 'Open ground',
-          side: s.side,
-          share: s.rounds,
-          league: s.league,
-          icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={40} />,
-          player: s.owner ?? s.players[0],
-          what: (
-            <>
-              <GoLink go={links.ability(s.ability, map)}>{abilityTitle(s.ability)}</GoLink>
-              {s.concentration?.warn && ', mostly one series'}
-            </>
-          ),
-          note: s.median_s !== null && `usually at ${Math.round(s.median_s)} s`,
-        }))}
-      />
+      <div>
+        <PlaceList
+          unit="rounds"
+          map={map}
+          active={active && spotId(active)}
+          pinned={pin}
+          onHover={onHover}
+          onPick={(id) => onPin(pin === id ? undefined : id)}
+          rows={list.map((s) => ({
+            id: spotId(s),
+            name: s.callout ?? 'Open ground',
+            side: s.side,
+            share: s.rounds,
+            league: s.league,
+            icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={40} />,
+            player: s.owner ?? s.players[0],
+            what: (
+              <>
+                <GoLink go={links.ability(s.ability, map)}>{abilityTitle(s.ability)}</GoLink>
+                {s.concentration?.warn && ', mostly one series'}
+              </>
+            ),
+            note: s.median_s !== null && `usually at ${Math.round(s.median_s)} s`,
+          }))}
+        />
+        <CastLegend reaches={reaches} />
+      </div>
     </div>
   )
 }
 
-function Heat({ v, map, layer, grid, hits }: Props & { hits: boolean }) {
+function Heat({ v, map, layer, abilities, grid, hits }: Props & { hits: boolean }) {
   const [hover, setHover] = useState<string>()
   const side = v.side ?? MapSide.both
   const kept = (x: { side?: string; ability?: string }) =>
     v.allowed.has(x.ability ?? '') && (side === MapSide.both || x.side === side)
-  const rows: HeatSpot[] = hits
-    ? (layer.hits ?? [])
-        .filter(kept)
-        .map((h) => ({ ...cellToUv(h.cell, grid), count: h.rounds.count }))
-    : cells(layer).filter(kept)
+  const counted = hits
+    ? (layer.hits ?? []).map((h) => ({ ...h, ...cellToUv(h.cell, grid), count: h.rounds.count }))
+    : cells(layer)
+  const rows = counted
+    .filter(kept)
+    .map((r) => ({ ...r, agent: agentOf(abilities, r.ability ?? '') || undefined }))
   const found = heatCells(rows)
+  const faces = heatFaces(map, rows)
   const unit = hits ? 'hits' : 'casts'
   if (found.length === 0)
     return (
@@ -241,15 +248,25 @@ function Heat({ v, map, layer, grid, hits }: Props & { hits: boolean }) {
     )
   return (
     <div className={PAIR}>
-      <HeatMap map={map} cells={found} unit={unit} active={hover} onHover={setHover} />
+      <HeatMap
+        map={map}
+        cells={found}
+        faces={faces.slice(0, FACES)}
+        unit={unit}
+        active={hover}
+        onHover={setHover}
+      />
       <PlaceList
         unit={unit}
         active={hover}
         onHover={setHover}
-        rows={heatPlaces(map, found).map((p) => ({
-          id: p.name,
+        rows={faces.map((f) => ({
+          id: f.id,
+          name: f.label,
+          share: f.rate,
           side: side === MapSide.both ? undefined : side,
-          ...p,
+          icon: f.agent && f.ability && <CastIcon agent={f.agent} ability={f.ability} size={40} />,
+          what: f.ability && `mostly ${abilityTitle(f.ability).toLowerCase()}`,
         }))}
       />
     </div>

@@ -19,12 +19,7 @@ import { Side, Weapon } from '@/api/generated'
 type SideDotProps = { side: string }
 
 export const SideDot = ({ side }: SideDotProps) => (
-  <span
-    className={cn(
-      'size-2 shrink-0 rounded-full',
-      side === Side.attacker ? 'bg-side-1' : 'bg-side-2',
-    )}
-  />
+  <span className={cn('size-2 shrink-0', side === Side.attacker ? 'bg-side-1' : 'bg-side-2')} />
 )
 
 type SideNameProps = { side: Side }

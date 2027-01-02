@@ -68,7 +68,7 @@ const MapTile = ({ map, gone, chosen, onClick }: TileProps) => (
         gone ? 'opacity-30 grayscale' : 'group-hover:scale-105',
       )}
     />
-    <span className="absolute inset-x-0 bottom-0 grid bg-linear-to-t from-black/90 to-transparent px-3 pt-8 pb-2 text-left text-white">
+    <span className="absolute inset-x-0 bottom-0 isolate grid px-3 pt-8 pb-2 before:absolute before:inset-0 before:-z-10 before:bg-black/80 before:fade-d text-left text-white">
       <span className={cn('text-section font-semibold', gone && 'line-through')}>
         {mapTitle(map)}
       </span>
@@ -120,13 +120,11 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
               alt=""
               className={cn(
                 'stage-in absolute inset-0 -z-20 size-full object-cover',
-                !said && 'opacity-25 [mask-image:linear-gradient(black,transparent)]',
+                !said && 'opacity-25 fade-u',
               )}
             />
           )}
-          {said && (
-            <span className="absolute inset-0 -z-10 bg-radial from-black/80 from-20% to-black/25" />
-          )}
+          {said && <span className="absolute inset-0 -z-10 bg-black/60" />}
           {said ? (
             <Outcome
               title={TOOK[turn.step.kind](nameOf(turn.step.who))}
@@ -220,7 +218,7 @@ const Steps = ({ turns, calls, nameOf, why }: StepsProps) => (
             alt=""
             className="absolute inset-0 -z-20 size-full object-cover"
           />
-          <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/95 from-30% via-black/50 to-black/20" />
+          <span className="absolute inset-0 -z-10 bg-black/75 fade-d" />
           <span className="text-label font-medium text-shadow-sm">
             {TOOK[step.kind](nameOf(step.who))}
           </span>

@@ -1,6 +1,5 @@
 import { VetoWho } from '@/api/generated'
 import { Select } from '@/components/filters/select'
-import { habitFill } from '@/components/habits/call-art'
 import { HabitMark } from '@/components/habits/habit-board'
 import { SideName } from '@/components/shared/pictures/icons'
 import { Block, Seg } from '@/components/shared/layout/block'
@@ -13,7 +12,7 @@ import { useChoice, usePickMap } from '@/hooks/address/use-pick'
 import { habitName, habitUnit } from '@/lib/stats/habits'
 import { live } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
-import { POOL, type SeriesMap } from '@/lib/veto/room'
+import type { SeriesMap } from '@/lib/veto/room'
 import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
 import { Meetings } from './meetings'
@@ -41,7 +40,6 @@ export function HabitsBlock({ habits, them, us }: HabitsBlockProps) {
             key: `${h.key}${h.side}`,
             label: habitName(h),
             icon: <HabitMark of={h.key} />,
-            fill: habitFill(h.key),
             unit: habitUnit(h.key),
             a: h.team,
             b: h.opponent,
@@ -56,7 +54,7 @@ type MapsFavourProps = Names & { pairs: MapPair[]; series: SeriesMap[] }
 
 export function MapsFavourBlock({ pairs, series, them, us }: MapsFavourProps) {
   const links = useLinks()
-  const { rows, toggle } = useTop('matchup maps', pairs, POOL)
+  const { rows, toggle } = useTop('matchup maps', pairs, 6)
   const picked = { [VetoWho.team]: `${them} picks it`, [VetoWho.opponent]: `${us} picks it` }
   const noteOn = (map: string) => {
     const s = series.find((x) => x.map === map)

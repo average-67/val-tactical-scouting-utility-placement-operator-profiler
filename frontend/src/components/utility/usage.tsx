@@ -118,6 +118,7 @@ function TeamUsage({ slug, vs, map, whole, players, use, scale }: TeamUsageProps
   const { options } = useTeamList()
   const open = useOpen(slug, vs, map)
   const tag = options.find((t) => t.slug === slug)?.tag ?? slug
+  const seen = players.filter((p) => p.maps > 0)
   return (
     <section className="@container min-w-0">
       <div className="flex flex-wrap items-center gap-3">
@@ -139,7 +140,7 @@ function TeamUsage({ slug, vs, map, whole, players, use, scale }: TeamUsageProps
         </p>
       </div>
       <Kinds open={open} whole={whole} players={players} use={use} />
-      {players.length > 0 && <Bars open={open} players={players} use={use} scale={scale} />}
+      {seen.length > 0 && <Bars open={open} players={seen} use={use} scale={scale} />}
     </section>
   )
 }

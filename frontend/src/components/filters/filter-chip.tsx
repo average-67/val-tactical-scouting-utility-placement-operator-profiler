@@ -14,6 +14,7 @@ type FilterChipProps = {
   wide?: boolean
   disabled?: boolean
   bare?: boolean
+  calls?: boolean
 }
 
 export function FilterChip({
@@ -25,6 +26,7 @@ export function FilterChip({
   wide,
   disabled,
   bare,
+  calls,
 }: FilterChipProps) {
   const container = useContext(Portal)
   const [open, setOpen] = useState(false)
@@ -32,7 +34,7 @@ export function FilterChip({
     <span
       className={cn(
         'soft-in inline-flex min-h-8 max-w-full shrink-0 items-stretch rounded-md border bg-card text-label transition-colors duration-150 hover:border-brand',
-        remove ? 'tinted border-brand' : 'border-input',
+        remove ? 'tinted border-brand' : calls ? 'glows border-brand' : 'border-input',
       )}
     >
       <Popover.Root open={open} onOpenChange={setOpen}>

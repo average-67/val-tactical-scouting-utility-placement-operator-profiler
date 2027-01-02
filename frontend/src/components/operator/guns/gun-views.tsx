@@ -5,30 +5,31 @@ import {
   Side,
   type FightCell,
   type FightsLayer,
+  type MapLayer,
   type OperatorTimingOut,
+  type PositionsOut,
   type SightLine,
 } from '@/api/generated'
 import { HeatMap } from '@/components/map/heat/heat-map'
-import { MapView, type MapPoint } from '@/components/map/map-view'
+import { MapView } from '@/components/map/map-view'
 import { ReachLayer } from '@/components/map/reach-layer'
 import { BarList } from '@/components/shared/charts/bars'
 import { GoPicture } from '@/components/shared/layout/go'
 import { Gun, GunFace } from '@/components/shared/pictures/icons'
-import { Note, SubHead } from '@/components/shared/layout/block'
+import { Note, Seg, SubHead } from '@/components/shared/layout/block'
 import { PlayerName } from '@/components/shared/layout/names'
 import { Share } from '@/components/shared/charts/share'
 import { PlaceList } from '@/components/shared/cards/place-list'
 import { useFloor } from '@/hooks/data/use-floor'
 import { useLinks } from '@/hooks/address/use-links'
-import { usePick } from '@/hooks/address/use-pick'
+import { useChoice } from '@/hooks/address/use-pick'
 import { gunReach } from '@/lib/game/weapons/guns'
-import { heatCells, heatPlaces } from '@/lib/map/heat'
+import { heatCells, heatFaces } from '@/lib/map/heat'
 import { cells as layerCells } from '@/lib/map/layer'
 import { sightReach } from '@/lib/map/reach'
 import { isSmall } from '@/lib/stats/shapes'
 import { capitalise } from '@/lib/text/format'
 import { fightId, fightMarks, fightPoint, gunsAt } from '@/components/operator/fights-data'
-import { windowLayers } from '@/components/operator/operator-data'
 import { ALL, View } from './use-gun-map'
 
 const PAIR = 'mt-4 map-pair'
@@ -40,10 +41,11 @@ type GunViewProps = {
   side?: Side
   fights?: FightsLayer
   timing?: OperatorTimingOut
+  stood?: PositionsOut
   lines: SightLine[]
 }
 
-export function GunView({ view, map, gun, side, fights, timing, lines }: GunViewProps) {
+export function GunView({ view, map, gun, side, fights, timing, stood, lines }: GunViewProps) {
   if (view === View.kill || view === View.death)
     return (
       <Fights
@@ -59,10 +61,8 @@ export function GunView({ view, map, gun, side, fights, timing, lines }: GunView
     )
   if (view === View.aim)
     return <Angles key={`${gun}${side}`} map={map} metre={fights!.metre} own={lines} gun={gun} />
-  if (!timing)
-    return <Empty map={map}>No {capitalise(gun)} rounds on this map in this window.</Empty>
-  if (view === View.heat) return <Heat map={map} t={timing} gun={gun} side={side} />
-  return <Holds key={`${gun}${side}`} map={map} t={timing} gun={gun} side={side} />
+  if (!stood) return <Empty map={map}>Where they stand is not known here.</Empty>
+  return <Stand map={map} gun={gun} side={side} layer={stood.layer} timing={timing} />
 }
 
 const Empty = ({ map, children }: { map: string; children: ReactNode }) => (
@@ -88,9 +88,7 @@ function Fights({ map, cells, pick }: FightsProps) {
     <div className={PAIR}>
       <MapView
         map={map}
-        points={marks.map((c) =>
-          pick.weapon ? { ...fightPoint(cells, c), weapon: undefined } : fightPoint(cells, c),
-        )}
+        points={marks.map((c) => fightPoint(cells, c))}
         unit={noun}
         limit={marks.length}
         quiet
@@ -147,83 +145,94 @@ function Fights({ map, cells, pick }: FightsProps) {
   )
 }
 
-type LayerProps = { map: string; t: OperatorTimingOut; gun: string; side?: Side }
+const ANY = 'any'
+const FACES = 5
 
-function Heat({ map, t, gun, side }: LayerProps) {
-  const [hover, setHover] = useState<string>()
-  const cells = heatCells(layerCells(t.layer).filter((c) => !side || c.side === side))
-  if (cells.length === 0)
-    return <Empty map={map}>Too few {capitalise(gun)} rounds to draw a heatmap.</Empty>
-  return (
-    <div className={PAIR}>
-      <HeatMap map={map} cells={cells} unit="seconds" active={hover} onHover={setHover} />
-      <PlaceList
-        unit="seconds"
-        active={hover}
-        onHover={setHover}
-        rows={heatPlaces(map, cells).map((p) => ({ id: p.name, side, ...p }))}
-      />
-    </div>
-  )
+type ForwardProps = { t: OperatorTimingOut; when: string; onPick: (when: string) => void }
+
+const Forward = ({ t, when, onPick }: ForwardProps) => (
+  <div className="mt-6">
+    <SubHead>Defence rounds they stood forward, by time</SubHead>
+    <BarList
+      stacked
+      hl={when}
+      onPick={onPick}
+      items={t.windows.map((w, i) => ({
+        key: String(i),
+        name: `${w.start_s} → ${w.end_s}\u00a0s`,
+        text: <Share share={w.rate} unit="rounds" percent compact />,
+        label: (
+          <>
+            <span className="font-medium whitespace-nowrap">
+              {w.start_s} → {w.end_s}&nbsp;s
+            </span>
+            {isSmall(w.rate) && <span className="ml-1 text-muted-foreground"> few rounds</span>}
+          </>
+        ),
+        share: w.rate,
+      }))}
+    />
+  </div>
+)
+
+type StandProps = {
+  map: string
+  gun: string
+  side?: Side
+  layer: MapLayer
+  timing?: OperatorTimingOut
 }
 
-function Holds({ map, t, gun, side }: LayerProps) {
+function Stand({ map, gun, side, layer, timing }: StandProps) {
   const [hover, setHover] = useState<string>()
-  const parts = windowLayers(t)
-  const first = parts.findIndex((p) => p.cells.length > 0)
-  const { pick, setPick } = usePick('when')
-  const at = parts[Number(pick)] ? Number(pick) : Math.max(first, 0)
-  if (side === Side.attacker || first < 0)
-    return (
-      <Empty map={map}>
-        {side === Side.attacker
-          ? `They hold the ${capitalise(gun)} too rarely on attack to place it. "Kills from" shows where they used it.`
-          : `Too few ${capitalise(gun)} rounds on defence here.`}
-      </Empty>
-    )
-  const part = parts[at]
-  const points: MapPoint[] = part.cells.map((c) => ({ ...c, side: Side.defender, weapon: gun }))
+  const times: [string, string][] = [
+    [ANY, 'All'],
+    ...layer.names.window!.map((w, i): [string, string] => [
+      String(i),
+      `${w.replace('-', ' → ')}\u00a0s`,
+    ]),
+  ]
+  const [when, setWhen] = useChoice('when', times)
+  const rows = layerCells(layer).filter((c) => when === ANY || String(c.window) === when)
+  const weapon = gun === ALL ? undefined : gun
+  const faces = heatFaces(map, rows).map((f) => ({ ...f, weapon }))
   return (
-    <div className={PAIR}>
-      <MapView map={map} points={points} unit="rounds" quiet hover={hover} onHover={setHover} />
-      <div className="min-w-0">
-        <SubHead>Rounds they stood forward, by time</SubHead>
-        <BarList
-          stacked
-          hl={String(at)}
-          onPick={setPick}
-          items={t.windows.map((w, i) => ({
-            key: String(i),
-            name: parts[i].label,
-            text: <Share share={w.rate} unit="rounds" percent compact />,
-            label: (
-              <>
-                <span className="font-medium whitespace-nowrap">{parts[i].label}</span>
-                {isSmall(w.rate) && <span className="ml-1 text-muted-foreground"> few rounds</span>}
-              </>
-            ),
-            share: w.rate,
-          }))}
-        />
-        <div className="mt-4">
-          <SubHead>
-            Where they stand, <span className="whitespace-nowrap">{part.label}</span>, of all
-            defence rounds
-          </SubHead>
+    <>
+      <Seg label="When" value={when} options={times} onChange={setWhen} />
+      {rows.length === 0 ? (
+        <Empty map={map}>Nobody held it here in these rounds.</Empty>
+      ) : (
+        <div className={PAIR}>
+          <HeatMap
+            map={map}
+            cells={heatCells(rows)}
+            faces={faces.slice(0, FACES)}
+            unit="seconds"
+            active={hover}
+            onHover={setHover}
+          />
+          <div className="min-w-0">
+            <PlaceList
+              unit="seconds"
+              map={map}
+              active={hover}
+              onHover={setHover}
+              rows={(timing ? faces.slice(0, FACES) : faces).map((f) => ({
+                id: f.id,
+                name: f.label,
+                side: f.side,
+                share: f.rate,
+                icon: f.agent && <GunFace agent={f.agent} weapon={weapon} size={40} />,
+                player: f.tag,
+              }))}
+            />
+            {timing && side !== Side.attacker && (
+              <Forward t={timing} when={when} onPick={setWhen} />
+            )}
+          </div>
         </div>
-        <PlaceList
-          unit="rounds"
-          active={hover}
-          onHover={setHover}
-          rows={points.map((p) => ({
-            id: p.id,
-            name: p.label,
-            side: Side.defender,
-            share: p.rate!,
-          }))}
-        />
-      </div>
-    </div>
+      )}
+    </>
   )
 }
 

@@ -192,6 +192,17 @@ class AssistPair(Out):
     )
 
 
+class EventFights(Out):
+    """A player's record at one event."""
+
+    event: str = Field(description="Event name.")
+    won: Share = Field(description="count = maps won; total = the player's maps there.")
+    kills: int = Field(description="Their kills there.")
+    deaths: int = Field(description="Their deaths there.")
+    rounds: int = Field(description="Their rounds there on maps with round detail.")
+    damage: int = Field(description="Damage they dealt to the other team in those rounds.")
+
+
 class Player(Out):
     """One player of the team with their agent pool in the window."""
 
@@ -204,6 +215,12 @@ class Player(Out):
         "player's last 20 maps (of any map, in the window) played on it, then most maps on it "
         "(ties by name); count and total are the maps on that map in the window, not the last 20."
     )
+    before: list[AgentRate] = Field(
+        description="A player with at least as many maps for other teams before they joined as for "
+        "this one: their agents with them, most maps first (history, never a forecast), on `map` "
+        "when given, over every event. Empty for every other player."
+    )
+    before_teams: list[str] = Field(description="The teams of `before`, by slug, the latest first.")
     totals: Totals = Field(description="Their numbers over every map of the slice.")
     operator_survival: Share | None = Field(
         description="Over every map of the window; null with `map` or when they never held the "
@@ -224,6 +241,9 @@ class Player(Out):
     maps: list[MapFights] = Field(
         description="Per map, most maps first (ties by name), with round detail or not; with "
         "`map` that map alone.",
+    )
+    events: list[EventFights] = Field(
+        default=[], description="Per event, in the order they first played there, the latest last."
     )
     weapon_kills: list[WeaponKills] = Field(
         description="Their kills by weapon over every map of the slice, with round detail or not, "

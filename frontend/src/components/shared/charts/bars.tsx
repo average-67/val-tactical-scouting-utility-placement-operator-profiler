@@ -27,12 +27,12 @@ export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBa
     <span
       aria-hidden
       data-bar=""
-      className={cn('relative block rounded-full bg-track', sm ? 'h-bar-sm' : 'h-bar', className)}
+      className={cn('bar-track block', sm ? 'h-bar-sm' : 'h-bar', className)}
     >
       {live(share) && (
         <span
           className={cn(
-            'bar-fill absolute inset-y-0 left-0 overflow-hidden rounded-full',
+            'bar-fill absolute inset-y-0 left-0 overflow-hidden',
             fill,
             isFaded(share) && 'opacity-few',
           )}
@@ -42,7 +42,7 @@ export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBa
             <>
               <span className="absolute inset-0 bg-black/55" />
               <span
-                className={cn('absolute inset-y-0 left-0 rounded-full', fill)}
+                className={cn('absolute inset-y-0 left-0 rounded-[inherit]', fill)}
                 style={{ width: `${pct(won)}%` }}
               />
             </>
@@ -53,13 +53,25 @@ export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBa
   )
 }
 
+type LineBarProps = { part: number; line: number; fill?: string }
+
+export const LineBar = ({ part, line, fill = 'bg-bar' }: LineBarProps) => (
+  <span aria-hidden data-bar="" className="bar-track my-1 block h-bar-sm">
+    <span
+      className={cn('bar-fill absolute inset-y-0 left-0', fill)}
+      style={{ width: `${100 * part}%` }}
+    />
+    <span
+      className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+      style={{ left: `${100 * line}%` }}
+    />
+  </span>
+)
+
 type DashesProps = { part: number; look?: string }
 
 export const Dashes = ({ part, look = 'bg-bar' }: DashesProps) => (
-  <span
-    aria-hidden
-    className="mt-1.5 block h-bar-sm w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_0.25rem,transparent_0.25rem_0.36125rem)]"
-  >
+  <span aria-hidden className="mt-1.5 bar-track block h-bar-sm w-14">
     <span className={cn('bar-fill block h-full', look)} style={{ width: `${100 * part}%` }} />
   </span>
 )
@@ -174,7 +186,6 @@ type PairItem = {
   unit?: string
   note?: ReactNode
   more?: ReactNode
-  fill?: string
   link?: Go
 }
 
@@ -184,13 +195,11 @@ type PairProps = {
   b: ShareValue
   unit?: string
   names?: PairNames
-  fill?: string
 }
 
-const fillsOf = (own?: string): [string, string] =>
-  own ? [own, 'bg-chart-5'] : ['bg-chart-1', 'bg-chart-2']
+const PAIR_LOOKS = ['bg-chart-1', 'bg-chart-2']
 
-const PairLines = ({ a, b, unit, names, fill }: PairProps) => (
+const PairLines = ({ a, b, unit, names }: PairProps) => (
   <span className="-my-0.5 grid">
     {[a, b].map((share, i) => (
       <span
@@ -198,7 +207,7 @@ const PairLines = ({ a, b, unit, names, fill }: PairProps) => (
         {...tipOn(names && { ...shareCard(names[i]!, share, { unit }), value: undefined })}
         className="py-0.5"
       >
-        <ShareBar share={share} fill={fillsOf(fill)[i]} />
+        <ShareBar share={share} fill={PAIR_LOOKS[i]} />
       </span>
     ))}
   </span>
@@ -208,7 +217,7 @@ const PairValues = ({ a, b, unit = 'rounds' }: PairProps) =>
   [a, b].map((s, i) => <Share key={i} share={s} unit={unit} percent compact className="block" />)
 
 export const Pair = (props: PairProps) => (
-  <span className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-x-3 text-right">
+  <span className="grid grid-cols-[minmax(0,1fr)_var(--value,6rem)] items-center gap-x-3 text-right">
     <PairLines {...props} />
     <span>
       <PairValues {...props} />
@@ -237,16 +246,9 @@ export function PairBars({
   onPick,
   label,
 }: PairBarsProps) {
-  const own = [...new Set(items.flatMap((it) => it.fill ?? []))]
-  const [first, second] = fillsOf(own[0])
   return (
     <div className="flex h-full flex-col [&>.fill]:grow [&>.fill>ul]:h-full [&>.fill>ul]:content-between">
-      <Legend
-        items={[
-          { name: names[0], look: own.length > 0 ? own : first },
-          { name: names[1], look: second },
-        ]}
-      />
+      <Legend items={names.map((name, i) => ({ name, look: PAIR_LOOKS[i]! }))} />
       <Rows label={label}>
         {items.map((it) => {
           const pair = { a: it.a, b: it.b, unit: it.unit ?? unit }
@@ -269,7 +271,7 @@ export function PairBars({
               onHover={onHover && ((on) => onHover(on ? it.key : undefined))}
               onPick={onPick && (() => onPick(it.key))}
             >
-              <PairLines {...pair} names={names} fill={it.fill} />
+              <PairLines {...pair} names={names} />
             </Row>
           )
         })}

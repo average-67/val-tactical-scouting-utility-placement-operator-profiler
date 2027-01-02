@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { Share as ShareValue } from '@/api/generated'
 import { APP } from '@/lib/game/app'
 import type { GlyphName } from '@/lib/game/glyphs'
-import { TONE, type Tone } from '@/lib/game/tones'
+import { TONE } from '@/lib/game/tones'
 import {
   fraction,
   isSmall,
@@ -17,7 +17,8 @@ import {
 import { shareCard } from '@/lib/stats/tip-cards'
 import { withLeague } from '@/components/shared/pictures/league'
 import { cn } from '@/lib/utils'
-import { type League, ShareBar } from '@/components/shared/charts/bars'
+import type { League } from '@/components/shared/charts/bars'
+import { SquareRow } from '@/components/shared/charts/squares'
 import { Glyph } from '@/components/shared/pictures/glyph'
 
 type FigureProps = { value: ReactNode; sample?: ReactNode; sm?: boolean; className?: string }
@@ -69,16 +70,6 @@ export const Stats = ({ children, label, stacked }: StatsProps) => (
   </div>
 )
 
-export const TONE_FILL: Record<Tone, string> = {
-  gold: 'bg-(--kind-flash)',
-  orange: 'bg-(--kind-stall)',
-  pink: 'bg-(--kind-ultimate)',
-  violet: 'bg-(--kind-placeable)',
-  blue: 'bg-(--kind-smoke)',
-  cyan: 'bg-(--kind-wall)',
-  green: 'bg-(--kind-recon)',
-}
-
 type StatProps = {
   mark?: GlyphName
   label: ReactNode
@@ -106,7 +97,7 @@ export function Stat({
   note,
   art = mark && <Glyph name={mark} className="size-6 shrink-0 text-tone" />,
   tip: text,
-  fill = mark && TONE_FILL[TONE[mark]],
+  fill = 'bg-bar',
 }: StatProps) {
   const other = leagueOf(league)
   const counted = live(share)
@@ -116,7 +107,7 @@ export function Stat({
       data-tone={mark && TONE[mark]}
       {...tipOn(about)}
       tabIndex={0}
-      className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md bg-raised p-3 focus-visible:outline-2 focus-visible:outline-ring"
+      className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] content-start rounded-md border border-border p-3 focus-visible:outline-2 focus-visible:outline-ring"
     >
       <dt className="row-start-2 mt-1.5 text-label text-muted-foreground">{label}</dt>
       <dd className="row-start-1 flex items-start justify-between gap-2">
@@ -136,7 +127,7 @@ export function Stat({
         {art}
       </dd>
       <dd className="row-start-3 mt-3 self-end">
-        <ShareBar share={share} fill={fill} />
+        <SquareRow share={share} look={fill} className="gap-1.5" />
       </dd>
       {note && <dd className="row-start-4 mt-2 text-label text-muted-foreground">{note}</dd>}
     </div>

@@ -141,7 +141,7 @@ function Step({
             className={cn(
               'glide absolute left-1/2 -translate-x-1/2 font-label font-bold',
               few ? 'text-muted-foreground' : 'text-foreground',
-              less ? 'translate-y-2.5' : '-translate-y-[calc(100%+0.625rem)]',
+              less ? 'translate-y-1' : '-translate-y-[calc(100%+0.25rem)]',
               !roomy && !widest && 'max-sm:hidden',
             )}
             style={{ top: `${end}%` }}
@@ -165,39 +165,20 @@ type GapMarkProps = Pick<StepProps, 'gap' | 'zero' | 'few' | 'plain' | 'dense'> 
   less: boolean
 }
 
-const GapMark = ({ gap, zero, end, less, few, plain, dense }: GapMarkProps) => (
-  <span className={cn('absolute inset-0', few && 'opacity-few')}>
-    {gap != null && (
-      <span
-        className={cn(
-          'glide absolute left-1/2 -translate-x-1/2',
-          dense ? 'w-2.5' : 'w-3 sm:w-4',
-          less
-            ? 'bg-linear-to-b from-negative/5 to-negative/65'
-            : plain
-              ? 'bg-linear-to-t from-bar/5 to-bar/65'
-              : 'bg-linear-to-t from-positive/5 to-positive/65',
-        )}
-        style={{ top: `${Math.min(zero, end)}%`, height: `${Math.abs(end - zero)}%` }}
-      />
-    )}
-    {gap != null && (
-      <Dot
-        at={end}
-        look={cn(
-          dense ? 'size-2.5' : 'size-3 sm:size-4',
-          less ? LESS_DOT : plain ? 'bg-bar' : MORE_DOT,
-        )}
-      />
-    )}
-  </span>
-)
-
-type DotProps = { at: number; look: string }
-
-const Dot = ({ at, look }: DotProps) => (
-  <span
-    className={cn('glide absolute left-1/2 -translate-1/2 rounded-full', look)}
-    style={{ top: `${at}%` }}
-  />
-)
+const GapMark = ({ gap, zero, end, less, few, plain, dense }: GapMarkProps) =>
+  gap != null && (
+    <span
+      className={cn(
+        'glide absolute left-1/2 min-h-1 -translate-x-1/2',
+        dense ? 'w-2.25' : 'w-2.25 sm:w-3.5',
+        less ? 'rounded-b-sm' : 'rounded-t-sm',
+        less ? LESS_DOT : plain ? 'bg-bar' : MORE_DOT,
+        few && 'opacity-few',
+      )}
+      style={
+        less
+          ? { top: `${zero}%`, height: `${end - zero}%` }
+          : { bottom: `${100 - zero}%`, height: `${zero - end}%` }
+      }
+    />
+  )

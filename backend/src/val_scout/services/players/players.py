@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.numbers.evidence import Share
 from val_scout.core.numbers.order import ranked
+from val_scout.core.windows import ALL
 from val_scout.dao.reads.games import handles, seats, window_games
 from val_scout.dao.reads.totals import RoundCounts, assists, round_counts, weapon_kills
 from val_scout.schemas.players import (
@@ -11,6 +12,7 @@ from val_scout.schemas.players import (
     AssistPair,
     DetailPlayer,
     EarlierPlayer,
+    EventFights,
     MapFights,
     Multikill,
     Player,
@@ -36,6 +38,7 @@ class Played(NamedTuple):
     seat: Seat
     counts: RoundCounts
     map: str
+    event: str
     won: bool
     detail: bool
 
@@ -77,7 +80,9 @@ def _seats(store: Store, s: Slice) -> dict[int, list[Played]]:
     for g in games_in(store, s):
         for seat in seats(store).get((g.game, s.team), ()):
             counts = counted.get((g.game, s.team), {}).get(seat.player, RoundCounts())
-            found[seat.player].append(Played(seat, counts, g.map, g.winner == s.team, g.detail))
+            found[seat.player].append(
+                Played(seat, counts, g.map, g.event, g.winner == s.team, g.detail)
+            )
     return found
 
 
@@ -112,6 +117,24 @@ def _totals(played: list[Played]) -> Totals:
         plants=Share(count=c.plants, total=c.attack_rounds),
         defuses=Share(count=c.defuses, total=c.defense_rounds),
     )
+
+
+def _events(store: Store, played: list[Played]) -> list[EventFights]:
+    by_event: dict[str, list[Played]] = defaultdict(list)
+    for p in played:
+        by_event[p.event].append(p)
+    return [
+        EventFights(
+            event=event,
+            won=Share(count=sum(p.won for p in there), total=len(there)),
+            kills=sum(p.seat.kills for p in there),
+            deaths=sum(p.seat.deaths for p in there),
+            rounds=dealt["rounds"],
+            damage=dealt["damage"],
+        )
+        for event, there in by_event.items()
+        for dealt in [fights.tally(store, [p.seat for p in there if p.detail]).c]
+    ]
 
 
 def _most_played(agents: list[str | None]) -> str | None:
@@ -219,6 +242,24 @@ class Squad:
             for team, agents in [list(found[player].items())[-1]]
         ]
 
+    def before(self, player: int) -> list[tuple[str, Played]]:
+        games = [
+            (team, g, seat)
+            for g in window_games(self.store, ALL)
+            for team in g.teams
+            for seat in seats(self.store).get((g.game, team), ())
+            if seat.player == player
+        ]
+        here = [g.started_at for team, g, _ in games if team == self.s.team]
+        past = [x for x in games if x[0] != self.s.team and here and x[1].started_at < min(here)]
+        if len(past) < len(here):
+            return []
+        return [
+            (team, Played(seat, RoundCounts(), g.map, g.event, g.winner == team, g.detail))
+            for team, g, seat in past
+            if self.s.map in {None, g.map}
+        ]
+
     def player(self, player: int) -> Player | None:
         s, played = self.s, _played(self.store, self.s, player)
         n = sum(s.map in {None, m.map} for m in played)
@@ -226,10 +267,15 @@ class Squad:
             return None
         stood = None if s.map else traits.operator_survival(self.store, s, player)
         f = fights.build(self.store, s, player)
+        past = self.before(player)
+        past_maps = [p for _, p in past]
+        past_agents = ranked(Counter(p.seat.agent for p in past_maps if p.seat.agent))
         return Player(
             name=self.names[player],
             played=Share(count=n, total=self.team_maps),
             agents=_rates(self.seats[player], _agents(played, s.map), n),
+            before=_rates(past_maps, past_agents, len(past_maps)),
+            before_teams=list(dict.fromkeys(team for team, _ in reversed(past))),
             totals=self.totals[player],
             lurks=lurk.build(self.store, s, player),
             operator_survival=stood[0] if stood else None,
@@ -237,6 +283,7 @@ class Squad:
             fights=f.fights if f else None,
             sides=f.sides if f else [],
             maps=self.maps(player),
+            events=_events(self.store, self.seats[player]),
             guns=f.guns if f else [],
             weapon_kills=self.weapon_kills(player),
             clutches=f.clutches if f else [],

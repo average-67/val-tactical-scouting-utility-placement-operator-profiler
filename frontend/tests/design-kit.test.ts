@@ -13,14 +13,18 @@ const drawnIn = (what: RegExp) =>
     .map((f) => f.replace('../src/components/', ''))
     .filter((f) => !f.startsWith('design/') && !f.startsWith('ui/'))
 
-const NO_SHARE = ['app/display-menu.tsx', 'map/heat/heat-legend.tsx']
+const NO_SHARE: string[] = []
 
 it('draws every table with Table', () => {
   expect(drawnIn(/<table[ >]/)).toEqual([])
 })
 
 it('draws every bar with ShareBar, BarList or a part built on them', () => {
-  expect(drawnIn(/rounded-full bg-track/).filter((f) => !f.startsWith('shared/'))).toEqual(NO_SHARE)
+  expect(
+    drawnIn(/\bh-bar(?:-sm)?\b[^'"]*\b(?:bg-track|bar-track)\b|\bbar-track\b[^'"]*\bh-bar/).filter(
+      (f) => !f.startsWith('shared/'),
+    ),
+  ).toEqual(NO_SHARE)
 })
 
 it('writes no tooltip by hand: tipOn, Tip and Share do it', () => {
@@ -82,7 +86,7 @@ const sharedIn = (keep: (file: string) => boolean) =>
 
 it('leaves out of /design the parts no page of this app draws', () => {
   const pages = Object.entries(FILES).filter(([file]) => !file.includes('/components/design/'))
-  const undrawn = ['Columns', 'GapList', 'Mirror', 'SplitRing', 'TimeDots'].filter(
+  const undrawn = ['Columns', 'GapList', 'Mirror', 'PartsBar', 'TimeDots'].filter(
     (part) => !pages.some(([, code]) => new RegExp(`<${part}[\\s/>]`).test(code)),
   )
   expect(undrawn).toEqual([...NOT_DRAWN].sort())

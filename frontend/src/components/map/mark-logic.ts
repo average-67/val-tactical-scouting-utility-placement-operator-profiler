@@ -18,7 +18,7 @@ type Box = Size & { x: number; y: number }
 export function markBox(p: MapPoint, top: number): Size {
   const gun = !!p.weapon && hasWeaponImage(p.weapon)
   const h = markSize(!!(p.ability || p.agent || gun), Math.sqrt(p.weight / top))
-  return { w: gun && !p.agent && !p.ability ? h * 1.7 : h, h }
+  return gun && !p.agent && !p.ability ? { w: h, h: Math.round(h / 1.7) } : { w: h, h }
 }
 
 const GAP = 5

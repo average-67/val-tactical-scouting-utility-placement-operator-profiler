@@ -27,16 +27,17 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | Which agents will the five play on this map? | Players | `players` | call (`next_agent`, `next_five`) |
 | How does each player fight, on which agent, map and side? | Players | `players` | record |
 | Who trades whom, who wins the last fights, who opens the round? | Players | `players` | record |
-| How much utility do they use, and how much is left? | Players, Utility | `players` | record |
+| How much utility do they use, and how much is left? | Utility, Head to head | `players` | record |
 
 ## The game on the map
 
 | Question | Page | Endpoint | Behind it |
 | -- | -- | -- | -- |
 | Who holds the Operator, how often, on which buys? | Weapons | `operator` | call for the team, the agent and the buy (Operator hold, Operator agent, Operator held by buy) |
-| Does the Operator stand forward or hold back on defence? | Weapons | `maps/operator` | call (Operator on defense, forward or held back) |
+| Does the Operator stand forward or hold back on defence? | Weapons, Start | `maps/operator` | call (Operator on defense, forward or held back) |
+| Where does a player stand with a gun, and when in the round? | Weapons, Start | `maps/positions` | record |
 | From where do they kill with a weapon? | Weapons | `maps/operator`, `maps/fights` | record |
-| Which utility comes to the same spot again and again? | Utility | `spots` | call (utility spot) |
+| Which utility comes to the same spot again and again? | Utility, Start | `spots` | call (utility spot) |
 | Which player sets it, and where does it point? | Utility | `spots` | call (owned utility spot, aimed the same way) |
 | How early is the first smoke, and do two flashes go together? | Utility | `maps/utility` | call (`smoke_by_window`, `flash_chain`) |
 | Where do they cast from? | Utility | `maps/utility` | record, by the place of the caster |

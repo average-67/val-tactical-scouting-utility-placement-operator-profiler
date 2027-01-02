@@ -1,5 +1,4 @@
 import type { HistoryMap, MapPlayer } from '@/api/generated'
-import { FIGHTS } from '@/components/dash/widgets'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { GoLink, GoPicture } from '@/components/shared/layout/go'
 import { Note, SubHead } from '@/components/shared/layout/block'
@@ -14,6 +13,12 @@ import { capitalise } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 import type { MatchPartProps } from './part'
 import { UsedMost } from './used-most'
+
+const FIGHTS = [
+  { name: 'Kills', look: 'bg-chart-1' },
+  { name: 'Deaths', look: 'bg-chart-2' },
+  { name: 'Assists', look: 'bg-(--kind-flash)' },
+]
 
 const fightsOf = (p: MapPlayer) => [p.kills, p.deaths, p.assists]
 

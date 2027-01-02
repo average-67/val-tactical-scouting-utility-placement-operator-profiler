@@ -2,9 +2,12 @@ import { stillMotion } from '@/lib/app/motion/motion'
 const CARD =
   ':is(.bg-card.rounded-lg:not(.chip-in), .reveal, :is(h2, h3):not(.bg-card.rounded-lg *)):not(.reveal *):not(.in)'
 const TOP_CARD = '.bg-card.rounded-lg'
-const MAX_HOLD_MS = 1500
+const MAX_HOLD_MS = 600
+const HEAD = '[data-head]'
+const MOVES = ['rise', 'grows']
+const pageTurns = () => document.documentElement.dataset.change === 'page'
 const MAX_STEP = 5
-const RISE_MS = MAX_STEP * 90 + 420 + 800
+const RISE_MS = MAX_STEP * 50 + 260 + 700
 
 type Busy = { isFetching: () => number; subscribe: (fn: () => void) => void }
 
@@ -39,7 +42,7 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
         if (!e.isIntersecting) continue
         const card = e.target as HTMLElement
         io.unobserve(card)
-        if (busy.isFetching() > 0 && !heldOnce.has(card)) {
+        if (busy.isFetching() > 0 && !heldOnce.has(card) && !card.matches(HEAD) && !pageTurns()) {
           held.add(card)
           heldOnce.add(card)
           holdTimer ??= window.setTimeout(release, MAX_HOLD_MS)
@@ -47,12 +50,12 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
         }
         const turn = String(Math.min(batch++, MAX_STEP))
         for (const el of withSnow(card)) el.style.setProperty('--i', turn)
-        card.classList.add('in', 'rise')
+        card.classList.add('in', ...(pageTurns() ? [] : MOVES))
         shown.add(card)
-        window.setTimeout(() => card.classList.remove('rise'), RISE_MS)
+        window.setTimeout(() => card.classList.remove(...MOVES), RISE_MS)
       }
     },
-    { rootMargin: '0px 0px -8% 0px' },
+    { rootMargin: '0px 0px 50% 0px' },
   )
   const watch = (card: HTMLElement) => {
     if (shown.has(card) || !rising.contains('rv')) card.classList.add('in')
@@ -60,7 +63,9 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
   }
   const stopRise = () => {
     rising.remove('rv')
-    document.querySelectorAll('.rise').forEach((card) => card.classList.remove('rise'))
+    document
+      .querySelectorAll(':is(.rise, .grows)')
+      .forEach((card) => card.classList.remove(...MOVES))
   }
   for (const type of ['pointerup', 'click', 'keydown'])
     document.addEventListener(type, stopRise, true)

@@ -3,12 +3,6 @@ import { percentOf, solid } from '@/lib/stats/shapes'
 
 type Buy = Exclude<BuyKind, 'pistol'>
 
-export const BUY_LOOK: Record<Buy, string> = {
-  eco: 'text-(--kind-flash)',
-  half: 'text-chart-3',
-  full: 'text-chart-2 in-data-[theme=light]:text-chart-4',
-}
-
 export const BUY_FILL: Record<Buy, string> = {
   eco: 'bg-(--kind-flash)',
   half: 'bg-chart-3',
@@ -52,12 +46,11 @@ export const buyGrid = (vs: BuyVs[]): (BuyVs | undefined)[][] =>
   BUYS.map((buy) => BUYS.map((against) => vs.find((v) => v.buy === buy && v.against === against)))
 
 export const STYLE_ROWS = [
-  { key: 'won', label: 'Rounds won', unit: 'rounds', fill: 'bg-(--kind-smoke)' },
-  { key: 'first_kill', label: 'First kill', unit: 'rounds', fill: 'bg-(--kind-wall)' },
+  { key: 'won', label: 'Rounds won', unit: 'rounds' },
+  { key: 'first_kill', label: 'First kill', unit: 'rounds' },
   {
     key: 'early_plant',
     label: 'Plant in the first 40 s',
     unit: 'attack rounds',
-    fill: 'bg-(--kind-stall)',
   },
 ] as const

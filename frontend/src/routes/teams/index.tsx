@@ -3,6 +3,8 @@ import { useTeams } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/data/use-teams'
+import { WHAT } from '@/lib/game/guide'
+import type { Go } from '@/lib/nav/go'
 import { pickTarget } from '@/lib/nav/nav'
 import { backPage, chooseSearch } from '@/lib/nav/choose-search'
 
@@ -15,17 +17,14 @@ function Teams() {
   const { from, vs } = Route.useSearch()
   const q = useTeams()
   const all = useTeamList().options
-
+  const linkOf = (team: string): Go => pickTarget(team, backPage(from), { vs })
   return (
     <div className="mx-auto max-w-325 lg:-mb-8" data-tip-theme="neutral">
-      <PageHead
-        title="Choose the team to scout"
-        sub="Every page then shows how it plays: maps, utility, the Operator and its habits, each number with the rounds behind it."
-      />
+      <PageHead title="Who do you want to scout?" sub={WHAT} />
       <Status pending={q.isPending} res={q.data} />
       {all.length > 0 && (
         <section aria-label="Choose a team to scout" className="mt-(--g)">
-          <TeamList teams={all} linkOf={(team) => pickTarget(team, backPage(from), { vs })} />
+          <TeamList teams={all} linkOf={linkOf} />
         </section>
       )}
     </div>

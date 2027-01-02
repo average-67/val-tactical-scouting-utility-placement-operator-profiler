@@ -10,6 +10,9 @@ export type Cell = {
   rounds?: number
   roundsTotal?: number
   callout?: string
+  window?: number
+  player?: string
+  agent?: string
 }
 
 const sideOf = (name: string | undefined) => Object.values(Side).find((s) => s === name)
@@ -25,6 +28,7 @@ export function cells(layer: MapLayer): Cell[] {
   const col = (c: string) => layer.columns.indexOf(c)
   const [side, ability, count] = [col('side'), col('ability'), col('count')]
   const [rounds, total, callout] = [col('rounds'), col('total'), col('callout')]
+  const [window, player, agent] = [col('window'), col('player'), col('agent')]
   return layer.rows.map((r, i) => ({
     u: layer.u?.[i] ?? 0,
     v: layer.v?.[i] ?? 0,
@@ -34,6 +38,9 @@ export function cells(layer: MapLayer): Cell[] {
     rounds: rounds >= 0 ? r[rounds] : undefined,
     roundsTotal: total >= 0 ? r[total] : undefined,
     callout: callout >= 0 ? layer.names.callout?.[r[callout]] : undefined,
+    window: window >= 0 ? r[window] : undefined,
+    player: player >= 0 ? layer.names.player?.[r[player]] : undefined,
+    agent: agent >= 0 ? layer.names.agent?.[r[agent]] : undefined,
   }))
 }
 

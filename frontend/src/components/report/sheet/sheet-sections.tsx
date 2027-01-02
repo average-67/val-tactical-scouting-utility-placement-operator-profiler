@@ -1,29 +1,69 @@
-import { type ReactNode, useContext } from 'react'
+import { Ban, Check } from 'lucide-react'
+import { type ReactNode, useContext, useMemo } from 'react'
 import type { SheetMap } from '@/api/generated'
 import { useMapsOperator, Weapon } from '@/api/generated'
+import { HeatLayer } from '@/components/map/heat/heat-layer'
 import { MapFloor, MapNames } from '@/components/map/map-floor'
 import { spread } from '@/components/map/mark-logic'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { GoPicture } from '@/components/shared/layout/go'
 import { CastIcon, SideDot } from '@/components/shared/pictures/icons'
 import { Share } from '@/components/shared/charts/share'
-import { weaponImage } from '@/lib/game/val-assets'
+import { portrait, weaponImage } from '@/lib/game/val-assets'
 import { useLineup } from '@/hooks/data/use-lineup'
 import { useLinks } from '@/hooks/address/use-links'
 import type { Go } from '@/lib/nav/go'
-import { abilityTitle, cellToUv } from '@/lib/map/layer'
+import { abilityTitle, cells, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
-import { type MeterRow, metersOf, setupKey } from '@/lib/report/sheet-rows'
-import { live } from '@/lib/stats/shapes'
+import { type MeterRow, metersOf, poolOf, setupKey, type VetoTile } from '@/lib/report/sheet-rows'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
-import { Rate, Tile, Tiles } from './sheet-tiles'
+import { Rate, Strip, Tile, Tiles } from './sheet-tiles'
 import { EditorCtx } from '@/components/report/editor/dnd'
 import { DragChip, Ed, KeptTile, SheetTitle, TileList } from '@/components/report/editor/kept'
 import { MapArt } from './sheet-model'
 
-type VetoSectionProps = { maps: SheetMap[] }
+type LineupSectionProps = { title: string; holder?: string | null }
+
+export function LineupSection({ title, holder }: LineupSectionProps) {
+  const { lineup, player } = useLineup()
+  return (
+    <div className="rp-block rp-tall">
+      <SheetTitle text={title} />
+      <Tiles>
+        {lineup.map((p) => {
+          const [main, ...others] = poolOf(p)
+          return (
+            <Tile
+              key={p.name}
+              k={`player:${p.name}`}
+              art={main && <img src={portrait(main.agent)} alt="" />}
+              icon={
+                p.name === holder && (
+                  <img src={weaponImage(Weapon.operator)} alt="Operator" className="h-3 w-auto" />
+                )
+              }
+              label={main && capitalise(main.agent)}
+              name={p.name}
+              rate={main?.games}
+              unit="maps"
+              link={player(p.name)}
+            >
+              <Strip
+                items={others.map((a) => ({
+                  key: a.agent,
+                  icon: <AgentIcon name={capitalise(a.agent)} size={32} />,
+                  share: a.games,
+                }))}
+              />
+            </Tile>
+          )
+        })}
+      </Tiles>
+    </div>
+  )
+}
 
 type ScreenPictureProps = { go: Go; label: string; children: ReactNode }
 
@@ -36,27 +76,44 @@ function ScreenPicture({ go, label, children }: ScreenPictureProps) {
   )
 }
 
-export function VetoSection({ maps }: VetoSectionProps) {
+const ICON = 'size-4'
+
+type VetoSectionProps = { title: string; tiles: VetoTile[] }
+
+export function VetoSection({ title, tiles }: VetoSectionProps) {
   const links = useLinks()
   return (
-    <div className="rp-block">
-      <SheetTitle text="Map bans" />
+    <div className="rp-block rp-veto">
+      <SheetTitle text={title} />
       <Tiles>
-        {maps
-          .filter((m) => m.veto && live(m.veto.bans))
-          .map((m) => (
+        {tiles.map(({ map, label, ban, picks, bans, won }) => {
+          const counted = ban
+            ? bans && {
+                key: 'bans',
+                icon: <Ban aria-label="Banned" className={ICON} />,
+                share: bans,
+              }
+            : picks && {
+                key: 'picks',
+                icon: <Check aria-label="Picked" className={ICON} />,
+                share: picks,
+              }
+          return (
             <Tile
-              key={m.map}
-              k={`veto:${m.map}`}
-              art={<MapArt map={m.map} />}
-              ban={!!m.veto?.bans.count}
-              name={mapTitle(m.map)}
-              drag={{ name: mapTitle(m.map), kind: SlotKind.map }}
-              rate={m.veto?.bans}
-              unit="series"
-              link={links.map(m.map)}
-            />
-          ))}
+              key={map}
+              k={`veto:${map}`}
+              art={<MapArt map={map} />}
+              label={label}
+              name={mapTitle(map)}
+              drag={{ name: mapTitle(map), kind: SlotKind.map }}
+              rate={won}
+              unit="won"
+              link={links.map(map)}
+            >
+              <Strip items={counted ? [counted] : []} />
+            </Tile>
+          )
+        })}
       </Tiles>
     </div>
   )
@@ -80,7 +137,12 @@ export function MapSection({ m, team, window }: MapSectionProps) {
     { map: m.map, window },
     { query: { enabled: !!team && !!m.operator.hold?.count } },
   )
-  const spot = operatorSpot(ok(timing.data)?.layer)
+  const layer = ok(timing.data)?.layer
+  const spot = operatorSpot(layer)
+  const heat = useMemo(
+    () => (layer ? cells(layer).map((c) => ({ u: c.u, v: c.v, w: c.count })) : []),
+    [layer],
+  )
   const places = spread(
     [
       ...m.defaults.map((d) => ({ ...cellToUv(d.cell), ...MARK })),
@@ -111,7 +173,7 @@ export function MapSection({ m, team, window }: MapSectionProps) {
         {(m.defaults.length > 0 || spot) && (
           <div className="rp-floor">
             <MapFloor map={m.map} />
-            <MapNames map={m.map} />
+            <HeatLayer points={heat} />
             {m.defaults.map((d, i) => (
               <span
                 key={setupKey(d)}
@@ -127,6 +189,7 @@ export function MapSection({ m, team, window }: MapSectionProps) {
                 <img src={weaponImage(Weapon.operator)} alt="Operator" />
               </span>
             )}
+            <MapNames map={m.map} />
           </div>
         )}
         <ul className="rp-setups">

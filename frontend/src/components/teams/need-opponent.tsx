@@ -5,7 +5,7 @@ import { rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import { useOpponentMaps } from '@/hooks/address/page-scope'
 import { type Go, staysInTab } from '@/lib/nav/go'
 import type { TeamOption } from '@/lib/teams/team-option'
-import { CLOUD9 } from '@/lib/teams/team-option'
+import { NextOpponent } from '@/components/start/next-opponent'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
 
@@ -17,7 +17,7 @@ export function NeedOpponent() {
   const from = useMatch({ strict: false }).fullPath
   const navigate = useNavigate({ from })
   const teams = useTeamList().options
-  const mine = useMyTeam() ?? CLOUD9
+  const mine = useMyTeam()
   const { verified, maps: met } = useOpponentMaps()
   const [cameBack] = useState(() => !!keptHere(LIST))
   useEffect(() => keep(LIST, true), [])
@@ -47,8 +47,13 @@ export function NeedOpponent() {
   const rank = (t: TeamOption) => 2 * Number(met.has(t.slug)) + Number(t.group === scouted?.group)
   const shown = teams.filter((t) => t.slug !== team).sort((a, b) => rank(b) - rank(a))
   return (
-    <section aria-label="Choose the other team" className="mt-4">
-      <TeamList teams={shown} linkOf={linkOf} />
-    </section>
+    <>
+      <div className="mt-(--g)">
+        <NextOpponent team={team} linkOf={linkOf} />
+      </div>
+      <section aria-label="Choose the other team" className="mt-(--g)">
+        <TeamList teams={shown} linkOf={linkOf} />
+      </section>
+    </>
   )
 }

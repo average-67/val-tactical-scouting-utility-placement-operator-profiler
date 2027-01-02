@@ -6,8 +6,8 @@ from val_scout.core.map.callouts import near
 from val_scout.core.map.floor import cell_at, inside
 from val_scout.core.map.minimaps import place
 from val_scout.core.numbers.evidence import Share
-from val_scout.core.rules import ANGLE_WEAPON, ROUND_SECONDS, TIME_WINDOWS
-from val_scout.dao.reads.events import kills, tracks
+from val_scout.core.rules import ANGLE_WEAPON, TIME_WINDOWS, window_at
+from val_scout.dao.reads.events import STEP_SECONDS, kills, tracks
 from val_scout.dao.reads.games import games_by_id
 from val_scout.dao.reads.rounds import round_facts
 from val_scout.dao.store import kept
@@ -31,12 +31,6 @@ LAYERED = frozenset({Weapon.operator, Weapon.outlaw, Weapon.judge})
 type Seen = tuple[str, int, bool]
 
 
-def _window_at(second: int) -> int:
-    return next(
-        i for i, (_, end) in enumerate(TIME_WINDOWS) if second < end or end == ROUND_SECONDS
-    )
-
-
 def held_tracks(store: Store) -> dict[Pair, list[Track]]:
     return tracks(store, *Weapon)
 
@@ -52,7 +46,7 @@ def stances(store: Store) -> Counted[Seen]:
         for track in found:
             if track.side == Side.defender:
                 for second, u, v in track.places():
-                    key = (track.round, track.weapon, _window_at(second))
+                    key = (track.round, track.weapon, window_at(second))
                     if not isnan(u) and not ahead.get(key):
                         ahead[key] = along.forward(place(name, u, v))
         out[game, team] = Counter((weapon, i, far) for (_, weapon, i), far in ahead.items())
@@ -106,9 +100,9 @@ class Timing:
         self.held: Counter[tuple[int, str]] = Counter()
         seen: dict[int, set[tuple[int, int, int]]] = defaultdict(set)
         for game, track, second, cell in _placed(store, s, weapon) if weapon in LAYERED else ():
-            self.held[cell, track.side] += 1
+            self.held[cell, track.side] += STEP_SECONDS
             if track.side == Side.defender:
-                seen[_window_at(second)].add((game, track.round, cell))
+                seen[window_at(second)].add((game, track.round, cell))
         self.cells = {i: Counter(cell for *_, cell in found) for i, found in seen.items()}
         self.rounds = sum(
             r.side == Side.defender

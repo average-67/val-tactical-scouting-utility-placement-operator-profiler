@@ -7,7 +7,7 @@ import { unitCount } from '@/lib/text/units'
 import { heatPlaces, type HeatSpot } from '@/lib/map/heat'
 import { HeatLayer } from './heat-layer'
 import { HeatLegend } from './heat-legend'
-import { MapView } from '@/components/map/map-view'
+import { MapView, type MapPoint } from '@/components/map/map-view'
 
 const GRID = 20
 const SIZE = 100 / GRID
@@ -19,10 +19,21 @@ type HeatMapProps = {
   unit: string
   active?: string
   onHover: (name?: string) => void
+  faces?: MapPoint[]
+  className?: string
   marks?: ReactNode
 }
 
-export function HeatMap({ map, cells, unit, active, onHover, marks }: HeatMapProps) {
+export function HeatMap({
+  map,
+  cells,
+  unit,
+  active,
+  onHover,
+  faces = [],
+  className,
+  marks,
+}: HeatMapProps) {
   const top = Math.max(1, ...cells.map((c) => c.count))
   const total = cells.reduce((n, c) => n + c.count, 0)
   const counts = new Map(heatPlaces(map, cells, NAMED).map((p) => [p.name, percentText(p.share)]))
@@ -36,12 +47,18 @@ export function HeatMap({ map, cells, unit, active, onHover, marks }: HeatMapPro
       {cells.length > 0 && <HeatLegend most={`${unitCount(top, unit)} in one spot`} />}
       <MapView
         map={map}
-        points={[]}
+        points={faces}
         unit={unit}
+        hover={active}
+        onHover={onHover}
+        className={className}
         counts={counts}
         layer={
           <>
-            <HeatLayer points={points} max={top} radius={1.05 / GRID} />
+            <HeatLayer
+              points={points}
+              lit={active ? (h) => placeAt(map, h.u, h.v) === active : undefined}
+            />
             <svg
               viewBox="0 0 100 100"
               role="img"
@@ -63,8 +80,7 @@ export function HeatMap({ map, cells, unit, active, onHover, marks }: HeatMapPro
                     y={c.v * 100 - SIZE / 2}
                     width={SIZE}
                     height={SIZE}
-                    className="glide fill-foreground"
-                    fillOpacity={active === name ? 0.22 : 0}
+                    fillOpacity={0}
                     onPointerEnter={() => onHover(name)}
                     onPointerLeave={() => onHover(undefined)}
                   />

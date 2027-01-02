@@ -6,7 +6,7 @@ import type { SlotKind } from '@/lib/report/report-store'
 import { isFaded, percentText, xOfN } from '@/lib/stats/shapes'
 import { unitCount } from '@/lib/text/units'
 import { cn } from '@/lib/utils'
-import { Ed, KeptTile, SheetTitle, TileList } from '@/components/report/editor/kept'
+import { Ed, KeptTile, TileList } from '@/components/report/editor/kept'
 
 type RateProps = { share: ShareValue; unit: string; value?: string }
 
@@ -20,7 +20,7 @@ export function Rate({ share, unit, value }: RateProps) {
       {!value && (
         <span className="rp-bar" aria-hidden>
           <i
-            className={cn(isFaded(share) && 'opacity-few')}
+            className={isFaded(share) ? 'opacity-few' : undefined}
             style={{ width: `${(100 * count) / total}%` }}
           />
         </span>
@@ -58,7 +58,8 @@ export function Tile({
   unit = 'rounds',
   drag,
   link,
-}: TileLook & { k: string }) {
+  children,
+}: TileLook & { k: string; children?: ReactNode }) {
   return (
     <KeptTile
       k={k}
@@ -79,9 +80,51 @@ export function Tile({
         sub && <span className="rp-note">{sub}</span>
       )}
       {rate && <Rate share={rate} unit={unit} value={value} />}
+      {children}
     </KeptTile>
   )
 }
+
+type PlusProps = {
+  icon?: ReactNode
+  note?: string
+  text: string
+  share?: ShareValue
+  unit?: string
+}
+
+export const Plus = ({ icon, note, text, share, unit }: PlusProps) => (
+  <span className="rp-plus">
+    {icon}
+    <span>
+      {note && <small>{note}</small>}
+      {text}
+    </span>
+    {share && (
+      <span>
+        <b>{percentText(share)}</b>
+        <small>{xOfN(share, unit)}</small>
+      </span>
+    )}
+  </span>
+)
+
+export type Mini = { key: string; icon: ReactNode; share: ShareValue; off?: boolean }
+
+type StripProps = { note?: string; items: Mini[] }
+
+export const Strip = ({ note, items }: StripProps) =>
+  items.length > 0 && (
+    <ul className="rp-strip">
+      {note && <li className="rp-says">{note}</li>}
+      {items.map(({ key, icon, share, off }) => (
+        <li key={key} className={cn(off && 'rp-off')}>
+          <span>{icon}</span>
+          {share.count}/{share.total}
+        </li>
+      ))}
+    </ul>
+  )
 
 type TilesProps = { children: ReactNode }
 
@@ -90,27 +133,5 @@ export function Tiles({ children }: TilesProps) {
     <ul className="rp-grid">
       <TileList>{children}</TileList>
     </ul>
-  )
-}
-
-export type Tendency = TileLook & { k?: string; label: string; rate: ShareValue }
-
-type TendenciesProps = { items: Tendency[] }
-
-export function Tendencies({ items }: TendenciesProps) {
-  const shown = items.slice(0, 5)
-  return (
-    <div className="rp-block rp-tall">
-      <SheetTitle text="Main calls" />
-      {items.length === 0 ? (
-        <Ed k="none" text="No habit stands out." as="p" className="mt-3 text-muted-foreground" />
-      ) : (
-        <Tiles>
-          {shown.map((t) => (
-            <Tile {...t} key={t.k ?? t.label + t.name} k={t.k ?? t.label + t.name} />
-          ))}
-        </Tiles>
-      )}
-    </div>
   )
 }

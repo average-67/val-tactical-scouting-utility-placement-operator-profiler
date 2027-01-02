@@ -10,7 +10,7 @@ import { GoLink } from './go'
 const LINE =
   'grid w-full grid-cols-[minmax(min-content,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-sm px-1.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring'
 const LINE_WIDE =
-  '@md:grid-cols-[minmax(0,var(--label,10rem))_minmax(0,1fr)_8.5rem] @md:gap-y-1 @md:py-1'
+  '@md:grid-cols-[minmax(0,var(--label,10rem))_minmax(0,1fr)_var(--value,6rem)] @md:gap-y-1 @md:py-1'
 const LINE_NOTED = 'grid-cols-[auto_minmax(min-content,1fr)_auto]'
 
 type RowsProps = {

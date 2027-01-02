@@ -4,6 +4,7 @@ import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { Dashes } from '@/components/shared/charts/bars'
 import { GoPicture } from '@/components/shared/layout/go'
 import { SortHead, useSort } from '@/components/shared/layout/sort-head'
+import { useTop } from '@/components/shared/layout/use-top'
 import { Block } from '@/components/shared/layout/block'
 import { MapImage } from '@/components/shared/pictures/map-image'
 import { MapName, PlayerName } from '@/components/shared/layout/names'
@@ -106,7 +107,7 @@ const COLS: Col[] = [
   },
   {
     key: 'kd',
-    dashes: 'bg-(--kind-smoke)',
+    dashes: 'bg-bar',
     label: 'K/D',
     tip: 'Kills for each death',
     sort: (p) => kd(p.totals),
@@ -114,21 +115,21 @@ const COLS: Col[] = [
   },
   {
     key: 'big',
-    dashes: 'bg-(--kind-ultimate)',
+    dashes: 'bg-bar',
     label: '2+ kills',
     tip: 'Rounds with two or more kills',
     ...always('Rounds with two or more kills', bigRounds),
   },
   {
     key: 'alive',
-    dashes: 'bg-(--kind-other)',
+    dashes: 'bg-bar',
     label: 'Survived',
     tip: 'Rounds they were not killed in',
     ...always('Rounds survived', (t) => t.survived),
   },
   {
     key: 'adr',
-    dashes: 'bg-(--kind-flash)',
+    dashes: 'bg-bar',
     label: 'ADR',
     tip: 'Average damage to the other team a round, where there is round detail',
     sort: (p) => (isFought(p) ? perRound(p.fights) : undefined),
@@ -148,28 +149,28 @@ const COLS: Col[] = [
   },
   {
     key: 'kast',
-    dashes: 'bg-(--kind-recon)',
+    dashes: 'bg-bar',
     label: 'KAST',
     tip: 'Rounds with a kill, an assist, a survival or a trade within 5 s',
     ...inDetail('KAST', (f) => f.kast),
   },
   {
     key: 'head',
-    dashes: 'bg-(--kind-placeable)',
+    dashes: 'bg-bar',
     label: 'Headshots',
     tip: 'Hits on the head, of all hits on head, body or legs',
     ...inDetail('Headshots', (f) => f.head, 'hits'),
   },
   {
     key: 'fk',
-    dashes: 'bg-(--kind-wall)',
+    dashes: 'bg-bar',
     label: 'First kills',
     tip: "Rounds the player made the round's first kill",
     ...inDetail('First kills', (f) => f.first_kills),
   },
   {
     key: 'fd',
-    dashes: 'bg-(--kind-stall)',
+    dashes: 'bg-bar',
     label: 'First deaths',
     tip: "Rounds the player was the round's first death",
     ...inDetail('First deaths', (f) => f.first_deaths),
@@ -288,7 +289,7 @@ function MapAgent({ line, go }: MapAgentProps) {
 }
 
 export function MapAgentsBlock({ players }: { players: Player[] }) {
-  const maps = mapRows(players)
+  const { rows: maps, toggle } = useTop('agents by map', mapRows(players))
   const links = useLinks()
   return (
     <Block
@@ -316,7 +317,7 @@ export function MapAgentsBlock({ players }: { players: Player[] }) {
                 <span className="flex w-fit items-center" {...tipOn(mapsPlayed(players, m))}>
                   <span className="relative isolate flex h-8 w-24 items-end overflow-hidden rounded-sm px-1.5 pb-0.5 font-semibold text-white [--accent-text:var(--accent-photo)]">
                     <MapImage map={m} width={96} height={32} className="absolute inset-0 -z-10" />
-                    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-black/50" />
+                    <span className="absolute inset-0 -z-10 bg-black/65" />
                     <MapName map={m} />
                   </span>
                 </span>
@@ -339,6 +340,7 @@ export function MapAgentsBlock({ players }: { players: Player[] }) {
           ))}
         </TableBody>
       </Table>
+      {toggle}
     </Block>
   )
 }

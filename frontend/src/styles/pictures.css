@@ -1,0 +1,23 @@
+:root {
+  --scatter-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 8' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h8v1h-8zM9 1h1v1h-1zM11 1h1v1h-1zM13 1h1v1h-1zM15 1h5v1h-5zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h10v1h-10zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM17 3h3v1h-3zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h8v1h-8zM9 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM15 5h5v1h-5zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h8v1h-8zM11 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM17 7h3v1h-3z'/%3E%3C/svg%3E");
+}
+@utility scatter-r {
+  mask: var(--scatter-r) 0 0 / calc(20 * var(--dot, 0.5rem)) calc(8 * var(--dot, 0.5rem)) repeat-y, linear-gradient(#000 0 0) 100% 0 / calc(100% - 20 * var(--dot, 0.5rem) + 1px) 100% no-repeat;
+}
+@utility fade-r {
+  mask: linear-gradient(to right, transparent, #000 60%);
+}
+@utility fade-d {
+  mask: linear-gradient(transparent, #000 50%);
+}
+@utility fade-u {
+  mask: linear-gradient(#000 20%, transparent);
+}
+@utility shade-d {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.66) calc(100% - 1.75rem), transparent);
+}
+@utility bar-track {
+  position: relative;
+  border-radius: calc(infinity * 1px);
+  background: var(--track);
+}

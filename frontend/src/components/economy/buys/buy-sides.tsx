@@ -1,8 +1,8 @@
 import type { BuyShare } from '@/api/generated'
 import { Block } from '@/components/shared/layout/block'
-import { SplitRing } from '@/components/shared/charts/ring'
+import { PartsBar } from '@/components/shared/charts/parts-bar'
 import { BUY, SIDE_LABEL } from '@/lib/text/format'
-import { BUY_LIMIT, BUY_LOOK, sideMix } from '@/components/economy/economy-data'
+import { BUY_FILL, BUY_LIMIT, sideMix } from '@/components/economy/economy-data'
 
 type BuySidesBlockProps = { mix: BuyShare[] }
 
@@ -16,13 +16,13 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
     <Block
       mark="credits"
       title="Buys by side"
-      lead="One ring for each side, one colour for each buy."
+      lead="One bar for each side, one colour for each buy."
       sub="Pistol rounds are not counted."
       few="rounds"
     >
       <div className="grid gap-8 @2xl:grid-cols-2">
         {sides.map(({ side, parts }) => (
-          <SplitRing
+          <PartsBar
             key={side}
             label={SIDE_LABEL[side]}
             unit="rounds"
@@ -31,7 +31,7 @@ export function BuySidesBlock({ mix }: BuySidesBlockProps) {
               name: BUY[buy],
               share: rounds,
               league,
-              look: BUY_LOOK[buy],
+              fill: BUY_FILL[buy],
               hint: BUY_LIMIT[buy],
             }))}
           />

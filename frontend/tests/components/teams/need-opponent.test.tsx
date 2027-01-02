@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NeedOpponent } from '@/components/teams/need-opponent'
 
@@ -12,6 +13,7 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
   useMatch: () => ({ fullPath: '/teams/$team/report' }),
   useNavigate: (options?: { from?: string }) => {
     state.from = options?.from
@@ -44,10 +46,13 @@ vi.mock('@/components/teams/team-list', () => ({
     </ul>
   ),
 }))
+vi.mock('@/hooks/data/use-likely', () => ({ useLikely: () => [] }))
 vi.mock('@/hooks/data/use-teams', () => ({
+  useTeamOption: () => undefined,
   useRouteTeam: () => state.team,
   usePageSearch: () => ({}),
   useTeamList: () => ({
+    name: (slug: string) => slug,
     options: ['g2', 'cloud9'].map((slug) => ({ slug, name: slug, tag: slug, sub: '', group: 'x' })),
   }),
 }))
@@ -78,13 +83,11 @@ describe('NeedOpponent', () => {
     expect(state.from).toBe('/teams/$team/report')
   })
 
-  it('preselects Cloud9 as your team when none is remembered', () => {
+  it('preselects nobody when no team is remembered', () => {
     state.status = 200
     state.mine = undefined
     render(<NeedOpponent />)
-    expect(state.navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ search: { vs: 'cloud9' } }),
-    )
+    expect(state.navigate).not.toHaveBeenCalled()
   })
 
   it('preselects nothing and leaves Cloud9 out when scouting Cloud9', () => {
@@ -93,7 +96,8 @@ describe('NeedOpponent', () => {
     state.team = 'cloud9'
     render(<NeedOpponent />)
     expect(state.navigate).not.toHaveBeenCalled()
-    expect(screen.queryByText('cloud9')).toBeNull()
+    const teams = within(screen.getByRole('region', { name: 'Choose the other team' }))
+    expect(teams.queryByText('cloud9')).toBeNull()
   })
 
   it('preselects nothing after the choice was cleared', () => {

@@ -7,24 +7,24 @@ Direction: calm and analytical, cool and neutral. The retro side comes from pixe
 ## The kit
 
 - Pages use only the parts on `/design`. A new part goes there first, with its state for few cases, for none and while loading.
-- One bar for every share: `ShareBar`, from zero. `BarList`, `PairBars`, `PhotoTile`, `IconShares` and `Stat` are built on it.
+- One bar for every share: `ShareBar`, from zero. `BarList`, `PairBars`, `PhotoTile` and `IconShares` are built on it. A card with one number has the five squares of `Squares` instead.
 - `tests/design-kit.test.ts` fails when a page draws its own table or bar, or uses a shared part that `/design` does not show.
 
 ## Colour
 
-One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and attack, ice-blue for defence. The accent marks what matters: bars, buttons and the chosen thing. The light theme is a soft grey, never white, with near-black text. Components use the names below, never a hex value.
+One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and attack, ice-blue for defence. The accent marks what matters: bars, buttons and the chosen thing. The light theme is the paper of the report: pale cool paper, near-black text, and the accents dark enough to read on it. Components use the names below, never a hex value.
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#000000` | `#d2d6db` | the page |
-| `card` | `#0b0b0d` | `#e8ebee` | cards, the header |
-| `raised` | `#151518` | `#dce0e5` | chips, popovers, inputs |
-| `secondary` | `#262a31` | `#cdd2d8` | the chosen part of a segment |
-| `border` | `#2e333b` | `#bfc5cc` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#a3abb5` | hovered or strong lines |
+| `background` | `#000000` | `#e7eaed` | the page |
+| `card` | `#0b0b0d` | `#f2f4f6` | cards, the header |
+| `raised` | `#151518` | `#e7eaee` | chips, popovers, inputs |
+| `secondary` | `#262a31` | `#dadee3` | the chosen part of a segment |
+| `border` | `#2e333b` | `#cbd0d7` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#afb6bf` | hovered or strong lines |
 | `foreground` | `#eef0f3` | `#11161c` | text |
-| `muted-foreground` | `#b4bac2` | `#363f4a` | secondary text |
-| `faint` | `#868e99` | `#4c5662` | labels, hints |
+| `muted-foreground` | `#b4bac2` | `#343e4c` | secondary text |
+| `faint` | `#868e99` | `#475160` | labels, hints |
 | `brand` | `#ff5a66` | `#a82636` | accent, selected |
 | `accent-text` | `#ff5a66` | `#871a28` | text in the accent colour |
 | `side-1` | `#ff5a66` | `#a82636` | attack |
@@ -32,14 +32,14 @@ One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and att
 | `chart-1` | `#ff5a66` | `#a82636` | first series |
 | `chart-2` | `#7fc8d6` | `#186573` | second series |
 | `chart-3` | `#c7303f` | `#cf5a67` | third series |
-| `chart-5` | `#868e99` | `#4c5662` | the rest, the dots of the league |
+| `chart-5` | `#868e99` | `#475160` | the rest, the dots of the league |
 | `positive` | `#5bd68a` | `#17583a` | win |
 | `negative` | `#f59896` | `#8f2819` | loss |
-| `track` | `#262a31` | `#c4cad1` | the empty part of a bar |
+| `track` | `#262a31` | `#d0d5db` | the empty part of a bar |
 | `ring` | `#7fc8d6` | `#186573` | keyboard focus |
-| `hard` | `#000000` | `#a3abb5` | the pixel shadow |
+| `hard` | `#000000` | `#cbd0d7` | the pixel shadow |
 
-The pictures of the calls (`.stage`) keep the dark values in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
+The pictures of the calls (`.stage`) keep the darkest floor in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
 
 - Red means the accent or attack, ice-blue means defence, and neither means anything else.
 - Chart series go in order `chart-1` to `chart-5`, each with its name.
@@ -130,34 +130,43 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 ## Maps
 
 - Agent, ability, weapon and map images come from Riot's public VALORANT catalog only. Riot's legal notice stays in the app.
-- One floor (`MapFloor`): Riot's minimap image, a little darker than in the game, inverted on light and in print.
+- One floor (`MapFloor`): Riot's minimap image as pixels, darker than in the game, inverted on the light paper of the report.
 - The names of places lie over whatever is drawn, as the game has them: "A Main", "Mid Doors". A name keeps clear of marks and other names, or is left out. The letter of a site is never left out. A small map shows the letters only.
 - No mark covers another: the strongest keeps its exact place, each next one takes the nearest free place. Sizes differ only a little, so the numbers are in the tooltip and in the list beside the map.
+- A mark is the face of the agent with what they use: the symbol of the ability (`CastIcon`) or the gun (`GunFace`), never a gun alone. Under a map with casts, `CastLegend` says what its lines and shapes mean.
+- Where players stand, cast and hit is a heatmap, with the faces of its top places (`heatFaces`). One sentence over the map says what is drawn.
+- The bar under a map zooms it: the whole map, each site and both spawns, then − and +. It is part of the map (`ZoomBar`), never a filter above it. A wheel with Ctrl, two fingers and a drag work too.
 - What a mark reaches is one drawing for guns and utility (`ReachLayer`): light is all it can reach, solid is the part it does, dashed is an estimate.
 - The list beside a map (`PlaceList`) has the same rows in the same order; point at one to find the other.
 - Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
 - A picture has at least twice the pixels of the size it is drawn at. One large picture per screen, apart from the `CallCards` on Start.
-- A heatmap is a soft field in `heat-1` to `heat-4` with fine dots over it: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so the map shows through.
+- A heatmap is a dot matrix (`HeatLayer`): 64 by 64 squares in six steps, `heat-1` to `heat-6`. A bigger, brighter square is a bigger number, and between two steps the squares mix (ordered dithering). No blur, no smooth gradient, no 3D view. Its legend shows the six squares.
+- A map is a pixel picture in grey (`PixelPicture`) on the floor of its theme (`.floor`): near black in the dark one, pale in the light one. The data is the strongest thing on it. In the light theme the heat goes from pale to dark.
+- A mark on a map is a plain glyph of 1 rem with its number on a plate under it, the same size as the turrets and camps.
+- A chart is clean: a solid bar on a round track (`bar-track`, `styles/pictures.css`), a solid column, a line. No dots, no halftone inside it.
+- A picture fades into its tile (`fade-r`, `fade-d`, `fade-u`), and `shade-d` darkens its foot, so that text on it is easy to read. Only the page head and the cover of the report end in scattered squares (`scatter-r`).
 
 ## Pages
 
 - Every page opens the same way: the page head, equally high everywhere, with its title, the filters, then the answer on a wide tile (`Hero`): one name, one plain sentence, up to three numbers with their counts. Two small tiles stand beside it, then the details, which do not repeat it.
 - Under the head every page is a grid of twelve columns (`Bento`, `Tile`): two tiles a row below 1280 px, one on a phone. A coach can drag a tile to another place or give it the whole row, and the page remembers it. When a tile has nothing to show, the one beside it takes the whole row.
-- A widget fits the window: a map is never taller than what is left beside its own controls, and the list beside it scrolls.
+- One question, one page: a widget stands on the page named after its subject, and another page links to it. A view or a column with nothing in it is left out, and no tile stands alone in a row.
+- A widget always fits the window under the filter bar, and a browser test checks it. A map takes its size from `--map`: at most 34 rem, and less in a low window. The list beside it stands in two columns (`map-pair`).
 - Every card is a `Block` and reads in one order: a mark, the question, the controls, the legend, the picture. How to read it is a note behind the title.
 - One fact has one home. Two blocks that count the same thing become one.
 - The replay (`components/map/map-player.tsx`) is the same in both apps: the map between one column per team, a time bar with a row of marks per team, and a kill feed in pictures. What is not in the data, such as how long a ward or an ability lasted, is a plain picture for a fixed time. A kill is a skull in the colour of the side that died, fading with age. In League a broken building stays as a ruin and a taken crab or pit shows who took it.
 - A headline names the team it speaks about. "They" is the scouted team, never the opponent.
 - No bare totals: a page says how often, or how many a map, never how many in a whole season.
 - The pages with something to do (the map veto and Beat the forecast) show the choice first and the numbers around it. They are practice for a coach: no points, streaks or sounds.
-- The report is built from the same cards and tiles as the pages. Its sheet follows the theme of the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
+- The report is built from the same cards and tiles as the pages. Its sheet is dark like the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
+- The report opens with three keys (`Keys`), each a picture, one verb, one name and one number, and under it the next step. Start shows the same three (`KeyTiles`). Then comes what the game is decided by, the map veto: one tile a map, the likely steps in order first, then what they want and avoid. Agent pools follow, then one card for each map with their utility setups and where the Operator stands. It ends with empty lines for our own plan. "One page" holds the keys, the veto and the pools.
 
 ## Numbers
 
 - One format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that rounds to zero but is not. On screen the count may move to the tooltip; the printed report keeps it.
 - Few cases, under 8, look the same everywhere: the mark at half strength, the percent in grey, no verdict.
 - A list to choose from leaves out what was seen in under 3% of the games. Where many are left out, one line under it counts them, and the tooltip names them. A zero in a fixed list, such as the maps or the kinds of buy, stays: it says something.
-- The bar shows the team alone. The league's percent stands right after the team's, behind a trophy. A small tile with a picture keeps it in the tooltip.
+- The bar shows the team alone. The league's percent stands right after the team's, behind a trophy. Only `Squares` draws the average, on a bar of its own where it is the middle. A small tile with a picture keeps it in the tooltip.
 - A row says what its number counts: "First kill in 12 of 20 rounds", not "They play slow".
 
 ## Widgets and graphs
@@ -170,20 +179,23 @@ One look per job, the same in both apps. The files are the same in the two repos
 | One more thing beside the answer | `PictureTile` | a small name, a title with a chevron, a number, its picture on the right half |
 | A few things with a picture and one share | `PhotoTile` | the picture under a dark cover, the name, the number, a 4 px bar |
 | Things to choose from | `PickTiles` | a picture, a name, a share, a 4 px bar at the bottom edge |
-| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100% |
-| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right; a row with a colour of its own (`fill`) has it over `chart-5` |
+| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px bar on a scale from 0 to 100% |
+| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right, in the colours of the legend on every page |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
-| The one share a card is about | `Ring` | 44 ticks, the percent in the middle and the league's under it |
+| The one share a card is about | `Squares` | an outlined card: the percent, the league average in words, five squares, one for every 20%, the last one filled in part, so 8% and 16% look different; under them a thin bar (`LineBar`) against the average, the line, and one word for it |
+| Two to four such shares in a list | `SquareLines` | the name, the same five squares, the percent at the right in the accent |
+| A few shares side by side, up to seven | `ShareColumns` | upright bars on dashed lines with round steps (`axisOf`), the percent over each, the counts under the name |
+| How a main number moved | `TrendLine` | beside the number in the first tile, in its colour: a line, event by event; none when there are under three events of 8 cases |
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
 | A gap to the league that is not a share, or a share in one list with such gaps | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
 | A gap over steps in order | `GapChart` | a zero line for the league, a solid dot for the team and a bar from the line to it; `plain` without a league, `dense` in a narrow place |
-| Up to four parts of the one whole a card is about | `SplitRing` | the ring with a colour for each part, and each part with its number and the league beside it |
-| Parts of a whole in a row, or more than four | `Stack` | a thin 8 px bar in parts, each number over its part |
+| The parts of the one whole a card is about | `PartsBar` | the strip of `Stack`, and under it each part with its number and the league beside it |
+| Parts of a whole in a row | `Stack` | a thin 8 px bar in parts, each number over its part |
 | An amount per step | `Columns` | columns of 16 px at most, thin lines behind them, a total and a face or a badge under them |
 | Moments on a clock | `TimeDots` | one line per row, 12 px dots, the league a grey dot, a thick line between the two |
 | Who wins against whom | `PairTable` | two numbers in a cell with a "×" between them, the higher one filled in the colour of its team; the row and the column light up; two empty boxes where there is no data yet |
 | Counts in a grid | `HeatCell` | a small count, one colour for each column, 40% of it at most |
-| One main number | `Stat` | a share, the league beside it, the label, the same 8 px bar |
+| A few numbers beside each other | `Stat` | an outlined card: the label, a share, the league beside it, the same five squares |
 | Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent; its count is in the tooltip |
 | Who has the most, in a table | `Dashes` | ten dashes under the number, a colour for each column |
 | A call that held up | `CallCards` | a picture, a title with a chevron, a number with the league beside it, a 4 px bar where every card is a share |
@@ -211,7 +223,8 @@ One colour, one meaning: `chart-1` is the scouted team or the first of two parts
 ## Motion
 
 - Durations: `--dur-fast` 120 ms for hover and colour, `--dur` 200 ms for chips, menus and bars, `--dur-slow` 400 ms for other entrances. One easing: `--ease`, an ease-out curve. Pixel effects step, they do not glide.
-- Cards fade in and rise once, when a page opens. After a choice on the same page only what is different fades over, and nothing starts again.
+- Going to another page keeps the old one until the new one has its answers, then the new one slides over it complete, under the same page head. The screen is never empty in between. Bars, columns and lines then grow in once (`bar-fill`, `column`, `wipes`).
+- On a first visit the cards fade in and rise once, within half a second. After a choice on the same page only what is different fades over, and nothing starts again.
 - The old view stays until the new one has its answers. If that takes over 400 ms, the old figures fade.
 - Nothing starts from scrolling: no parallax, no pinned sections.
 - Movement uses `transform` and `opacity` only. Nothing loops, apart from the background, the sign and the `CallCards` on Start.
@@ -243,7 +256,23 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark`): a thin ring wi
 
 ## Decoration
 
-No gradients as decoration, no glass or blur, no neon glow, no purple accent, no sparkle icons. An icon earns its place: it replaces a word or helps to find one. Our own 9 by 9 pixel glyphs belong in blocks, never in the background. No logos, frames, fonts, icons or sounds of the game.
+Picture first. A card shows a picture, one verb or label, one name and one number. A large card is never empty: a `Hero` says one short finding under its name (`said`), or shows faces and a bar against a line (`Signature`, `AheadBar`), with a small trend beside each number. What only explains goes into the tooltip of the title (`why` in a key), and the line under a page title does too once a team is open.
+
+No gradients as decoration, no glass or blur, no glow but one (see below), no purple accent, no sparkle icons. An icon earns its place: it replaces a word or helps to find one. Our own 9 by 9 pixel glyphs belong in blocks, never in the background. No logos, frames, fonts, icons or sounds of the game.
+
+Pixels are an accent, not a texture. They live in four places: the page head, the heatmaps with their maps, the small glyphs, and the sign with its winter scene. Charts, tiles and pictures stay clean.
+
+There is one micrographic, the code of the last games (`FormCode`), in the page head and on the cover of the report. What it says is true: no made-up codes, serial numbers or coordinates.
+
+One glow for each page: the name in its answer (`stands-out`), in a tile with an accent border, or what to press next (`glows`). Nothing else glows, so the eye goes there first.
+
+No team is chosen for the reader. The reader is led without being told so: no numbered steps, no tour, no card that is there only to explain. A team opens its Start page at once. Until an opponent is known, one more tile stands there, "Possible opponents" (`NextOpponent`): up to six likely teams, the planned matches first, then the teams of the same league they met most (`likelyOpponents`), each with its reason. The same list opens from "No opponent set" in the menu on every page, and the reader stays on that page. A page that needs two teams shows the same tile above all the teams.
+
+Every tab has the same frame: the answer (8 of 12 columns) with two picture tiles beside it (4), then blocks. Start: the answer (6), the plan or the possible opponents (3), the last matches (3). A tab whose list is the answer's other half has one tall tile instead of the two. Both apps follow it.
+
+Below the frame, Start shows what a coach asks first, in this order: where they place their utility and where the Operator stands by time in the round, each on a map, then the habits that held up, then the map veto. Both cards show the same map, named in their titles and in a "Map" choice above each: the planned one when at least 100 of its rounds are recorded, or the one with the most. A choice changes both. Where the team hardly uses the Operator, its card says so and offers the maps where they do. Numbers without a picture of their own stay on their tabs.
+
+The colour-blind setting changes every colour with a meaning to blue against orange: the accent, wins and losses, sides, charts and glyphs.
 
 ## Words in the app
 

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFilterValues } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
+import { NextOpponent } from '@/components/start/next-opponent'
 import { TeamList } from '@/components/teams/team-list'
 import { buttonVariants } from '@/components/ui/button'
 import { useTeamList } from '@/hooks/data/use-teams'
@@ -38,16 +39,17 @@ function ChooseOpponent() {
   return (
     <div className="mx-auto max-w-325">
       <PageHead
-        title="Choose the next opponent"
-        sub={`The team ${name(team)} plays next. Head to head and the match report then set both teams side by side.`}
+        title={`Who does ${name(team)} play next?`}
+        sub="Your own team, or any other. Every page then sets the two side by side."
       >
-        {filters.vs && (
-          <Link {...linkOf()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
-            No opponent
-          </Link>
-        )}
+        <Link {...linkOf()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
+          {filters.vs ? 'No opponent' : `Skip, only scout ${name(team)}`}
+        </Link>
       </PageHead>
-      <section aria-label="Choose the next opponent" className="mt-(--g)">
+      <div className="mt-(--g)">
+        <NextOpponent team={team} linkOf={linkOf} />
+      </div>
+      <section aria-label="Choose an opponent" className="mt-(--g)">
         <TeamList teams={teams} linkOf={linkOf} />
       </section>
     </div>

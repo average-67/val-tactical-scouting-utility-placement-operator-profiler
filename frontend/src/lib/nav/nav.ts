@@ -96,7 +96,7 @@ export const NAV = [
   },
   { group: 'On the map', items: [WEAPONS, UTILITY] },
   {
-    group: 'Next opponent',
+    group: 'Next match',
     items: [
       {
         to: '/teams/$team/matchup',

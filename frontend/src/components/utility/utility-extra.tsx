@@ -200,7 +200,10 @@ export function CombosBlock({ layer, rows, map, aside }: LayerProps) {
       {combos.length === 0 ? (
         <Note>No combo for this filter.</Note>
       ) : (
-        <ul aria-label="Combos" className="grid h-full auto-rows-fr gap-2 @md:grid-cols-2">
+        <ul
+          aria-label="Combos"
+          className="grid h-full auto-rows-fr gap-2 @md:grid-cols-2 @3xl:grid-cols-4"
+        >
           {combos.map((c) => (
             <ComboCard key={c.combo} c={c} rows={rows} map={map} />
           ))}

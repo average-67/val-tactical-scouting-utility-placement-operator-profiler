@@ -22,13 +22,21 @@ function headline({ rate, rows, chart, weight, of }: MapPoint, unit: string) {
 
 type ActiveTipProps = {
   point: MapPoint
+  at?: { fx: number; fy: number }
   unit: string
   pinnable: boolean
   pinned: boolean
   onClose: () => void
 }
 
-export function ActiveTip({ point: p, unit, pinnable, pinned, onClose }: ActiveTipProps) {
+export function ActiveTip({
+  point: p,
+  at = { fx: p.u, fy: p.v },
+  unit,
+  pinnable,
+  pinned,
+  onClose,
+}: ActiveTipProps) {
   const card: TipCard = {
     title: p.label,
     sub: p.side && SIDE_LABEL[p.side],
@@ -39,5 +47,5 @@ export function ActiveTip({ point: p, unit, pinnable, pinned, onClose }: ActiveT
     rows: p.rows,
     foot: pinnable ? [pinned ? 'Pinned: press to unpin' : 'Press to pin'] : undefined,
   }
-  return <MapTip fx={p.u} fy={p.v} card={card} onClose={onClose} />
+  return <MapTip {...at} card={card} onClose={onClose} />
 }

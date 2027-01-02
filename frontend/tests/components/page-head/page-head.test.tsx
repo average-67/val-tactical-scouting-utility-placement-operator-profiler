@@ -13,6 +13,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/hooks/address/use-carried-search', () => ({ useCarriedSearch: () => ({}) }))
 vi.mock('@/components/errors/error-notice', () => ({ ErrorNotice: () => null }))
 vi.mock('@/components/filters/page-filters', () => ({ PageFilters: () => null }))
+vi.mock('@/hooks/data/use-form', () => ({ useForm: () => [] }))
 vi.mock('@/components/page-head/head-art', () => ({ HeadArt: () => null }))
 vi.mock('@/components/page-head/heading', () => ({ Heading: () => null }))
 vi.mock('@/components/page-head/team-kpis', () => ({

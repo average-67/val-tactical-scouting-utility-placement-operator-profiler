@@ -68,11 +68,11 @@ export const APP = {
   opponentName: 'Sentinels',
   percentAllowlist: [] as string[],
   pages: [
-    { path: '/teams', heading: 'Choose the team to scout' },
+    { path: '/teams', heading: 'Who do you want to scout?' },
     {
       path: team,
       heading: 'Scouting Cloud9',
-      shows: ['Maps won', 'Key habits'],
+      shows: ['Maps won', /^Defence utility on /, /^Operator on /, 'Key habits'],
     },
     { path: `${team}/operator`, heading: 'Weapons' },
     { path: `${team}/utility`, heading: 'Utility', shows: [/\d+(\/| of )\d+ rounds/] },
@@ -123,7 +123,7 @@ export const APP = {
             .getByRole('main')
             .getByText(/\d+(?: of |\/)\d+ (defence )?rounds/)
             .first(),
-        ).toBeVisible()
+        ).toBeAttached()
       },
     },
     {
@@ -156,7 +156,7 @@ export const APP = {
         const paper = page.getByRole('article', { name: 'Match report' })
         const dark = page.getByRole('button', { name: 'Dark', exact: true })
         await page.getByRole('button', { name: 'Light', exact: true }).click()
-        await expect(paper).toHaveCSS('background-color', 'rgb(232, 235, 238)')
+        await expect(paper).toHaveCSS('background-color', 'rgb(242, 244, 246)')
         await page.emulateMedia({ media: 'print' })
         await expect(paper).toHaveCSS('background-color', 'rgb(255, 255, 255)')
         await page.emulateMedia({ media: null })

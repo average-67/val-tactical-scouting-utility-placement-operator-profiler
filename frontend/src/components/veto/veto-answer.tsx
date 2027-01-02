@@ -1,12 +1,21 @@
-import { type OverviewOut, type Share, useOverview, type VetoOut } from '@/api/generated'
+import {
+  type OverviewOut,
+  type Share,
+  useHistory,
+  useOverview,
+  type VetoOut,
+} from '@/api/generated'
 import { Hero, type HeroStat, PictureTile } from '@/components/shared/cards/hero'
 import { MapArt } from '@/components/shared/pictures/map-image'
 import { MapName } from '@/components/shared/layout/names'
 import { useLinks } from '@/hooks/address/use-links'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { splash } from '@/lib/game/head-art'
+import { TrendLine } from '@/components/shared/charts/trend'
+import { mapTrend } from '@/lib/stats/map-trend'
+import { trendCard } from '@/lib/stats/trend'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER, live, numberOf, percentText, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, live, numberOf, pct, percentText, xOfN } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 import { top } from './veto-top'
 
@@ -64,6 +73,8 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
       : []),
   ]
   const main = pick ?? ban
+  const history = ok(useHistory(team, { window }).data)
+  const { picked, won } = mapTrend(history?.matches ?? [], main?.map ?? '')
   const none = noPattern(Math.max(0, ...veto.maps.map((m) => m.bans.total)))
   return [
     <Hero
@@ -79,16 +90,33 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
             pick ? 'Picked' : 'Banned first',
             pick ? pick.picks : main.first_bans,
             'series',
-          ).map((s) => ({ ...s, word: pick ? 'picks' : 'bans' })),
-          ...stat('Won on it', recordOn(own, main.map)),
+          ).map((s) => ({
+            ...s,
+            word: pick ? 'picks' : 'bans',
+            ...(pick &&
+              picked.length > 0 && {
+                trend: <TrendLine values={picked.map((e) => pct(e.share))} />,
+                tip: trendCard('Picked', pick.picks, 'series', picked),
+              }),
+          })),
+          ...stat('Won on it', recordOn(own, main.map)).map((s) => ({
+            ...s,
+            trend: <TrendLine values={won.map((e) => pct(e.share))} />,
+            ...(won.length > 0 && {
+              tip: trendCard('Won on it', recordOn(own, main.map)!, 'maps', won),
+            }),
+          })),
           ...stat('Rounds won', own?.maps.find((m) => m.map === main.map)?.rounds, 'rounds'),
         ]
       }
-    >
-      {main
-        ? `The map ${name(team)} ${pick ? 'picks' : 'bans'} most.${pick && ban ? ` ${mapTitle(ban.map)} is what they take away.` : ''}`
-        : none.why}
-    </Hero>,
+      said={
+        <>
+          {main
+            ? `The map ${name(team)} ${pick ? 'picks' : 'bans'} most.${pick && ban ? ` ${mapTitle(ban.map)} is what they take away.` : ''}`
+            : none.why}
+        </>
+      }
+    />,
     ...side.map((s) => (
       <PictureTile
         key={s.key}

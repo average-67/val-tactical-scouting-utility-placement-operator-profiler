@@ -38,6 +38,7 @@ import { SidebarContext } from '@/components/app/sidebar/sidebar-context'
 import { SidebarSky } from './winter/scenes'
 import { useCarryOpponent } from '@/hooks/address/use-carry-opponent'
 import { useDetail, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
+import { tipOn } from '@/lib/app/tips/tips'
 import { APP } from '@/lib/game/app'
 
 function useNavTeam() {
@@ -145,7 +146,13 @@ function NavItem({ to, label, icon: Icon, brief, team, vs }: NavItemProps) {
         className={cn('max-lg:min-h-11', brief && 'gap-3 py-1', brief ? 'pl-1' : 'px-3')}
       >
         {to.includes('$team') && team ? (
-          <Link to={to} params={{ team }} search={{ vs }} activeOptions={activeOptions}>
+          <Link
+            to={to}
+            params={{ team }}
+            search={{ vs }}
+            activeOptions={activeOptions}
+            {...tipOn(brief)}
+          >
             {children}
           </Link>
         ) : (

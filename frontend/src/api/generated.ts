@@ -751,6 +751,24 @@ export interface ErrorOut {
 }
 
 /**
+ * A player's record at one event.
+ */
+export interface EventFights {
+  /** Damage they dealt to the other team in those rounds. */
+  damage: number;
+  /** Their deaths there. */
+  deaths: number;
+  /** Event name. */
+  event: string;
+  /** Their kills there. */
+  kills: number;
+  /** Their rounds there on maps with round detail. */
+  rounds: number;
+  /** count = maps won; total = the player's maps there. */
+  won: Share;
+}
+
+/**
  * A player behind a place's kills or deaths.
  */
 export interface FightBy {
@@ -1025,6 +1043,26 @@ export interface Frame {
   /** The map image the cells are counted on: "val-catalog:<map uuid>". */
   image: string;
 }
+
+export type Gun = typeof Gun[keyof typeof Gun];
+
+
+export const Gun = {
+  vandal: 'vandal',
+  phantom: 'phantom',
+  guardian: 'guardian',
+  bulldog: 'bulldog',
+  warden: 'warden',
+  stinger: 'stinger',
+  spectre: 'spectre',
+  bucky: 'bucky',
+  judge: 'judge',
+  ares: 'ares',
+  odin: 'odin',
+  marshal: 'marshal',
+  outlaw: 'outlaw',
+  operator: 'operator',
+} as const;
 
 export type GunSource = typeof GunSource[keyof typeof GunSource];
 
@@ -2038,7 +2076,7 @@ export interface OperatorTimingOut {
   games: number;
   /** Where the holders stood when they killed with the weapon: columns "cell", "side" (index into names.side), "count" (kills); every cell with a kill is listed. Empty for a weapon without a holder layer. */
   kills: MapLayer;
-  /** Holder positions (one a second per holder, first 100 s): columns "cell", "side" (index into names.side), "count"; every cell with a count is listed. */
+  /** Seconds the holders stood there (first 100 s): columns "cell", "side" (index into names.side), "count"; every cell with a count is listed. */
   layer: MapLayer;
   /** The same four windows over the window's games on the map the team did not play: the league curve to read the team's stance against: a count. */
   league: TimingWindow[];
@@ -2178,8 +2216,14 @@ export interface WeaponKills {
 export interface Player {
   /** Without `map`: most maps first (ties by name). With `map`: ranked by the player's last 20 maps (of any map, in the window) played on it, then most maps on it (ties by name); count and total are the maps on that map in the window, not the last 20. */
   agents: AgentRate[];
+  /** A player with at least as many maps for other teams before they joined as for this one: their agents with them, most maps first (history, never a forecast), on `map` when given, over every event. Empty for every other player. */
+  before: AgentRate[];
+  /** The teams of `before`, by slug, the latest first. */
+  before_teams: string[];
   /** 1v1 to 1v5, only those they played; empty without round detail. */
   clutches: ClutchKind[];
+  /** Per event, in the order they first played there, the latest last. */
+  events?: EventFights[];
   /** Their fights in the maps with round detail; null without one. */
   fights: Fights | null;
   /** Rifle, pistol, then sniper picks, most rounds first. */
@@ -2251,6 +2295,18 @@ export interface PlayersOut {
   players: Player[];
   /** Of everyone who played for the team in the slice, listed in `players` or not; null without round detail. */
   utility: UtilityUse | null;
+  /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
+  window: Window;
+}
+
+/**
+ * Where the team's players stand on one map with a gun in hand. A record.
+ */
+export interface PositionsOut {
+  /** The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count. */
+  games: number;
+  /** Seconds stood in each cell in the first 100 s of a round: columns "cell", "side", "window", "player" and "agent" (indexes into names), "count" (seconds); every cell with a second is listed. */
+  layer: MapLayer;
   /** The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window. */
   window: Window;
 }
@@ -2898,6 +2954,19 @@ export type MapsFightsParams = {
 export type MapsOperatorParams = {
   /** The weapon the answer counts: the Operator (default), Outlaw, Marshal, Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) often rest on few rounds. */
   weapon?: Weapon;
+  /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
+  window?: string | null;
+  /** Map name from /api/maps; unset for all maps. Unknown: 404. */
+  map?: string | null;
+  /** The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params. */
+  opponent?: string | null;
+  /** Keep the rows on this side (attacker or defender). Unset: both. */
+  side?: Side | null;
+};
+
+export type MapsPositionsParams = {
+  /** The gun in hand at the end of the buy phase; unset for every gun. A player with only a sidearm counts in the answer for every gun alone. */
+  weapon?: Gun | null;
   /** Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`. */
   window?: string | null;
   /** Map name from /api/maps; unset for all maps. Unknown: 404. */
@@ -5020,6 +5089,181 @@ export function useMapsOperator<TData = Awaited<ReturnType<typeof mapsOperator>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getMapsOperatorQueryOptions(team,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type mapsPositionsResponse200 = {
+  data: PositionsOut
+  status: 200
+}
+
+export type mapsPositionsResponse404 = {
+  data: ErrorOut
+  status: 404
+}
+
+export type mapsPositionsResponse422 = {
+  data: ErrorOut
+  status: 422
+}
+
+export type mapsPositionsResponse429 = {
+  data: ErrorOut
+  status: 429
+}
+
+export type mapsPositionsResponseSuccess = (mapsPositionsResponse200) & {
+  headers: Headers;
+};
+export type mapsPositionsResponseError = (mapsPositionsResponse404 | mapsPositionsResponse422 | mapsPositionsResponse429) & {
+  headers: Headers;
+};
+
+export type mapsPositionsResponse = (mapsPositionsResponseSuccess | mapsPositionsResponseError)
+
+export const getMapsPositionsUrl = (team: string,
+    params?: MapsPositionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/teams/${encodeURIComponent(String(team))}/maps/positions?${stringifiedParams}` : `/api/teams/${encodeURIComponent(String(team))}/maps/positions`
+}
+
+/**
+ * Decision: where to expect each gun, and when.
+ *
+ * The seconds the team's players stood in each part of the map in the first 100 s of a round, per side, part of the round (0-20, 20-40, 40-60, 60-100 s), player and agent. `weapon` keeps the rounds the player held that gun at the end of the buy phase. Map required. `opponent` as in /operator. `side` keeps that side. A record, not a forecast.
+ * @summary Show where a team's players stand on a map with a gun
+ */
+export const mapsPositions = async (team: string,
+    params?: MapsPositionsParams, options?: RequestInit): Promise<mapsPositionsResponse> => {
+
+  const res = await fetch(getMapsPositionsUrl(team,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: mapsPositionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as mapsPositionsResponse
+}
+
+
+
+
+
+export const getMapsPositionsQueryKey = (team: string,
+    params?: MapsPositionsParams,) => {
+    return [
+    `/api/teams/${team}/maps/positions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getMapsPositionsQueryOptions = <TData = Awaited<ReturnType<typeof mapsPositions>>, TError = ErrorOut>(team: string,
+    params?: MapsPositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsPositions>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMapsPositionsQueryKey(team,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof mapsPositions>>> = ({ signal }) => mapsPositions(team,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: team !== null && team !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof mapsPositions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MapsPositionsQueryResult = NonNullable<Awaited<ReturnType<typeof mapsPositions>>>
+export type MapsPositionsQueryError = ErrorOut
+
+
+/**
+ * Decision: where to expect each gun, and when.
+ *
+ * The seconds the team's players stood in each part of the map in the first 100 s of a round, per side, part of the round (0-20, 20-40, 40-60, 60-100 s), player and agent. `weapon` keeps the rounds the player held that gun at the end of the buy phase. Map required. `opponent` as in /operator. `side` keeps that side. A record, not a forecast.
+ * @summary Show where a team's players stand on a map with a gun
+ */
+export function useMapsPositions<TData = Awaited<ReturnType<typeof mapsPositions>>, TError = ErrorOut>(
+ team: string,
+    params: undefined |  MapsPositionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsPositions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof mapsPositions>>,
+          TError,
+          Awaited<ReturnType<typeof mapsPositions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: where to expect each gun, and when.
+ *
+ * The seconds the team's players stood in each part of the map in the first 100 s of a round, per side, part of the round (0-20, 20-40, 40-60, 60-100 s), player and agent. `weapon` keeps the rounds the player held that gun at the end of the buy phase. Map required. `opponent` as in /operator. `side` keeps that side. A record, not a forecast.
+ * @summary Show where a team's players stand on a map with a gun
+ */
+export function useMapsPositions<TData = Awaited<ReturnType<typeof mapsPositions>>, TError = ErrorOut>(
+ team: string,
+    params?: MapsPositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsPositions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof mapsPositions>>,
+          TError,
+          Awaited<ReturnType<typeof mapsPositions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: where to expect each gun, and when.
+ *
+ * The seconds the team's players stood in each part of the map in the first 100 s of a round, per side, part of the round (0-20, 20-40, 40-60, 60-100 s), player and agent. `weapon` keeps the rounds the player held that gun at the end of the buy phase. Map required. `opponent` as in /operator. `side` keeps that side. A record, not a forecast.
+ * @summary Show where a team's players stand on a map with a gun
+ */
+export function useMapsPositions<TData = Awaited<ReturnType<typeof mapsPositions>>, TError = ErrorOut>(
+ team: string,
+    params?: MapsPositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsPositions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Decision: where to expect each gun, and when.
+ *
+ * The seconds the team's players stood in each part of the map in the first 100 s of a round, per side, part of the round (0-20, 20-40, 40-60, 60-100 s), player and agent. `weapon` keeps the rounds the player held that gun at the end of the buy phase. Map required. `opponent` as in /operator. `side` keeps that side. A record, not a forecast.
+ * @summary Show where a team's players stand on a map with a gun
+ */
+export function useMapsPositions<TData = Awaited<ReturnType<typeof mapsPositions>>, TError = ErrorOut>(
+ team: string,
+    params?: MapsPositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsPositions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMapsPositionsQueryOptions(team,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

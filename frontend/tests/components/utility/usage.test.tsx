@@ -142,7 +142,7 @@ it('shows nothing when one of the two teams has no round detail', () => {
   expect(container.innerHTML).toBe('')
 })
 
-it('shows the current players alone, with an empty place for one without round detail', () => {
+it('shows the current players alone, without one that has no round detail', () => {
   const c9 = answer('OXY', 45, 90)
   const mitch = { ...c9.detail_five[0]!, name: 'mitch', current: false }
   page.answers.c9 = {
@@ -153,8 +153,7 @@ it('shows the current players alone, with an empty place for one without round d
   }
   render(<UsageBlock team="c9" />)
   const places = within(card('C9').getByRole('list', { name: 'By player' })).getAllByRole('link')
-  expect(places.map((p) => p.textContent)).toEqual(['2Zellsisat SEN', 'No data yetJackk', '2OXY'])
-  expect(places[1]!.dataset.tip).toBe('No data yet')
+  expect(places.map((p) => p.textContent)).toEqual(['2Zellsisat SEN', '2OXY'])
 })
 
 it('draws no graph for a team without current players', () => {

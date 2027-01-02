@@ -1,12 +1,12 @@
 import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/charts/bars'
+import { MapArt } from '@/components/shared/pictures/map-image'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import { Hero, PictureTile } from '@/components/shared/cards/hero'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { Block, Note } from '@/components/shared/layout/block'
-import { TONE_FILL } from '@/components/shared/cards/stat'
 import { splash } from '@/lib/game/head-art'
-import { habitFill, habitPicture, markOf, numbers, toneOf } from './call-art'
+import { habitPicture, markOf, numbers, toneOf } from './call-art'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import type { Tone } from '@/lib/game/tones'
 import { habitId, habitName, habitUnit, HELP, outstanding } from '@/lib/stats/habits'
@@ -79,6 +79,7 @@ export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
           call={{
             title: x.text,
             ...numbers(x.h.rate, habitUnit(x.h.key), x.h.league),
+            ground: map && <MapArt map={map} />,
             art: habitPicture(x.h),
             test: test(x.h),
           }}
@@ -109,7 +110,6 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
           ...byGap(rows).map((x) => ({
             key: habitId(x),
             icon: <HabitMark of={x.key} />,
-            fill: habitFill(x.key),
             label: habitName(x),
             hint: HELP[x.key],
             share: x.rate,
@@ -120,7 +120,6 @@ export function HabitBoard({ rows, extra, chosen }: HabitBoardProps) {
           ...extra.map((x) => ({
             key: x.label,
             icon: <HabitMark tone={x.tone} />,
-            fill: TONE_FILL[x.tone],
             label: x.label,
             hint: x.help,
             share: x.share,

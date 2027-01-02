@@ -15,6 +15,7 @@ vi.mock('@/lib/nav/carry', () => ({ useCarry: () => state.vs }))
 vi.mock('@/hooks/data/use-teams', () => ({
   useRouteTeam: () => 'cloud9',
   usePageSearch: () => state.search,
+  useTab: () => 'operator',
   useTeamList: () => ({ list: [], name: (slug: string) => slug.toUpperCase() }),
 }))
 
@@ -136,6 +137,13 @@ it('shows a picked agent who has no games here, so that it can be taken out', ()
   const who = open(['player', 'agent'], /^Edit players: Sage/)
   fireEvent.click(who.getByRole('button', { name: /^Sage/ }))
   expect(asked().agent).toBeUndefined()
+})
+
+it('offers the last lineup only, without players who have left', () => {
+  state.lineup = [{ name: 'OXY' }]
+  const who = open(['player'], /^Edit players: All/)
+  expect(who.getByRole('button', { name: /^OXY/ })).toBeTruthy()
+  expect(who.queryByRole('button', { name: /^neT/ })).toBeNull()
 })
 
 it('keeps the count of a picked player outside the lineup', () => {

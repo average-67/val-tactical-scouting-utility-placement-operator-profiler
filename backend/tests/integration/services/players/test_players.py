@@ -9,7 +9,7 @@ from val_scout.services.matches.slices import Slice
 from val_scout.services.players import players
 
 if TYPE_CHECKING:
-    from support.world import Open
+    from support.world import Open, Who
     from val_scout.dao.store import Store
     from val_scout.schemas.players import Player, PlayersOut
 
@@ -164,3 +164,30 @@ def test_a_new_player_brings_the_maps_of_the_earlier_team(store: Open) -> None:
     [one] = found.earlier
     assert (one.name, one.team, one.agent, one.utility.maps) == ("b-1", "b", FIVE[1], 1)
     assert [(k.kind, k.used) for k in one.utility.kinds] == [("recon", 1)]
+
+
+def test_the_events_add_up_to_the_record(ours: PlayersOut) -> None:
+    ace = _player(ours, "a-0")
+    won = sum(m.won.count for m in ace.maps)
+    assert [(e.won, e.kills, e.deaths) for e in ace.events] == [(share(won, 3), 3, 2)]
+    assert ace.fights
+    assert sum(e.rounds for e in ace.events) == ace.fights.rounds
+    assert sum(e.damage for e in ace.events) == ace.fights.damage
+
+
+class Transfer(World):
+    def player(self, who: Who) -> int:
+        return super().player(("a", 0) if who == ("b", 0) else who)
+
+
+def test_a_new_player_brings_their_agents_from_the_team_before(store: Open) -> None:
+    world = Transfer()
+    for day in (3, 2):
+        when = START - timedelta(days=day)
+        world.game(Side("b"), Side("c"), when=when)
+    world.game(Side("a"), Side("c"))
+    found = players.build(store(world), Slice("a", "all")) or pytest.fail("no players")
+    mover = _player(found, "a-0")
+    assert [(a.agent, a.games) for a in mover.before] == [("jett", share(2, 2))]
+    assert mover.before_teams == ["b"]
+    assert all(not p.before for p in found.players if p is not mover)

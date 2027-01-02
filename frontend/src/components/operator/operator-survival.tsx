@@ -1,6 +1,6 @@
 import { usePlayers } from '@/api/generated'
 import { PlayerName } from '@/components/shared/layout/names'
-import { Ring } from '@/components/shared/charts/ring'
+import { Squares } from '@/components/shared/charts/squares'
 import { Block } from '@/components/shared/layout/block'
 import { PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
@@ -26,14 +26,14 @@ export function OperatorSurvival({ team, window, map, aside }: OperatorSurvivalP
     <Block
       mark="scope"
       title="Operator survival"
-      lead="More of the ring: they survive more of the rounds they hold it."
+      lead="More squares: they survive more of the rounds they hold it."
       sub="Rounds they were not killed in, out of the rounds they held the Operator at the end of the buy phase."
       aside={aside}
     >
       <div className="fill flex flex-col gap-4">
-        <div className="flex grow flex-wrap items-center justify-around gap-4">
+        <div className="grid grow grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] content-start gap-4">
           {enough.map(({ p, share }) => (
-            <Ring
+            <Squares
               key={p.name}
               label={p.name}
               mark={<PlayerFlag handle={p.name} />}

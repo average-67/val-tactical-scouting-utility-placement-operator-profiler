@@ -63,8 +63,7 @@ export function GunHero({ team, gun, window, player, aside }: GunHeroProps) {
       aside={aside}
       art={<GunArt gun={gun} />}
       stats={use?.stats}
-    >
-      {use?.line ?? `${one ? `${who} never` : 'Nobody'} held the ${name} in this window.`}
-    </Hero>
+      said={use?.line ?? `${one ? `${who} never` : 'Nobody'} held the ${name} in this window.`}
+    />
   )
 }

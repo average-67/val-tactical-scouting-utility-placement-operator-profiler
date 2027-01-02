@@ -17,10 +17,10 @@ type BarsProps = { bars: TipBar[] }
 const Bars = ({ bars }: BarsProps) => (
   <div className="grid gap-1.25">
     {bars.map((bar, i) => (
-      <span key={i} className="relative block h-bar rounded-full bg-track">
+      <span key={i} className="bar-track block h-bar">
         <span
           className={cn(
-            'tip-grow absolute inset-y-0 left-0 rounded-full',
+            'tip-grow absolute inset-y-0 left-0 rounded-[inherit]',
             bar.look ?? 'bg-bar',
             bar.few && 'opacity-few',
           )}
@@ -101,40 +101,35 @@ function Line({ points, league, at, top }: LineProps) {
   const known = [...points.map((p) => p.value), ...(league ?? [])].filter((v) => v !== null)
   const low = Math.min(0, ...known)
   const span = (top ?? Math.max(...known, 0)) - low || 1
-  const x = (i: number) => (points.length > 1 ? (100 * i) / (points.length - 1) : 50)
-  const y = (v: number) => 100 - (100 * (v - low)) / span
-  const path = (values: (number | null)[]) =>
-    values
-      .map((v, i) => {
-        if (v === null) return ''
-        const open = (values[i - 1] ?? null) === null
-        return `${open ? 'M' : 'L'}${x(i)} ${y(v)}${open ? 'h0' : ''}`
-      })
-      .join('')
-  const value = points[at]?.value ?? null
+  const up = (v: number) => (100 * (v - low)) / span
   return (
     <div>
-      <div className="relative h-14">
-        <div className="absolute inset-1.25">
-          <span
-            className="absolute -inset-y-1.25 w-px -translate-x-1/2 bg-line-strong"
-            style={{ left: `${x(at)}%` }}
-          />
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="tip-wipe absolute inset-0 size-full overflow-visible fill-none [&_path]:[stroke-linecap:round] [&_path]:[stroke-linejoin:round] [&_path]:[vector-effect:non-scaling-stroke]"
-          >
-            {league && <path d={path(league)} className="stroke-chart-5 stroke-[0.09375rem]" />}
-            <path d={path(points.map((p) => p.value))} className="stroke-bar stroke-[0.125rem]" />
-          </svg>
-          {value !== null && (
-            <span
-              className="tip-fade absolute size-2.25 -translate-1/2 rounded-full bg-bar ring-[0.125rem] ring-popover"
-              style={{ left: `${x(at)}%`, top: `${y(value)}%` }}
-            />
-          )}
-        </div>
+      <div className="tip-wipe flex h-14">
+        {points.map(({ value }, i) => {
+          const beside = league?.[i] ?? null
+          return (
+            <span key={i} className="relative flex-1">
+              {value !== null && (
+                <span
+                  className={cn(
+                    'absolute inset-x-0 min-h-1 rounded-t-xs bg-bar',
+                    i !== at && 'opacity-45',
+                  )}
+                  style={{
+                    bottom: `${up(Math.min(0, value))}%`,
+                    height: `${up(Math.abs(value) + low)}%`,
+                  }}
+                />
+              )}
+              {beside !== null && (
+                <span
+                  className="absolute inset-x-0 h-px bg-chart-5"
+                  style={{ bottom: `${up(beside)}%` }}
+                />
+              )}
+            </span>
+          )
+        })}
       </div>
       {points.length > 1 && (
         <p className="flex justify-between gap-2 text-caption text-muted-foreground">

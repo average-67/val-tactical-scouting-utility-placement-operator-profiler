@@ -83,8 +83,8 @@ const show = () => render(<MoneyBlock team="cloud9" window="all" maps={maps} />)
 const caption = () => screen.getByText(/^Rounds 4 to 11: /).textContent
 const round = (n: number) => screen.getByRole('img', { name: new RegExp(`^Round ${n}\\. `) })
 const marks = (n: number) => {
-  const [, drawn, ...number] = round(n).firstElementChild?.children ?? []
-  return [...(drawn?.children ?? []), ...number] as HTMLElement[]
+  const [, ...drawn] = round(n).firstElementChild?.children ?? []
+  return drawn as HTMLElement[]
 }
 const press = (group: string, name: string) =>
   fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }))
@@ -125,8 +125,8 @@ it('asks for one map, fades its few games, and lets go of a map or league that i
   expect(asked.at(-1)).toEqual({ window: 'all', map: 'haven' })
   expect(screen.queryByRole('group', { name: 'League' })).toBeNull()
   expect(caption()).toBe('Rounds 4 to 11: 21,500, the league 23,700')
-  expect(marks(1)[0].parentElement?.className).toContain('opacity-few')
-  expect(marks(1)).toHaveLength(2)
+  expect(marks(1)[0].className).toContain('opacity-few')
+  expect(marks(1)).toHaveLength(1)
   rerender(<MoneyBlock team="cloud9" window="2024" maps={[maps[1]]} />)
   expect(asked.at(-1)).toEqual({ window: '2024', map: undefined })
 })
@@ -140,7 +140,7 @@ it('draws nothing in a round nobody played', () => {
   url.setState({ moneySide: 'attacker' }, true)
   show()
   expect(caption()).toBe('Rounds 4 to 11: not played, the league 21,500')
-  expect(marks(3)).toHaveLength(3)
+  expect(marks(3)).toHaveLength(2)
   expect(marks(4)).toHaveLength(0)
   expect(round(4).dataset.tip).toBe('Round 4\nGear value\nLeague: 20,300, 100 maps\nNot played')
   expect(screen.queryByText(/^Faded/)).toBeNull()
