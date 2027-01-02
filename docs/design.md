@@ -143,8 +143,8 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - A heatmap is a dot matrix (`HeatLayer`): 64 by 64 squares in six steps, `heat-1` to `heat-6`. A bigger, brighter square is a bigger number, and between two steps the squares mix (ordered dithering). No blur, no smooth gradient, no 3D view. Its legend shows the six squares.
 - A map is a pixel picture in grey (`PixelPicture`) on the floor of its theme (`.floor`): near black in the dark one, pale in the light one. The data is the strongest thing on it. In the light theme the heat goes from pale to dark.
 - A mark on a map is a plain glyph of 1 rem with its number on a plate under it, the same size as the turrets and camps.
-- Every chart is made of the same small squares (`--cell`, `styles/pixels.css`): `dots` fills from the top left, `dots-up` from the foot of a column, and `led` is the unlit track under a bar. A bar, a column, a trend line and the five squares of `Squares` all use them. The wash in the corner of a tile is a halftone.
-- A picture ends in scattered squares (ordered dithering, as in the heatmap), never in a smooth fade: `fade-r`, `fade-d` and `fade-u` (`styles/pixels.css`). `shade-d` darkens the foot of a picture the same way, so that text on it is easy to read. `--dot` sets the size of a square: smaller on a small tile. Text stands beside the squares, not on them.
+- A chart is clean: a solid bar on a round track (`bar-track`, `styles/pictures.css`), a solid column, a line. No dots, no halftone inside it.
+- A picture fades into its tile (`fade-r`, `fade-d`, `fade-u`), and `shade-d` darkens its foot, so that text on it is easy to read. Only the page head and the cover of the report end in scattered squares (`scatter-r`).
 
 ## Pages
 
@@ -159,7 +159,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - No bare totals: a page says how often, or how many a map, never how many in a whole season.
 - The pages with something to do (the map veto and Beat the forecast) show the choice first and the numbers around it. They are practice for a coach: no points, streaks or sounds.
 - The report is built from the same cards and tiles as the pages. Its sheet is dark like the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
-- The report opens with three keys (`Keys`): what to take away from the team, the number behind it and what to do. Start shows the same three (`KeyTiles`). It ends with empty lines for our own plan. "One page" holds the keys, the lineup and those lines.
+- The report opens with three keys (`Keys`), each a picture, one verb, one name and one number, and under it the next step. Start shows the same three (`KeyTiles`). Then comes what the game is decided by, the maps: the likely veto, the maps they want and the maps they avoid. Agent pools follow, then one card for each map with their utility setups and where the Operator stands. It ends with empty lines for our own plan. "One page" holds the keys, the pools and those lines.
 
 ## Numbers
 
@@ -179,7 +179,7 @@ One look per job, the same in both apps. The files are the same in the two repos
 | One more thing beside the answer | `PictureTile` | a small name, a title with a chevron, a number, its picture on the right half |
 | A few things with a picture and one share | `PhotoTile` | the picture under a dark cover, the name, the number, a 4 px bar |
 | Things to choose from | `PickTiles` | a picture, a name, a share, a 4 px bar at the bottom edge |
-| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px bar of pixels on a scale from 0 to 100% |
+| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px bar on a scale from 0 to 100% |
 | Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right, in the colours of the legend on every page |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
 | The one share a card is about | `Squares` | an outlined card: the percent, the league average in words, five squares, one for every 20%, the last one filled in part, so 8% and 16% look different; under them a thin bar (`LineBar`) against the average, the line, and one word for it |
@@ -256,9 +256,13 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark`): a thin ring wi
 
 ## Decoration
 
+Picture first. A card shows a picture, one verb or label, one name and one number. A sentence that explains it goes into the tooltip of its title (`said` in `Hero`, `why` in a key), and the line under a page title does too once a team is open.
+
 No gradients as decoration, no glass or blur, no glow but one (see below), no purple accent, no sparkle icons. An icon earns its place: it replaces a word or helps to find one. Our own 9 by 9 pixel glyphs belong in blocks, never in the background. No logos, frames, fonts, icons or sounds of the game.
 
-Micrographics are small technical marks: the code of the last games (`FormCode`) and the corner marks of a map (`marks`). They stay at the edge, they are few, and what they say is true: no made-up codes, serial numbers or coordinates.
+Pixels are an accent, not a texture. They live in four places: the page head, the heatmaps with their maps, the small glyphs, and the sign with its winter scene. Charts, tiles and pictures stay clean.
+
+There is one micrographic, the code of the last games (`FormCode`), in the page head and on the cover of the report. What it says is true: no made-up codes, serial numbers or coordinates.
 
 One glow for each page: the name in its answer (`stands-out`), in a tile with an accent border, or what to press next (`glows`). Nothing else glows, so the eye goes there first.
 

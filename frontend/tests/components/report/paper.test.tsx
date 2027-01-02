@@ -51,7 +51,7 @@ it('fades a bar built on fewer than 8 and names the unit in the singular', () =>
     </ul>,
   )
   const bars = container.querySelectorAll('.rp-bar i')
-  expect([...bars].map((b) => b.className)).toEqual(['dots opacity-few', 'dots'])
+  expect([...bars].map((b) => b.className)).toEqual(['opacity-few', ''])
   expect(container.textContent).toContain('1/1 round')
 })
 

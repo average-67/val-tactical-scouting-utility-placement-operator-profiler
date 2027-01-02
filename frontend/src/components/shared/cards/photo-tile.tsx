@@ -31,7 +31,6 @@ const LOOK =
   'relative isolate grid h-full w-full content-end overflow-hidden rounded-md border p-3 text-left focus-visible:outline-2 focus-visible:outline-ring'
 const PHOTO =
   'bg-black text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)] [--accent-text:var(--accent-photo)] [--bar:var(--accent-photo)] [--track:rgb(255_255_255/0.25)] [--muted-foreground:rgb(255_255_255/0.8)]'
-const SHADE = 'shade-d [--dot:0.1875rem]'
 
 type PhotoFigureProps = Pick<PhotoTileProps, 'value' | 'sample'> & { counted?: string }
 
@@ -58,7 +57,7 @@ export function PhotoTile(props: PhotoTileProps) {
   const inner = (
     <>
       {art}
-      <span className={cn('-m-3 grid p-3 pt-7', !plain && SHADE)}>
+      <span className={cn('-m-3 grid p-3 pt-7', !plain && 'shade-d')}>
         {above && <span className="text-caption text-muted-foreground">{above}</span>}
         <span className="leading-5 font-semibold break-words">
           <GoLink go={go} whole>

@@ -1,12 +1,20 @@
 import type { MapRecord, OperatorTimingOut, SheetMap } from '@/api/generated'
-import { abilityTitle } from '@/lib/map/layer'
+import { abilityTitle, cellToUv } from '@/lib/map/layer'
 import type { Key } from '@/lib/report/key'
 import type { SheetPicks } from '@/lib/report/sheet-picks'
 import { mostBanned } from '@/lib/report/sheet-rows'
-import { rankOf, shareText, solid } from '@/lib/stats/shapes'
+import { rankOf, solid } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 
-export type PlanKey = Key & { map: string; ability?: string; operator?: boolean }
+type At = { u: number; v: number; count: number }
+
+export type PlanKey = Key & {
+  map: string
+  then?: string
+  agent?: string
+  ability?: string
+  at?: At[]
+}
 
 function mapKey(maps: SheetMap[], records: MapRecord[]): PlanKey[] {
   const pool = maps.map((m) => m.map)
@@ -20,12 +28,15 @@ function mapKey(maps: SheetMap[], records: MapRecord[]): PlanKey[] {
   return [
     {
       k: 'key:map',
-      title: `Ban ${mapTitle(best.map)}`,
+      verb: 'Ban',
+      title: mapTitle(best.map),
+      counts: 'They win there',
       why: 'Their best map: they won this many of the maps played there.',
-      plan: `Bring them to ${mapTitle(worst.map)}: they won ${shareText(worst.maps, 'maps')}.`,
       share: best.maps,
       unit: 'maps',
       map: best.map,
+      then: worst.map,
+      next: { note: 'Pick', title: mapTitle(worst.map), share: worst.maps },
     },
   ]
 }
@@ -38,15 +49,20 @@ function operatorKey({ operator: held }: SheetPicks, timing?: OperatorTimingOut)
   return [
     {
       k: 'key:operator',
-      title: `Stop ${who ? `${who}'s` : 'their'} Operator on ${mapTitle(held.map)}`,
-      why: 'They hold one this often there, more than on any other map.',
-      plan: place
-        ? `Smoke or flash ${place} first: on defence it stands there most at ${early.start_s} to ${early.end_s} s.`
-        : 'Smoke or flash before anyone peeks.',
+      verb: 'Smoke',
+      title: place ? `${place}, ${mapTitle(held.map)}` : mapTitle(held.map),
+      counts: `${who ?? 'They'} with the Operator`,
+      why: 'They hold an Operator this often there, more than on any other map. The marks are where it stands first on defence.',
       share: held.hold,
       unit: 'rounds',
       map: held.map,
-      operator: true,
+      at: early?.cells.map((c) => ({
+        ...cellToUv(c.cell, timing!.layer.grid),
+        count: c.rounds.count,
+      })),
+      ...(early && {
+        next: { note: 'Most there', title: `${early.start_s} to ${early.end_s} s` },
+      }),
     },
   ]
 }
@@ -56,13 +72,17 @@ const utilityKey = ({ defence: d }: SheetPicks): PlanKey[] =>
     ? [
         {
           k: 'key:utility',
-          title: `Avoid ${d.callout} on ${mapTitle(d.map)}`,
+          verb: 'Avoid',
+          title: `${d.callout}, ${mapTitle(d.map)}`,
+          counts: 'Defence rounds',
           why: `${capitalise(d.agent)}'s ${abilityTitle(d.ability).toLowerCase()} is there in this many of the defence rounds ${capitalise(d.agent)} plays.`,
-          plan: 'Have an attack ready that does not go through it.',
           share: d.rounds,
           unit: 'rounds',
           map: d.map,
+          agent: d.agent,
           ability: d.ability,
+          at: [{ ...cellToUv(d.cell), count: d.rounds.count }],
+          next: { note: capitalise(d.agent), title: abilityTitle(d.ability) },
         },
       ]
     : []

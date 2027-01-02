@@ -109,11 +109,14 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
           ...stat('Rounds won', own?.maps.find((m) => m.map === main.map)?.rounds, 'rounds'),
         ]
       }
-    >
-      {main
-        ? `The map ${name(team)} ${pick ? 'picks' : 'bans'} most.${pick && ban ? ` ${mapTitle(ban.map)} is what they take away.` : ''}`
-        : none.why}
-    </Hero>,
+      said={
+        <>
+          {main
+            ? `The map ${name(team)} ${pick ? 'picks' : 'bans'} most.${pick && ban ? ` ${mapTitle(ban.map)} is what they take away.` : ''}`
+            : none.why}
+        </>
+      }
+    />,
     ...side.map((s) => (
       <PictureTile
         key={s.key}

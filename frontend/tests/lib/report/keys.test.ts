@@ -37,23 +37,31 @@ it('bans their best map and steers to their worst one that they do not ban thems
     record('haven', 1, 1),
   ]
   const [key] = keysOf(maps, records)
-  expect(key).toMatchObject({ title: 'Ban Split', share: rate(15, 20), unit: 'maps' })
-  expect(key!.plan).toBe('Bring them to Ascent: they won 39% (7/18 maps).')
+  expect(key).toMatchObject({ verb: 'Ban', title: 'Split', share: rate(15, 20), unit: 'maps' })
+  expect(key!.next).toEqual({ note: 'Pick', title: 'Ascent', share: rate(7, 18) })
 })
 
 it('names the holder, the map and the place of the Operator', () => {
   const maps = [map('ascent', { operator: { hold: rate(20, 80), main_holder: 'OXY' } })]
   const timing = {
-    windows: [{ start_s: 0, end_s: 20, cells: [{ callout: 'B Site' }] }],
+    layer: { grid: 72 },
+    windows: [
+      { start_s: 0, end_s: 20, cells: [{ cell: 0, callout: 'B Site', rounds: rate(5, 9) }] },
+    ],
   } as unknown as OperatorTimingOut
   const [key] = keysOf(maps, [], timing)
-  expect(key!.title).toBe("Stop OXY's Operator on Ascent")
-  expect(key!.plan).toContain('B Site')
-  expect(keysOf(maps)[0]!.plan).toBe('Smoke or flash before anyone peeks.')
+  expect(key).toMatchObject({
+    title: 'B Site, Ascent',
+    counts: 'OXY with the Operator',
+    next: { note: 'Most there', title: '0 to 20 s' },
+  })
+  expect(key!.at).toHaveLength(1)
+  expect(keysOf(maps)[0]).toMatchObject({ title: 'Ascent', at: undefined })
 })
 
 it('names the place their most repeated defence utility holds', () => {
   const spot = {
+    cell: 0,
     callout: 'B Main',
     side: 'defender',
     agent: 'viper',
@@ -61,7 +69,7 @@ it('names the place their most repeated defence utility holds', () => {
     rounds: rate(70, 71),
   }
   const [key] = keysOf([map('lotus', { defaults: [spot] })])
-  expect(key).toMatchObject({ title: 'Avoid B Main on Lotus', share: rate(70, 71) })
+  expect(key).toMatchObject({ title: 'B Main, Lotus', share: rate(70, 71) })
   expect(key!.why).toContain("Viper's toxic screen")
   expect(keysOf([map('lotus')])).toEqual([])
 })

@@ -14,9 +14,9 @@ type SquareRowProps = { share: ShareValue; look: string; className: string }
 export const SquareRow = ({ share, look, className }: SquareRowProps) => (
   <span aria-hidden data-bar="" className={cn('flex', className)}>
     {Array.from({ length: SQUARES }, (_, square) => (
-      <span key={square} className="size-6 led">
+      <span key={square} className="size-6 rounded-xs bg-track">
         <span
-          className={cn('block h-full dots', look, isSmall(share) && 'opacity-few')}
+          className={cn('block h-full rounded-[inherit]', look, isSmall(share) && 'opacity-few')}
           style={{ clipPath: `inset(0 ${100 - 100 * filledOf(pct(share), square)}% 0 0)` }}
         />
       </span>

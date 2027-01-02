@@ -54,6 +54,7 @@ export type HeroProps = {
   art?: ReactNode
   labels?: ReactNode[]
   stats?: HeroStat[]
+  said?: ReactNode
   actions?: { label: string; to: ReturnType<typeof teamTarget> }[]
   children?: ReactNode
 }
@@ -72,151 +73,163 @@ export const Hero = ({
   art,
   labels = [],
   stats = [],
+  said,
   actions = [],
   children,
-}: HeroProps) => (
-  <Block
-    mark={mark}
-    title={title}
-    lead={lead}
-    sub={sub}
-    aside={
-      aside && <span className="sm:rounded-sm sm:bg-background/80 sm:px-2 sm:py-0.5">{aside}</span>
-    }
-    className="turns relative isolate overflow-x-clip border-brand/60 not-print:[content-visibility:visible]"
-    art={
-      <>
-        <div className="absolute inset-0 overflow-hidden rounded-lg">
-          {ground && (
-            <img
-              src={ground}
-              alt=""
-              fetchPriority="high"
-              className={cn(
-                'turn drift absolute inset-y-0 right-0 h-full w-1/2 [--by:0deg] object-cover fade-r object-[40%_25%] max-sm:opacity-20',
-                figure || art ? 'opacity-45' : 'opacity-85',
-              )}
-            />
-          )}
-          {art && (
-            <div className="absolute inset-y-0 right-0 w-1/2 fade-r max-sm:opacity-20">{art}</div>
-          )}
-        </div>
-        {figure && (
-          <div className="pointer-events-none absolute inset-x-0 -top-12 bottom-0 sm:left-1/2 sm:fade-r sm:[--dot:0.25rem]">
-            <img
-              key={figure}
-              src={figure}
-              alt=""
-              fetchPriority="high"
-              className="stand turn lean absolute -right-40 origin-bottom [--by:2deg] [--lean:-14deg] bottom-0 h-[calc((100%-3rem)*1.08)] max-h-[31rem] max-w-none max-sm:opacity-20 md:max-xl:right-6 @2xl:-right-14"
-            />
+}: HeroProps) => {
+  const numbers = stats.length + actions.length > 0
+  return (
+    <Block
+      mark={mark}
+      title={title}
+      lead={(numbers && said) || lead}
+      sub={numbers && said ? [lead, sub].filter(Boolean).join(' ') : sub}
+      aside={
+        aside && (
+          <span className="sm:rounded-sm sm:bg-background/80 sm:px-2 sm:py-0.5">{aside}</span>
+        )
+      }
+      className="turns relative isolate overflow-x-clip border-brand/60 not-print:[content-visibility:visible]"
+      art={
+        <>
+          <div className="absolute inset-0 overflow-hidden rounded-lg">
+            {ground && (
+              <img
+                src={ground}
+                alt=""
+                fetchPriority="high"
+                className={cn(
+                  'turn drift absolute inset-y-0 right-0 h-full w-1/2 [--by:0deg] object-cover fade-r object-[40%_25%] max-sm:opacity-20',
+                  figure || art ? 'opacity-45' : 'opacity-85',
+                )}
+              />
+            )}
+            {art && (
+              <div className="absolute inset-y-0 right-0 w-1/2 fade-r max-sm:opacity-20">{art}</div>
+            )}
           </div>
-        )}
-      </>
-    }
-  >
-    <div className="relative flex h-full flex-col">
-      <div className="flex max-w-[17rem] grow flex-col items-start @xl:max-w-[24rem]">
-        <p className="stands-out font-heading text-answer font-bold tracking-heading text-balance break-words">
-          {name}
-        </p>
-        {(note || test) && (
-          <p className="mt-2 text-label text-muted-foreground">
-            {withCounts(note)}
-            {test && <span className="whitespace-nowrap">&nbsp;{test}</span>}
+          {figure && (
+            <div className="pointer-events-none absolute inset-x-0 -top-12 bottom-0 sm:left-1/2 sm:fade-r">
+              <img
+                key={figure}
+                src={figure}
+                alt=""
+                fetchPriority="high"
+                className="stand turn lean absolute -right-40 origin-bottom [--by:2deg] [--lean:-14deg] bottom-0 h-[calc((100%-3rem)*1.08)] max-h-[31rem] max-w-none max-sm:opacity-20 md:max-xl:right-6 @2xl:-right-14"
+              />
+            </div>
+          )}
+        </>
+      }
+    >
+      <div className="relative flex h-full flex-col">
+        <div className="flex max-w-[17rem] grow flex-col items-start @xl:max-w-[24rem]">
+          <p className="stands-out font-heading text-answer font-bold tracking-heading text-balance break-words">
+            {name}
           </p>
-        )}
-        {children && (
-          <div data-attn="verdict" className="mt-4 text-section leading-6 font-medium text-pretty">
-            {children}
-          </div>
-        )}
-        {stats.length > 0 && (
-          <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-[auto_auto]">
-            {stats.map((s) => {
-              const about = statTip(s.label, s)
-              return (
-                <div
-                  key={s.label}
-                  {...tipOn(about)}
-                  tabIndex={about ? 0 : undefined}
-                  className="row-span-2 grid grid-cols-1 grid-rows-subgrid gap-y-1 border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <dt className="text-label font-medium">{s.label}</dt>
-                  <dd>
-                    <span className="flex flex-wrap items-baseline gap-x-1.5">
-                      <span
-                        className={cn(
-                          'flex min-w-0 gap-x-2.5',
-                          !!s.trend && 'w-full',
-                          lookOf(s.label, s, true),
+          {(note || test) && (
+            <p className="mt-2 text-label text-muted-foreground">
+              {withCounts(note)}
+              {test && <span className="whitespace-nowrap">&nbsp;{test}</span>}
+            </p>
+          )}
+          {(children || (said && !numbers)) && (
+            <div
+              data-attn="verdict"
+              className="mt-4 text-section leading-6 font-medium text-pretty"
+            >
+              {children || said}
+            </div>
+          )}
+          {stats.length > 0 && (
+            <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-[auto_auto]">
+              {stats.map((s) => {
+                const about = statTip(s.label, s)
+                return (
+                  <div
+                    key={s.label}
+                    {...tipOn(about)}
+                    tabIndex={about ? 0 : undefined}
+                    className="row-span-2 grid grid-cols-1 grid-rows-subgrid gap-y-1 border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <dt className="text-label font-medium">{s.label}</dt>
+                    <dd>
+                      <span className="flex flex-wrap items-baseline gap-x-1.5">
+                        <span
+                          className={cn(
+                            'flex min-w-0 gap-x-2.5',
+                            !!s.trend && 'w-full',
+                            lookOf(s.label, s, true),
+                          )}
+                        >
+                          <TileNumber few={s.few} test={s.test}>
+                            {s.value}
+                          </TileNumber>
+                          {s.trend}
+                        </span>
+                        {s.word && <span className="xn">{s.word}</span>}
+                        {isBeside(s.league) && (
+                          <span className="text-label text-muted-foreground">
+                            {withLeague(s.league)}
+                          </span>
                         )}
-                      >
-                        <TileNumber few={s.few} test={s.test}>
-                          {s.value}
-                        </TileNumber>
-                        {s.trend}
                       </span>
-                      {s.word && <span className="xn">{s.word}</span>}
-                      {isBeside(s.league) && (
-                        <span className="text-label text-muted-foreground">
-                          {withLeague(s.league)}
+                      {s.sample && (
+                        <span
+                          className={cn(
+                            'xn block leading-4',
+                            countOf(s.value, s.sample) && 'count',
+                          )}
+                        >
+                          {s.sample}
                         </span>
                       )}
-                    </span>
-                    {s.sample && (
-                      <span
-                        className={cn('xn block leading-4', countOf(s.value, s.sample) && 'count')}
-                      >
-                        {s.sample}
-                      </span>
-                    )}
-                    {s.league && !isBeside(s.league) && (
-                      <span className="xn block leading-4">{withLeague(s.league)}</span>
-                    )}
-                  </dd>
-                </div>
-              )
-            })}
-          </dl>
-        )}
-        {actions.length > 0 && (
-          <div className={cn('flex flex-wrap gap-2 pt-6', stats.length === 0 && 'mt-auto')}>
-            {actions.map((a, i) => (
-              <Link
-                key={a.label}
-                {...a.to}
-                className={cn(
-                  buttonVariants({ variant: i ? 'outline' : 'default', size: 'touch' }),
-                  i === 0 && 'glows',
-                )}
-              >
-                {a.label}
-              </Link>
+                      {s.league && !isBeside(s.league) && (
+                        <span className="xn block leading-4">{withLeague(s.league)}</span>
+                      )}
+                    </dd>
+                  </div>
+                )
+              })}
+            </dl>
+          )}
+          {actions.length > 0 && (
+            <div className={cn('flex flex-wrap gap-2 pt-6', stats.length === 0 && 'mt-auto')}>
+              {actions.map((a, i) => (
+                <Link
+                  key={a.label}
+                  {...a.to}
+                  className={cn(
+                    buttonVariants({ variant: i ? 'outline' : 'default', size: 'touch' }),
+                    i === 0 && 'glows',
+                  )}
+                >
+                  {a.label}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+        {labels.length > 0 && (
+          <ul
+            className={cn(
+              'flex flex-wrap gap-2 pt-5 text-label font-medium sm:absolute sm:-right-(--g) sm:-bottom-(--g) sm:grid sm:w-[calc(0.6*(100%+2*var(--g)))] sm:gap-0 sm:pb-3',
+              labels.length > 1
+                ? 'sm:grid-cols-2 sm:justify-items-center sm:pr-[1%] sm:pl-[19%]'
+                : 'sm:justify-items-end sm:pr-3',
+            )}
+          >
+            {labels.map((label, i) => (
+              <li key={i} className="w-fit rounded-sm bg-background/80 px-2 py-0.5">
+                {label}
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
-      {labels.length > 0 && (
-        <ul
-          className={cn(
-            'flex flex-wrap gap-2 pt-5 text-label font-medium sm:absolute sm:-right-(--g) sm:-bottom-(--g) sm:grid sm:w-[calc(0.6*(100%+2*var(--g)))] sm:gap-0 sm:pb-3',
-            labels.length > 1
-              ? 'sm:grid-cols-2 sm:justify-items-center sm:pr-[1%] sm:pl-[19%]'
-              : 'sm:justify-items-end sm:pr-3',
-          )}
-        >
-          {labels.map((label, i) => (
-            <li key={i} className="w-fit rounded-sm bg-background/80 px-2 py-0.5">
-              {label}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  </Block>
-)
+    </Block>
+  )
+}
 
 type AccentProps = { children: string }
 
@@ -308,7 +321,7 @@ export const PictureTile = ({ name, call, tag, on, children }: PictureTileProps)
         <div
           aria-hidden
           className={cn(
-            'absolute inset-y-0 right-0 -z-10 w-1/2 fade-r [--dot:0.375rem] opacity-80',
+            'absolute inset-y-0 right-0 -z-10 w-1/2 fade-r opacity-80',
             call.page && 'transition-opacity group-hover/tile:opacity-100',
           )}
         >

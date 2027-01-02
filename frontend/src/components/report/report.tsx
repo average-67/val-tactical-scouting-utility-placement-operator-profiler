@@ -140,7 +140,7 @@ export function Cover({
     <section className="rp-cover">
       <header className="rp-head">
         {hero && picture && (
-          <div className="rp-hero fade-r" aria-hidden>
+          <div className="rp-hero scatter-r" aria-hidden>
             {hero}
           </div>
         )}

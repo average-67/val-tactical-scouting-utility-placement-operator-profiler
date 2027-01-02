@@ -18,9 +18,9 @@ export function Rate({ share, unit, value }: RateProps) {
       <b>{big}</b>
       <span>{value && count === total ? unitCount(total, unit) : xOfN(share, unit)}</span>
       {!value && (
-        <span className="rp-bar led" aria-hidden>
+        <span className="rp-bar" aria-hidden>
           <i
-            className={cn('dots', isFaded(share) && 'opacity-few')}
+            className={isFaded(share) ? 'opacity-few' : undefined}
             style={{ width: `${(100 * count) / total}%` }}
           />
         </span>
@@ -58,7 +58,8 @@ export function Tile({
   unit = 'rounds',
   drag,
   link,
-}: TileLook & { k: string }) {
+  children,
+}: TileLook & { k: string; children?: ReactNode }) {
   return (
     <KeptTile
       k={k}
@@ -79,9 +80,51 @@ export function Tile({
         sub && <span className="rp-note">{sub}</span>
       )}
       {rate && <Rate share={rate} unit={unit} value={value} />}
+      {children}
     </KeptTile>
   )
 }
+
+type PlusProps = {
+  icon?: ReactNode
+  note?: string
+  text: string
+  share?: ShareValue
+  unit?: string
+}
+
+export const Plus = ({ icon, note, text, share, unit }: PlusProps) => (
+  <span className="rp-plus">
+    {icon}
+    <span>
+      {note && <small>{note}</small>}
+      {text}
+    </span>
+    {share && (
+      <span>
+        <b>{percentText(share)}</b>
+        <small>{xOfN(share, unit)}</small>
+      </span>
+    )}
+  </span>
+)
+
+export type Mini = { key: string; icon: ReactNode; share: ShareValue; off?: boolean }
+
+type StripProps = { note?: string; items: Mini[] }
+
+export const Strip = ({ note, items }: StripProps) =>
+  items.length > 0 && (
+    <ul className="rp-strip">
+      {note && <li className="rp-says">{note}</li>}
+      {items.map(({ key, icon, share, off }) => (
+        <li key={key} className={cn(off && 'rp-off')}>
+          <span>{icon}</span>
+          {share.count}/{share.total}
+        </li>
+      ))}
+    </ul>
+  )
 
 type TilesProps = { children: ReactNode }
 

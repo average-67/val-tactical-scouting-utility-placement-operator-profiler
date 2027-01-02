@@ -1,4 +1,4 @@
-import type { Player, SheetMap, Share } from '@/api/generated'
+import type { MapRecord, Player, SheetMap, Share, VetoStep } from '@/api/generated'
 import type { BlockRow } from '@/lib/report/csv'
 import type { ReadyLayout } from '@/lib/report/layouts'
 import { abilityTitle } from '@/lib/map/layer'
@@ -25,21 +25,78 @@ export const metersOf = (m: SheetMap): MeterRow[] =>
 export const mostBanned = (maps: SheetMap[]) =>
   maps.toSorted((a, b) => (b.veto?.bans.count ?? 0) - (a.veto?.bans.count ?? 0))
 
-export const vetoRows = (maps: SheetMap[]): BlockRow[] =>
-  mostBanned(maps).flatMap((m) =>
-    live(m.veto?.bans)
-      ? [{ keys: [`veto:${m.map}`], item: mapTitle(m.map), share: m.veto?.bans, unit: 'series' }]
+type Tags = { team: string; opponent?: string }
+
+export type OrderStep = { k: string; label: string; map: string; ban: boolean; share?: Share }
+
+export const orderOf = (order: VetoStep[], { team, opponent = 'They' }: Tags): OrderStep[] =>
+  order.map(({ step, who, action, map, rate }) => ({
+    k: `step:${step}`,
+    label: who === 'both' ? 'Decider' : `${who === 'team' ? team : opponent} ${action}`,
+    map,
+    ban: action === 'ban',
+    ...(who !== 'both' && live(rate) && { share: rate }),
+  }))
+
+export type Wish = { map: string; ban: boolean; picks: Share; bans: Share; won?: Share }
+
+export function wishesOf(maps: SheetMap[], records: MapRecord[] = []) {
+  const all: Wish[] = maps.flatMap(({ map, veto }) =>
+    veto && live(veto.bans)
+      ? [
+          {
+            map,
+            ban: veto.bans.count > veto.picks.count,
+            picks: veto.picks,
+            bans: veto.bans,
+            won: records.find((r) => r.map === map && live(r.maps))?.maps,
+          },
+        ]
       : [],
   )
+  const gap = (w: Wish) => Math.abs(w.picks.count - w.bans.count)
+  const sorted = all.toSorted((a, b) => gap(b) - gap(a))
+  return { wants: sorted.filter((w) => !w.ban), avoids: sorted.filter((w) => w.ban) }
+}
+
+export const vetoRows = (order: OrderStep[], wishes: ReturnType<typeof wishesOf>): BlockRow[] => [
+  ...order.map((s) => ({
+    keys: [s.k],
+    list: 'order',
+    item: mapTitle(s.map),
+    itemKey: `${s.k}:name`,
+    detail: [{ k: `${s.k}:label`, text: s.label }],
+    share: s.share,
+    unit: 'series',
+  })),
+  ...[...wishes.wants, ...wishes.avoids].flatMap((w) =>
+    (
+      [
+        ['Picked', w.picks, 'series'],
+        ['Banned', w.bans, 'series'],
+        ['Won', w.won, 'maps'],
+      ] as const
+    ).flatMap(([detail, share, unit]) =>
+      share
+        ? [{ keys: [`veto:${w.map}`], list: 'wishes', item: mapTitle(w.map), detail, share, unit }]
+        : [],
+    ),
+  ),
+]
+
+const BESIDE = 3
+export const poolOf = (p: Player) => p.agents.filter((a) => a.games.count > 0).slice(0, 1 + BESIDE)
 
 export const lineupRows = (lineup: Player[]): BlockRow[] =>
-  lineup.map((p) => ({
-    keys: [`player:${p.name}`],
-    item: p.name,
-    detail: p.agents[0] && capitalise(p.agents[0].agent),
-    share: p.agents[0]?.games,
-    unit: 'maps',
-  }))
+  lineup.flatMap((p) =>
+    poolOf(p).map((a) => ({
+      keys: [`player:${p.name}`],
+      item: p.name,
+      detail: capitalise(a.agent),
+      share: a.games,
+      unit: 'maps',
+    })),
+  )
 
 export const mapRows = (m: SheetMap): BlockRow[] => [
   ...(m.comp?.comp?.length
@@ -71,8 +128,7 @@ export const layoutsOf = (ids: string[]): ReadyLayout[] => {
     {
       id: 'veto',
       label: 'Veto',
-      sections: ['veto', ...maps, 'notes'],
-      size: Object.fromEntries(maps.map((id) => [id, 2])),
+      sections: ['veto', 'lineup', ...maps, 'notes'],
     },
   ]
 }

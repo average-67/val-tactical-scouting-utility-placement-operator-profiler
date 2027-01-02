@@ -1,4 +1,5 @@
-import { type ReactNode, useContext, useMemo } from 'react'
+import { Ban, Check } from 'lucide-react'
+import { Fragment, type ReactNode, useContext, useMemo } from 'react'
 import type { SheetMap } from '@/api/generated'
 import { useMapsOperator, Weapon } from '@/api/generated'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
@@ -16,10 +17,17 @@ import { abilityTitle, cells, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
-import { type MeterRow, metersOf, mostBanned, setupKey } from '@/lib/report/sheet-rows'
-import { live } from '@/lib/stats/shapes'
+import {
+  type MeterRow,
+  metersOf,
+  type OrderStep,
+  poolOf,
+  setupKey,
+  type Wish,
+  wishesOf,
+} from '@/lib/report/sheet-rows'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
-import { Rate, Tile, Tiles } from './sheet-tiles'
+import { Rate, Strip, Tile, Tiles } from './sheet-tiles'
 import { EditorCtx } from '@/components/report/editor/dnd'
 import { DragChip, Ed, KeptTile, SheetTitle, TileList } from '@/components/report/editor/kept'
 import { MapArt } from './sheet-model'
@@ -33,7 +41,7 @@ export function LineupSection({ title, holder }: LineupSectionProps) {
       <SheetTitle text={title} />
       <Tiles>
         {lineup.map((p) => {
-          const main = p.agents[0]
+          const [main, ...others] = poolOf(p)
           return (
             <Tile
               key={p.name}
@@ -41,7 +49,7 @@ export function LineupSection({ title, holder }: LineupSectionProps) {
               art={main && <img src={portrait(main.agent)} alt="" />}
               icon={
                 p.name === holder && (
-                  <img src={weaponImage(Weapon.operator)} alt="Operator" className="h-5 w-auto" />
+                  <img src={weaponImage(Weapon.operator)} alt="Operator" className="h-3 w-auto" />
                 )
               }
               label={main && capitalise(main.agent)}
@@ -49,15 +57,21 @@ export function LineupSection({ title, holder }: LineupSectionProps) {
               rate={main?.games}
               unit="maps"
               link={player(p.name)}
-            />
+            >
+              <Strip
+                items={others.map((a) => ({
+                  key: a.agent,
+                  icon: <AgentIcon name={capitalise(a.agent)} size={32} />,
+                  share: a.games,
+                }))}
+              />
+            </Tile>
           )
         })}
       </Tiles>
     </div>
   )
 }
-
-type VetoSectionProps = { maps: SheetMap[] }
 
 type ScreenPictureProps = { go: Go; label: string; children: ReactNode }
 
@@ -70,28 +84,83 @@ function ScreenPicture({ go, label, children }: ScreenPictureProps) {
   )
 }
 
-export function VetoSection({ maps }: VetoSectionProps) {
+type WishTileProps = { w: Wish }
+
+function WishTile({ w }: WishTileProps) {
   const links = useLinks()
+  const name = mapTitle(w.map)
   return (
-    <div className="rp-block">
-      <SheetTitle text="Map bans" />
-      <Tiles>
-        {mostBanned(maps)
-          .filter((m) => m.veto && live(m.veto.bans))
-          .map((m) => (
-            <Tile
-              key={m.map}
-              k={`veto:${m.map}`}
-              art={<MapArt map={m.map} />}
-              ban={!!m.veto?.bans.count}
-              name={mapTitle(m.map)}
-              drag={{ name: mapTitle(m.map), kind: SlotKind.map }}
-              rate={m.veto?.bans}
-              unit="series"
-              link={links.map(m.map)}
-            />
-          ))}
-      </Tiles>
+    <Tile
+      k={`veto:${w.map}`}
+      art={<MapArt map={w.map} />}
+      ban={w.ban}
+      name={name}
+      sub={w.won && 'Won'}
+      drag={{ name, kind: SlotKind.map }}
+      rate={w.won}
+      unit="maps"
+      link={links.map(w.map)}
+    >
+      <Strip
+        items={[
+          { key: 'picks', icon: <Check aria-label="Picked" className={ICON} />, share: w.picks },
+          { key: 'bans', icon: <Ban aria-label="Banned" className={ICON} />, share: w.bans },
+        ]}
+      />
+    </Tile>
+  )
+}
+
+const ICON = 'size-4'
+
+type VetoSectionProps = {
+  title: string
+  tag: string
+  order: OrderStep[]
+  wishes: ReturnType<typeof wishesOf>
+}
+
+export function VetoSection({ title, tag, order, wishes }: VetoSectionProps) {
+  const links = useLinks()
+  const lists = [
+    { k: 'wants', text: `${tag} want`, maps: wishes.wants },
+    { k: 'avoids', text: `${tag} avoid`, maps: wishes.avoids },
+  ]
+  return (
+    <div className="rp-block rp-flow">
+      <SheetTitle text={title} />
+      {order.length > 0 && (
+        <>
+          <Ed k="order" text="Likely order" as="h3" className="mt-3 font-semibold" />
+          <Tiles>
+            {order.map((s) => (
+              <Tile
+                key={s.k}
+                k={s.k}
+                art={<MapArt map={s.map} />}
+                ban={s.ban}
+                label={s.label}
+                name={mapTitle(s.map)}
+                rate={s.share}
+                unit="series"
+                link={links.map(s.map)}
+              />
+            ))}
+          </Tiles>
+        </>
+      )}
+      {lists
+        .filter((l) => l.maps.length > 0)
+        .map((l) => (
+          <Fragment key={l.k}>
+            <Ed k={l.k} text={l.text} as="h3" className="mt-4 font-semibold" />
+            <Tiles>
+              {l.maps.map((w) => (
+                <WishTile key={w.map} w={w} />
+              ))}
+            </Tiles>
+          </Fragment>
+        ))}
     </div>
   )
 }

@@ -17,7 +17,7 @@ export function TrendLine({ values, floor = 0 }: TrendLineProps) {
       data-bar=""
       viewBox={`0 0 ${WIDE} ${HIGH}`}
       preserveAspectRatio="none"
-      className="wipes h-6 w-20 min-w-0 self-end dots-up"
+      className="wipes h-6 w-20 min-w-0 self-end"
     >
       <path d={`${line.join('')}V${HIGH}H0Z`} className="fill-current" />
     </svg>

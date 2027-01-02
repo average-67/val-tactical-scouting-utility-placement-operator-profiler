@@ -11,6 +11,7 @@ import {
 } from '@/api/generated'
 import { Hero } from '@/components/shared/cards/hero'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { MapArt } from '@/components/shared/pictures/map-image'
 import { MapName } from '@/components/shared/layout/names'
 import { ShareIcon } from '@/components/shared/charts/share'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -104,7 +105,7 @@ export function useNextMap(them: string, us: string, window: string) {
     map,
     note,
     test,
-    first: ban && mapTitle(ban.map),
+    ban,
     pick: !!pick,
     early,
     record,
@@ -112,6 +113,7 @@ export function useNextMap(them: string, us: string, window: string) {
 }
 
 export function useWaits(team: string, window: string) {
+  const { row } = useAccuracyRows()
   const us = useUs(team)
   const next = useNextMap(team, us ?? '', window)
   const { pending, operator, trap } = useWaiting(team, next.map, window)
@@ -119,6 +121,21 @@ export function useWaits(team: string, window: string) {
   return [
     ...(operator ? [{ name: 'Expect', call: operator }] : []),
     ...(trap ? [{ name: 'Clear', call: trap }] : []),
+    ...(next.ban?.rate
+      ? [
+          {
+            name: 'They ban first',
+            call: {
+              id: 'ban',
+              page: vetoTarget(team, { vs: us, window }),
+              title: mapTitle(next.ban.map),
+              ...numberOf(next.ban.rate, 'series'),
+              ground: <MapArt map={next.ban.map} />,
+              test: <HoldsUp row={row(AccuracyKind.veto_first_ban)} />,
+            },
+          },
+        ]
+      : []),
   ]
 }
 
@@ -127,7 +144,7 @@ type PlanProps = { them: string; us?: string; window: string }
 function Plan({ them, us, window }: PlanProps) {
   const { name } = useTeamList()
   const next = useNextMap(them, us ?? '', window)
-  const { map, note, test, first, pick, early, record } = next
+  const { map, note, test, ban, pick, early, record } = next
   const { pending, operator, forward, spot, trap } = useWaiting(them, map, window)
   if (next.pending || pending)
     return <Skeleton role="status" aria-label="Loading" className="h-105" />
@@ -140,7 +157,7 @@ function Plan({ them, us, window }: PlanProps) {
   ].filter(Boolean)
   const text = [
     early,
-    pick && first && `First ban: ${first}.`,
+    pick && ban && `First ban: ${mapTitle(ban.map)}.`,
     waits.length > 0 && `When you attack: ${waits.join(', ')}.`,
   ]
     .filter(Boolean)
@@ -172,8 +189,7 @@ function Plan({ them, us, window }: PlanProps) {
             ]
           : []
       }
-    >
-      {text}
-    </Hero>
+      said={text}
+    />
   )
 }

@@ -182,7 +182,7 @@ export function CallAgents({ replay, series, matches, team, vs }: CallAgentsProp
             key={turn.map.map}
             src={splash(turn.map.map)}
             alt=""
-            className="stage-in absolute inset-0 -z-20 size-full object-cover opacity-25 fade-u [--dot:1rem]"
+            className="stage-in absolute inset-0 -z-20 size-full object-cover opacity-25 fade-u"
           />
           <h3 aria-live="polite" className="text-kpi font-bold">
             Who does {turn.player} play on {mapTitle(turn.map.map)}?

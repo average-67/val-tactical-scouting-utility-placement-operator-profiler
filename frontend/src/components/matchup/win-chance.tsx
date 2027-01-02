@@ -1,3 +1,4 @@
+import { unitCount } from '@/lib/text/units'
 import { AccuracyKind, usePlayers, type WinEstimate } from '@/api/generated'
 import { kd, kdText } from '@/components/players/fights/fights-data'
 import { facing } from '@/components/shared/pictures/faces'
@@ -13,7 +14,16 @@ import { teamTarget, vetoTarget } from '@/lib/nav/nav'
 import { splash } from '@/lib/game/head-art'
 import { ALL_GAMES } from '@/lib/nav/window'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER, live, numberOf, percentOf, percentText, solid, xOfN } from '@/lib/stats/shapes'
+import {
+  GREY_UNDER,
+  live,
+  numberOf,
+  percentOf,
+  percentText,
+  solid,
+  xOfN,
+  sumShares,
+} from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 import type { MapPair } from './matchup-data'
 
@@ -65,22 +75,40 @@ export function WinChance({ w, team, opponent, window, map }: WinChanceProps) {
           number: `K/D ${kdText(best.totals)}`,
         })),
       )}
-      stats={records.map(({ slug, r }) => ({
-        label: `${name(slug)} won`,
-        ...numberOf(r, 'maps'),
-      }))}
+      stats={[
+        ...(ready
+          ? [
+              {
+                label: `${name(team)} to win`,
+                value: `${w.chance}%`,
+                test: !pending && <HoldsUp row={row(w.kind)} unit="maps" />,
+                tip: {
+                  title: `${name(team)} to win a map`,
+                  value: `${w.chance}%`,
+                  foot: [
+                    `${w.chance}%, ${unitCount(sumShares(records.map((x) => x.r)).total, 'maps')}: ${records.map(({ slug, r }) => `${r.total} of ${name(slug)}`).join(' and ')}.`,
+                  ],
+                },
+              },
+            ]
+          : []),
+        ...records.map(({ slug, r }) => ({
+          label: `${name(slug)} won`,
+          ...numberOf(r, 'maps'),
+        })),
+      ]}
       actions={[
         { label: 'Plan the maps', to: vetoTarget(team, search) },
         { label: 'Match report', to: teamTarget(team, 'report', { vs: opponent, window }) },
       ]}
-    >
-      <span className="block max-w-[17rem]">
-        {!ready
+      said={
+        !ready
           ? `Not enough maps to say how ${name(team)} would do against ${name(opponent)}. Each team needs 10.`
-          : `${close ? 'Both win about as many of their maps.' : `${name(a > b ? team : opponent)} wins more of its maps.`} Between them, our guess is about ${w.chance}% a map for ${name(team)}. `}
-        {ready && !pending && <HoldsUp row={row(w.kind)} unit="maps" />}
-      </span>
-    </Hero>
+          : close
+            ? 'Both win about as many of their maps.'
+            : `${name(a > b ? team : opponent)} wins more of its maps.`
+      }
+    />
   )
 }
 

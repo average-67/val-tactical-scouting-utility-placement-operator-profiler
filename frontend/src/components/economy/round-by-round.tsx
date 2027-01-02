@@ -63,10 +63,7 @@ function MapCard({ m }: { m: PlayedMap }) {
   const tag = options.find((o) => o.slug === m.against)?.tag ?? m.against.slice(0, 3)
   return (
     <li className="lift relative isolate flex flex-col gap-3 overflow-hidden rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong)">
-      <span
-        aria-hidden
-        className="absolute top-0 right-0 -z-10 h-24 w-3/5 fade-r [--dot:0.375rem] opacity-60"
-      >
+      <span aria-hidden className="absolute top-0 right-0 -z-10 h-24 w-3/5 fade-r opacity-60">
         <MapArt map={m.map} />
       </span>
       <span className="flex items-start justify-between gap-2">

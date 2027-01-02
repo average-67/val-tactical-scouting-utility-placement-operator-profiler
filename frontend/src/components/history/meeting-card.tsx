@@ -36,10 +36,7 @@ export function MeetingCard({ s, go, team }: MeetingCardProps) {
   return (
     <article className="group/match lift relative isolate h-full overflow-hidden rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong)">
       {art && (
-        <span
-          aria-hidden
-          className="absolute inset-y-0 right-0 -z-10 w-3/5 fade-r [--dot:0.375rem] opacity-60"
-        >
+        <span aria-hidden className="absolute inset-y-0 right-0 -z-10 w-3/5 fade-r opacity-60">
           {art}
         </span>
       )}

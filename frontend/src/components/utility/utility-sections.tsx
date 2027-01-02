@@ -113,16 +113,17 @@ export function UtilityHero({ v }: ViewProps) {
       ground={map && splash(map)}
       figure={who && portrait(who)}
       stats={spot && spotStats(spot)}
-    >
-      {spot ? (
-        `Expect ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()} at ${spot.callout} on ${sideWord(spot.side)}.`
-      ) : line ? (
-        <>
-          {line.lead} {line.rest}
-        </>
-      ) : (
-        'No ability here is placed often enough to name a favourite.'
-      )}
-    </Hero>
+      said={
+        spot ? (
+          `Expect ${capitalise(spot.agent)}'s ${abilityTitle(spot.ability).toLowerCase()} at ${spot.callout} on ${sideWord(spot.side)}.`
+        ) : line ? (
+          <>
+            {line.lead} {line.rest}
+          </>
+        ) : (
+          'No ability here is placed often enough to name a favourite.'
+        )
+      }
+    />
   )
 }

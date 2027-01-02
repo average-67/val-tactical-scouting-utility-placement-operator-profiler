@@ -106,7 +106,7 @@ function Money({ r, buys, most }: MoneyProps) {
       {[buys.team, buys.opponent].map(({ loadout }, i) => (
         <span
           key={looks[i]}
-          className={cn('opacity-70 dots-up', looks[i])}
+          className={cn('rounded-t-xs opacity-70', looks[i])}
           style={{ height: `${(100 * (loadout ?? 0)) / most}%` }}
         />
       ))}

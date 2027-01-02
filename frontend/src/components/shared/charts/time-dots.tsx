@@ -44,7 +44,7 @@ function Join({ dots, look, at, faded }: JoinProps) {
   return (
     <span
       className={cn(
-        'absolute top-1/2 h-bar -translate-y-1/2 dots',
+        'absolute top-1/2 h-bar -translate-y-1/2 rounded-full',
         own < league ? look : 'bg-muted-foreground',
         faded && 'opacity-few',
       )}
@@ -88,7 +88,7 @@ export function TimeDots({ rows, marks, format, label, titled }: TimeDotsProps) 
                 key={d.key}
                 {...tipOn(d.tip)}
                 className={cn(
-                  'absolute top-1/2 size-3 -translate-1/2',
+                  'absolute top-1/2 size-3 -translate-1/2 rounded-full',
                   lookOf(d.key),
                   r.few && d.key !== 'league' && 'opacity-few',
                 )}

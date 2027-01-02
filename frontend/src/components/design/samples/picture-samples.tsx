@@ -263,12 +263,12 @@ const Pixels = () => (
   <Spec
     title="A picture as pixels"
     part="PixelPicture"
-    use="Ground under data. It ends in squares that shrink, never in a smooth fade."
+    use="Ground under data. Only under a map and on the head of a page; its edge scatters into squares."
   >
     <PixelPicture
       src={HERO.ground ?? ''}
       pixels={96}
-      className="aspect-video w-full rounded-md object-cover fade-r"
+      className="aspect-video w-full rounded-md object-cover scatter-r"
     />
   </Spec>
 )

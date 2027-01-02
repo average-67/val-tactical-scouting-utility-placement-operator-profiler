@@ -1,4 +1,3 @@
-import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import type { ReactNode } from 'react'
 import {
   AccuracyKind,
@@ -59,10 +58,10 @@ const agentArt = (agent: string, map?: string): Picture => {
   return {
     ...picture,
     ground: (
-      <PixelPicture
+      <img
         src={splash(map)}
-        pixels={64}
-        className="absolute inset-x-0 top-0 h-42 w-full object-cover brightness-60"
+        alt=""
+        className="absolute inset-x-0 top-0 h-42 w-full scale-105 object-cover blur-[2px] brightness-60"
       />
     ),
   }

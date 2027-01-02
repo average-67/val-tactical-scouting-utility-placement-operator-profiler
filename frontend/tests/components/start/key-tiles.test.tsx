@@ -9,19 +9,22 @@ vi.mock('@tanstack/react-router', () => ({
 
 const key = {
   k: 'a',
-  title: 'Ban Split',
+  verb: 'Ban',
+  title: 'Split',
+  counts: 'They win there',
   why: 'Their best map.',
-  plan: 'Bring them to Haven.',
   share: { count: 15, total: 20 },
   unit: 'maps',
   art: null,
+  next: { note: 'Pick', title: 'Haven', share: { count: 10, total: 23 } },
 }
 
-it('numbers the keys, each with its number and what to do', () => {
+it('shows each key as a picture with a verb, a name, a number and the next step', () => {
   render(<KeyTiles team="cloud9" window="all" keys={[key, { ...key, k: 'b', title: 'Two' }]} />)
   const [first, second] = screen.getAllByRole('listitem')
-  expect(first!.textContent).toMatch(/^1Ban Split75%.*Their best map\.Bring them to Haven\.$/)
-  expect(second!.textContent).toMatch(/^2Two/)
+  expect(first!.textContent).toMatch(/^BanSplitThey win there75%.*PickHaven43%$/)
+  expect(first!.textContent).not.toContain('Their best map.')
+  expect(second!.textContent).toMatch(/^BanTwo/)
   expect(screen.getByRole('link', { name: /Match report/ })).toBeTruthy()
 })
 

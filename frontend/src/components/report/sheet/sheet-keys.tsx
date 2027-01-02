@@ -1,41 +1,40 @@
-import { Ed, KeptTile, SheetTitle, TileList } from '@/components/report/editor/kept'
+import { Ed, SheetTitle } from '@/components/report/editor/kept'
 import type { KeyCard } from '@/components/start/key-tiles'
-import { Rate } from './sheet-tiles'
-
-const SHOWN = 3
+import { Plus, Tile, Tiles } from './sheet-tiles'
 
 type KeysProps = { title: string; keys: KeyCard[] }
 
 export function Keys({ title, keys }: KeysProps) {
   return (
-    <div className="rp-block">
+    <div className="rp-block rp-keys">
       <SheetTitle text={title} />
       {keys.length === 0 ? (
         <Ed k="none" text="Too few games for a plan." as="p" className="rp-note mt-3" />
       ) : (
-        <ol className="rp-keys">
-          <TileList>
-            {keys.slice(0, SHOWN).map((x) => (
-              <KeptTile
-                key={x.k}
-                k={x.k}
-                label={x.title}
-                rate={x.share}
-                unit={x.unit}
-                tone={x.tone}
-                className="rp-aim"
-              >
-                <span className="rp-aimart" aria-hidden>
-                  {x.art}
-                </span>
-                <Ed k={`${x.k}:title`} text={x.title} as="h3" />
-                <Rate share={x.share} unit={x.unit} />
-                <Ed k={`${x.k}:why`} text={x.why} as="p" className="rp-note" />
-                <Ed k={`${x.k}:plan`} text={x.plan} as="p" className="rp-do" />
-              </KeptTile>
-            ))}
-          </TileList>
-        </ol>
+        <Tiles>
+          {keys.map(({ next, ...x }) => (
+            <Tile
+              key={x.k}
+              k={x.k}
+              art={x.art}
+              label={x.verb}
+              name={x.title}
+              sub={x.counts}
+              rate={x.share}
+              unit={x.unit}
+            >
+              {next && (
+                <Plus
+                  icon={x.nextArt}
+                  note={next.note}
+                  text={next.title}
+                  share={next.share}
+                  unit={x.unit}
+                />
+              )}
+            </Tile>
+          ))}
+        </Tiles>
       )}
     </div>
   )

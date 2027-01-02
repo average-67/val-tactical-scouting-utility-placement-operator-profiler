@@ -87,21 +87,22 @@ function UnheldWeaponHero({ g, map, gun, whole }: UnheldWeaponHeroProps) {
           ...(said.close.total ? [stat('From under 15 m', said.close, 'kills')] : []),
         ]
       }
-    >
-      {said ? (
-        <>
-          {said.lead}
-          {whole}
-        </>
-      ) : held && rounds ? (
-        <>
-          Held in <Share share={rounds} unit="rounds" percent compact /> of rounds, too few to say
-          who holds it and where.
-        </>
-      ) : (
-        `Nobody held the ${gun} in this window.`
-      )}
-    </Hero>
+      said={
+        said ? (
+          <>
+            {said.lead}
+            {whole}
+          </>
+        ) : held && rounds ? (
+          <>
+            Held in <Share share={rounds} unit="rounds" percent compact /> of rounds, too few to say
+            who holds it and where.
+          </>
+        ) : (
+          `Nobody held the ${gun} in this window.`
+        )
+      }
+    />
   )
 }
 
@@ -171,15 +172,16 @@ function HeldWeaponHero({
         stat('Won without', o.won_without, 'rounds', o.league_won_without),
         stat('First duels won', o.opening_duels, 'duels', o.league_opening_duels),
       ]}
-    >
-      {said && (
-        <>
-          {line && withCounts(`${said.lead} `)}
-          {withCounts(said.rest)}
-          {whole}
-        </>
-      )}
-    </Hero>
+      said={
+        said && (
+          <>
+            {line && withCounts(`${said.lead} `)}
+            {withCounts(said.rest)}
+            {whole}
+          </>
+        )
+      }
+    />
   )
 }
 

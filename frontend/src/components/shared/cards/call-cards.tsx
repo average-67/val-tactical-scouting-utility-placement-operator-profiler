@@ -1,4 +1,3 @@
-import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { tipOn } from '@/lib/app/tips/tips'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -40,18 +39,16 @@ function cardTip({ title, ...said }: Call) {
 
 export type CallGroup = { name: string; calls: Call[] }
 
-export const MOSAIC = 20
-
 export const pictured = (
   src: string,
   place = 'turn inset-0 size-full object-cover object-[50%_25%] [--by:0deg]',
   glow = 'scale-200 saturate-150',
 ): Picture => ({
   ground: (
-    <PixelPicture
+    <img
       src={src}
-      pixels={MOSAIC}
-      className={cn('absolute inset-0 size-full object-cover', glow)}
+      alt=""
+      className={cn('absolute inset-0 size-full object-cover blur-2xl', glow)}
     />
   ),
   art: <img src={src} alt="" className={cn('absolute max-w-none', place)} />,
@@ -191,7 +188,10 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
               {calls.map((c, i) => (
                 <span
                   key={c.id}
-                  className={cn('size-1.5', i === at ? 'bg-foreground' : 'bg-foreground/40')}
+                  className={cn(
+                    'size-1.5 rounded-full',
+                    i === at ? 'bg-foreground' : 'bg-foreground/40',
+                  )}
                 />
               ))}
             </span>

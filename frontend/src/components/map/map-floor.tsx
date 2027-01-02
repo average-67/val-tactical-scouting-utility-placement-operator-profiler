@@ -18,7 +18,7 @@ export function MapFloor({ map, className }: { map: string; className?: string }
       src={mapImage(map)}
       alt={`${mapTitle(map)} minimap`}
       className={cn(
-        'absolute inset-0 size-full [filter:brightness(0.62)_drop-shadow(0_0_1px_rgb(255_255_255/0.75))] in-data-[theme=light]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [.paper_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [[data-sheet=dark]_.paper_&]:[filter:brightness(0.42)_contrast(1.15)]',
+        'absolute inset-0 size-full [filter:brightness(0.62)_drop-shadow(0_0_1px_rgb(255_255_255/0.75))] in-data-[theme=light]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [.paper_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [[data-sheet=dark]_.paper_&]:[filter:brightness(0.42)_contrast(1.15)] [:is(.rp-pic,.stage)_&]:[filter:brightness(0.62)_drop-shadow(0_0_1px_rgb(255_255_255/0.75))]!',
         className,
       )}
     />

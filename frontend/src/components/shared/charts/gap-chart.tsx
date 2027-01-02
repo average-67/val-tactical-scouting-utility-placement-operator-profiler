@@ -171,7 +171,7 @@ const GapMark = ({ gap, zero, end, less, few, plain, dense }: GapMarkProps) =>
       className={cn(
         'glide absolute left-1/2 min-h-1 -translate-x-1/2',
         dense ? 'w-2.25' : 'w-2.25 sm:w-3.5',
-        less ? 'dots' : 'dots-up',
+        less ? 'rounded-b-sm' : 'rounded-t-sm',
         less ? LESS_DOT : plain ? 'bg-bar' : MORE_DOT,
         few && 'opacity-few',
       )}

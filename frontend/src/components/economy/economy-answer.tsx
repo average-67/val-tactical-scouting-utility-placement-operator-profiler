@@ -47,11 +47,12 @@ export function EconomyHero({ mix, economy, map }: EconomyHeroProps) {
           ? [{ label: 'Rounds won', value: percentText(won), sample: xOfN(won, 'rounds') }]
           : []),
       ]}
-    >
-      {gap
-        ? `They ${BUY_VERB[gap.buy]} ${moreThanLeague(gap) ? 'more' : 'less'} than the league on ${sideWord(gap.side)}.`
-        : 'Every buy is close to the league, or has too few rounds.'}
-    </Hero>
+      said={
+        gap
+          ? `They ${BUY_VERB[gap.buy]} ${moreThanLeague(gap) ? 'more' : 'less'} than the league on ${sideWord(gap.side)}.`
+          : 'Every buy is close to the league, or has too few rounds.'
+      }
+    />
   )
 }
 

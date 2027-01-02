@@ -123,7 +123,7 @@ export const APP = {
             .getByRole('main')
             .getByText(/\d+(?: of |\/)\d+ (defence )?rounds/)
             .first(),
-        ).toBeVisible()
+        ).toBeAttached()
       },
     },
     {

@@ -68,7 +68,7 @@ const MapTile = ({ map, gone, chosen, onClick }: TileProps) => (
         gone ? 'opacity-30 grayscale' : 'group-hover:scale-105',
       )}
     />
-    <span className="absolute inset-x-0 bottom-0 isolate grid px-3 pt-8 pb-2 before:absolute before:inset-0 before:-z-10 before:bg-black/80 before:fade-d before:[--dot:0.1875rem] text-left text-white">
+    <span className="absolute inset-x-0 bottom-0 isolate grid px-3 pt-8 pb-2 before:absolute before:inset-0 before:-z-10 before:bg-black/80 before:fade-d text-left text-white">
       <span className={cn('text-section font-semibold', gone && 'line-through')}>
         {mapTitle(map)}
       </span>
@@ -120,7 +120,7 @@ export function CallVeto({ replay, series, matches, team, teams, vs }: CallVetoP
               alt=""
               className={cn(
                 'stage-in absolute inset-0 -z-20 size-full object-cover',
-                !said && 'opacity-25 fade-u [--dot:1rem]',
+                !said && 'opacity-25 fade-u',
               )}
             />
           )}

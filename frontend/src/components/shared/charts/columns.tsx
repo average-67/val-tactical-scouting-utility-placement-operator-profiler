@@ -61,7 +61,7 @@ export function Columns({ steps, scale, label, hl, onHover }: ColumnsProps) {
                       p.value > 0 && (
                         <span
                           key={p.key}
-                          className={cn('min-h-0.5 basis-0 glide dots-up', p.fill)}
+                          className={cn('min-h-0.5 basis-0 glide first:rounded-t-xs', p.fill)}
                           style={{ flexGrow: p.value / total }}
                         />
                       ),

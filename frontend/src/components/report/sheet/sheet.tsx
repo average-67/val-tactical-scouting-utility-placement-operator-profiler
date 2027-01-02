@@ -1,4 +1,5 @@
-import type { SheetMap } from '@/api/generated'
+import { type SheetMap, useOverview, useVetoPlan } from '@/api/generated'
+import { ok } from '@/lib/query/api'
 import { useForm } from '@/hooks/data/use-form'
 import { keyRows } from '@/lib/report/key'
 import { usePlanKeys } from '@/hooks/data/use-plan-keys'
@@ -19,14 +20,22 @@ import { SheetActions } from './sheet-actions'
 import { agentPool, MapArt, mapChoices, sheetBoard } from './sheet-model'
 import { LineupSection, MapSection, VetoSection } from './sheet-sections'
 import { SheetColours } from './sheet-theme'
-import { layoutsOf, lineupRows, mapRows, vetoRows } from '@/lib/report/sheet-rows'
+import {
+  layoutsOf,
+  lineupRows,
+  mapRows,
+  orderOf,
+  vetoRows,
+  wishesOf,
+} from '@/lib/report/sheet-rows'
 import { COLS } from '@/lib/report/report-store'
 import { mapTitle } from '@/lib/text/format'
 
 const CREDIT = 'VALORANT and its images (Public Content Catalog) belong to Riot Games.'
 
 const KEYS = 'How to beat them'
-const LINEUP = 'The lineup'
+const LINEUP = 'Agent pools'
+const VETO = 'Map veto'
 const NOTES = 'Our plan'
 
 const bare = (m: SheetMap) => m.defaults.length === 0
@@ -59,6 +68,16 @@ export function Sheet({
   const { rounds, top } = picks
   const held = picks.operator
   const keys = usePlanKeys(team, maps, window)
+  const plan = useVetoPlan(
+    team,
+    { opponent: opponent ?? '', window },
+    { query: { enabled: !!opponent } },
+  )
+  const order = orderOf(ok(plan.data)?.order ?? [], {
+    team: tag || meta.team,
+    opponent: forTag || meta.opponent,
+  })
+  const wishes = wishesOf(maps, ok(useOverview(team, { window }).data)?.maps)
   const form = [
     { name: tag || meta.team, won: useForm(team, window) },
     { name: forTag || (meta.opponent ?? ''), won: useForm(opponent, window) },
@@ -71,16 +90,18 @@ export function Sheet({
       rows: keyRows(keys),
     },
     {
+      id: 'veto',
+      title: VETO,
+      render: () => (
+        <VetoSection title={VETO} tag={tag || meta.team} order={order} wishes={wishes} />
+      ),
+      rows: vetoRows(order, wishes),
+    },
+    {
       id: 'lineup',
       title: LINEUP,
       render: () => <LineupSection title={LINEUP} holder={held?.operator.main_holder} />,
       rows: lineupRows(lineup),
-    },
-    {
-      id: 'veto',
-      title: 'Map bans',
-      render: () => <VetoSection maps={maps} />,
-      rows: vetoRows(maps),
     },
     ...[...maps]
       .sort((a, b) => Number(bare(a)) - Number(bare(b)))

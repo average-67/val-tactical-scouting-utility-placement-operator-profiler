@@ -91,7 +91,7 @@ export function MapView({
         role="group"
         aria-label={`${mapTitle(map)} marks`}
         className={cn(
-          'marks relative isolate aspect-square w-full overflow-hidden rounded-lg',
+          'relative isolate aspect-square w-full overflow-hidden rounded-lg',
           MAP_PANEL,
         )}
         onClick={() => onSelect?.(undefined)}

@@ -17,10 +17,10 @@ type BarsProps = { bars: TipBar[] }
 const Bars = ({ bars }: BarsProps) => (
   <div className="grid gap-1.25">
     {bars.map((bar, i) => (
-      <span key={i} className="led block h-bar">
+      <span key={i} className="bar-track block h-bar">
         <span
           className={cn(
-            'tip-grow absolute inset-y-0 left-0 dots',
+            'tip-grow absolute inset-y-0 left-0 rounded-[inherit]',
             bar.look ?? 'bg-bar',
             bar.few && 'opacity-few',
           )}
@@ -41,7 +41,7 @@ const partClass = ({ look = 'bg-bar', few }: TipPart) => cn(look, few && 'opacit
 function Cut({ parts, total = sumOf(parts) }: PartsProps) {
   const rest = total - sumOf(parts)
   return (
-    <div className="tip-grow flex h-bar gap-0.5 dots">
+    <div className="tip-grow flex h-bar gap-0.5 overflow-hidden rounded-full">
       {parts.map(
         (part, i) =>
           part.size > 0 && (
@@ -112,7 +112,7 @@ function Line({ points, league, at, top }: LineProps) {
               {value !== null && (
                 <span
                   className={cn(
-                    'absolute inset-x-0 min-h-1 bg-bar dots-up',
+                    'absolute inset-x-0 min-h-1 rounded-t-xs bg-bar',
                     i !== at && 'opacity-45',
                   )}
                   style={{

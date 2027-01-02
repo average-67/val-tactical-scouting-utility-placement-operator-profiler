@@ -38,10 +38,10 @@ export function gapWidths(
 type GapBarProps = { width: number; more: boolean; small?: boolean }
 
 export const GapBar = ({ width, more, small }: GapBarProps) => (
-  <span aria-hidden data-bar="" className="led block h-bar">
+  <span aria-hidden data-bar="" className="bar-track block h-bar">
     <span
       className={cn(
-        'absolute inset-0 bg-bar dots transition-[clip-path] duration-(--dur-slow)',
+        'absolute inset-0 rounded-[inherit] bg-bar transition-[clip-path] duration-(--dur-slow)',
         small && width > 0 && 'opacity-few',
       )}
       style={{ clipPath: more ? `inset(0 ${50 - width}% 0 50%)` : `inset(0 50% 0 ${50 - width}%)` }}
