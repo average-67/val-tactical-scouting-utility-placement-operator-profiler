@@ -12,34 +12,34 @@ Direction: calm and analytical, cool and neutral. The retro side comes from pixe
 
 ## Colour
 
-One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and attack, ice-blue for defence. The accent marks what matters: bars, buttons and the chosen thing. The light theme is a soft grey, never white, with near-black text. Components use the names below, never a hex value.
+One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and attack, ice-blue for defence. The accent marks what matters: bars, buttons and the chosen thing. The light theme is a middle grey, never white, with near-black text. Components use the names below, never a hex value.
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#000000` | `#d2d6db` | the page |
-| `card` | `#0b0b0d` | `#e8ebee` | cards, the header |
-| `raised` | `#151518` | `#dce0e5` | chips, popovers, inputs |
-| `secondary` | `#262a31` | `#cdd2d8` | the chosen part of a segment |
-| `border` | `#2e333b` | `#bfc5cc` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#a3abb5` | hovered or strong lines |
-| `foreground` | `#eef0f3` | `#11161c` | text |
-| `muted-foreground` | `#b4bac2` | `#363f4a` | secondary text |
-| `faint` | `#868e99` | `#4c5662` | labels, hints |
-| `brand` | `#ff5a66` | `#a82636` | accent, selected |
+| `background` | `#000000` | `#a6adb6` | the page |
+| `card` | `#0b0b0d` | `#c3c8cf` | cards, the header |
+| `raised` | `#151518` | `#b6bcc4` | chips, popovers, inputs |
+| `secondary` | `#262a31` | `#a9b0b9` | the chosen part of a segment |
+| `border` | `#2e333b` | `#9ea6b0` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#818a96` | hovered or strong lines |
+| `foreground` | `#eef0f3` | `#0b0f14` | text |
+| `muted-foreground` | `#b4bac2` | `#29313b` | secondary text |
+| `faint` | `#868e99` | `#3b444f` | labels, hints |
+| `brand` | `#ff5a66` | `#91192a` | accent, selected |
 | `accent-text` | `#ff5a66` | `#871a28` | text in the accent colour |
-| `side-1` | `#ff5a66` | `#a82636` | attack |
-| `side-2` | `#7fc8d6` | `#155f6d` | defence |
-| `chart-1` | `#ff5a66` | `#a82636` | first series |
-| `chart-2` | `#7fc8d6` | `#186573` | second series |
-| `chart-3` | `#c7303f` | `#cf5a67` | third series |
-| `chart-5` | `#868e99` | `#4c5662` | the rest, the dots of the league |
-| `positive` | `#5bd68a` | `#17583a` | win |
-| `negative` | `#f59896` | `#8f2819` | loss |
-| `track` | `#262a31` | `#c4cad1` | the empty part of a bar |
-| `ring` | `#7fc8d6` | `#186573` | keyboard focus |
-| `hard` | `#000000` | `#a3abb5` | the pixel shadow |
+| `side-1` | `#ff5a66` | `#91192a` | attack |
+| `side-2` | `#7fc8d6` | `#09525f` | defence |
+| `chart-1` | `#ff5a66` | `#91192a` | first series |
+| `chart-2` | `#7fc8d6` | `#0a525f` | second series |
+| `chart-3` | `#c7303f` | `#b24955` | third series |
+| `chart-5` | `#868e99` | `#3b444f` | the rest, the dots of the league |
+| `positive` | `#5bd68a` | `#135537` | win |
+| `negative` | `#f59896` | `#8b2416` | loss |
+| `track` | `#262a31` | `#a1a8b2` | the empty part of a bar |
+| `ring` | `#7fc8d6` | `#0a525f` | keyboard focus |
+| `hard` | `#000000` | `#a6adb6` | the pixel shadow |
 
-The pictures of the calls (`.stage`) keep the dark values in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
+The maps and the pictures of the calls (`.stage`) keep the dark values in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
 
 - Red means the accent or attack, ice-blue means defence, and neither means anything else.
 - Chart series go in order `chart-1` to `chart-5`, each with its name.
@@ -54,13 +54,13 @@ One subject has one colour on every page (`lib/game/tones.ts`). A tone colours t
 
 | Tone | Dark | Light | Marks |
 | -- | -- | -- | -- |
-| gold | `#f0c95c` | `#7a5600` | flash, credits |
-| orange | `#ff9f4d` | `#a04208` | crosshair, spike |
-| pink | `#ff7ab8` | `#b0226b` | ban, skull |
-| violet | `#b195ff` | `#6a3fc4` | scope, smoke |
-| blue | `#74aaff` | `#1f5fc0` | shield |
-| cyan | `#4fd8e8` | `#07677a` | pin, scissors |
-| green | `#62db90` | `#1a6b3c` | clock |
+| gold | `#f0c95c` | `#644400` | flash, credits |
+| orange | `#ff9f4d` | `#813100` | crosshair, spike |
+| pink | `#ff7ab8` | `#8e1254` | ban, skull |
+| violet | `#b195ff` | `#572fa5` | scope, smoke |
+| blue | `#74aaff` | `#114797` | shield |
+| cyan | `#4fd8e8` | `#005262` | pin, scissors |
+| green | `#62db90` | `#0c562d` | clock |
 
 ## Type
 
@@ -130,7 +130,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 ## Maps
 
 - Agent, ability, weapon and map images come from Riot's public VALORANT catalog only. Riot's legal notice stays in the app.
-- One floor (`MapFloor`): Riot's minimap image, a little darker than in the game, inverted on light and in print.
+- One floor (`MapFloor`): Riot's minimap image as pixels, darker than in the game, inverted on light paper.
 - The names of places lie over whatever is drawn, as the game has them: "A Main", "Mid Doors". A name keeps clear of marks and other names, or is left out. The letter of a site is never left out. A small map shows the letters only.
 - No mark covers another: the strongest keeps its exact place, each next one takes the nearest free place. Sizes differ only a little, so the numbers are in the tooltip and in the list beside the map.
 - A mark is the face of the agent with what they use: the symbol of the ability (`CastIcon`) or the gun (`GunFace`), never a gun alone. Under a map with casts, `CastLegend` says what its lines and shapes mean.
@@ -140,7 +140,9 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - The list beside a map (`PlaceList`) has the same rows in the same order; point at one to find the other.
 - Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
 - A picture has at least twice the pixels of the size it is drawn at. One large picture per screen, apart from the `CallCards` on Start.
-- A heatmap is a soft field in `heat-1` to `heat-4` with fine dots over it: a bigger, deeper square is a bigger number. The light theme uses clear colours, never dark ones, so the map shows through.
+- A heatmap is a dot matrix (`HeatLayer`): 64 by 64 squares in six steps, `heat-1` to `heat-6`. A bigger, brighter square is a bigger number, and between two steps the squares mix (ordered dithering). No blur, no smooth gradient, no 3D view. Its legend shows the six squares.
+- A map is a pixel picture in grey (`PixelMap`) and stays dark in both themes (`.stage`), so the data is the only bright thing on it.
+- A bar is a row of pixels, and the wash in the corner of a tile is a halftone.
 
 ## Pages
 
@@ -174,7 +176,7 @@ One look per job, the same in both apps. The files are the same in the two repos
 | One more thing beside the answer | `PictureTile` | a small name, a title with a chevron, a number, its picture on the right half |
 | A few things with a picture and one share | `PhotoTile` | the picture under a dark cover, the name, the number, a 4 px bar |
 | Things to choose from | `PickTiles` | a picture, a name, a share, a 4 px bar at the bottom edge |
-| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100% |
+| A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px bar of pixels on a scale from 0 to 100% |
 | Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right, in the colours of the legend on every page |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
 | The one share a card is about | `Squares` | an outlined card: the percent, the league average in words, five squares, one for every 20%, the last one filled in part, so 8% and 16% look different; under them a thin bar (`LineBar`) against the average, the line, and one word for it |

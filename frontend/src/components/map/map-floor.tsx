@@ -1,9 +1,10 @@
+import { PixelMap } from './pixel-map'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { type MapLabel, mapLabels, type Taken } from '@/lib/game/callouts'
 import { MAPS, mapImage } from '@/lib/game/val-assets'
 
-export const MAP_PANEL = 'bg-background'
+export const MAP_PANEL = 'stage'
 
 export function MapFloor({ map, className }: { map: string; className?: string }) {
   if (!MAPS.has(map))
@@ -13,12 +14,11 @@ export function MapFloor({ map, className }: { map: string; className?: string }
       </span>
     )
   return (
-    <img
+    <PixelMap
       src={mapImage(map)}
       alt={`${mapTitle(map)} minimap`}
-      draggable={false}
       className={cn(
-        'absolute inset-0 size-full object-contain [filter:brightness(0.62)_drop-shadow(0_0_1px_rgb(255_255_255/0.75))] [[data-theme=light]_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [.paper_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [[data-sheet=dark]_.paper_&]:[filter:brightness(0.42)_contrast(1.15)]',
+        'absolute inset-0 size-full [filter:brightness(0.62)_drop-shadow(0_0_1px_rgb(255_255_255/0.75))] [.paper_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [[data-sheet=dark]_.paper_&]:[filter:brightness(0.42)_contrast(1.15)]',
         className,
       )}
     />

@@ -30,7 +30,7 @@ type PhotoTileProps = {
 const LOOK =
   'relative isolate grid h-full w-full content-end overflow-hidden rounded-md border p-3 text-left focus-visible:outline-2 focus-visible:outline-ring'
 const PHOTO =
-  'bg-black text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)] [--accent-text:var(--accent-photo)] [--muted-foreground:rgb(255_255_255/0.8)]'
+  'bg-black text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)] [--accent-text:var(--accent-photo)] [--bar:var(--accent-photo)] [--track:rgb(255_255_255/0.25)] [--muted-foreground:rgb(255_255_255/0.8)]'
 const SHADE = 'bg-linear-to-t from-black/90 via-black/65 via-[calc(100%-1.5rem)] to-transparent'
 
 type PhotoFigureProps = Pick<PhotoTileProps, 'value' | 'sample'> & { counted?: string }

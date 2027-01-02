@@ -57,7 +57,7 @@ export function MapCrop({ map, points, reach }: MapCropProps) {
   const { window, shows, width } = useWholeNames({ u, v })
   const size = `max(100cqw, ${rem(SIZE)})`
   return (
-    <div ref={window} aria-hidden className="absolute inset-0 [container-type:size]">
+    <div ref={window} aria-hidden className="stage absolute inset-0 [container-type:size]">
       <div
         className="absolute aspect-square"
         style={{

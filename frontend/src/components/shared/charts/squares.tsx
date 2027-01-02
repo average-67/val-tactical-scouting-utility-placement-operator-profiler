@@ -19,7 +19,7 @@ export const SquareRow = ({ share, look, className }: SquareRowProps) => (
         className="aspect-square overflow-hidden rounded-sm border border-foreground/20"
       >
         <span
-          className={cn('bar-fill block h-full', look, isSmall(share) && 'opacity-few')}
+          className={cn('bar-fill block h-full [mask:none]', look, isSmall(share) && 'opacity-few')}
           style={{ width: `${100 * filledOf(pct(share), square)}%` }}
         />
       </span>

@@ -123,8 +123,8 @@ function Heat({ lit, setLit }: Lit) {
     <Spec
       mark="scope"
       title="How long, everywhere?"
-      part="HeatMap, HeatLegend"
-      use="Many small counts. Bigger and deeper is more."
+      part="HeatMap, HeatLegend, PixelMap"
+      use="Many small counts. Bigger and brighter is more."
     >
       <HeatMap
         map={MAP}

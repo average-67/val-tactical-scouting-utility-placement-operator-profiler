@@ -55,7 +55,10 @@ export function HeatMap({
         counts={counts}
         layer={
           <>
-            <HeatLayer points={points} max={top} radius={1.05 / GRID} />
+            <HeatLayer
+              points={points}
+              lit={active ? (h) => placeAt(map, h.u, h.v) === active : undefined}
+            />
             <svg
               viewBox="0 0 100 100"
               role="img"
@@ -77,8 +80,7 @@ export function HeatMap({
                     y={c.v * 100 - SIZE / 2}
                     width={SIZE}
                     height={SIZE}
-                    className="glide fill-foreground"
-                    fillOpacity={active === name ? 0.22 : 0}
+                    fillOpacity={0}
                     onPointerEnter={() => onHover(name)}
                     onPointerLeave={() => onHover(undefined)}
                   />
