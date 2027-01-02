@@ -72,5 +72,5 @@ it('reads the leaders over all games, whatever window is chosen', () => {
   asked.length = 0
   const w = { chance: 50, kind: AccuracyKind.win_estimate, records: {} }
   render(<WinChance w={w} team="a" opponent="b" window="2026" />)
-  expect(asked).toEqual([{ window: WindowKind.all }, { window: WindowKind.all }])
+  expect(asked).toEqual([{ window: ALL_GAMES }, { window: ALL_GAMES }])
 })
