@@ -46,8 +46,8 @@ class Line:
 
     def add(self, pg: PlayerGame) -> None:
         self.total.add(pg.total)
-        for side, tally in pg.sides.items():
-            self.sides[side].add(tally)
+        for side, part in pg.sides.items():
+            self.sides[side].add(part)
         self.guns.update(pg.guns)
 
 
