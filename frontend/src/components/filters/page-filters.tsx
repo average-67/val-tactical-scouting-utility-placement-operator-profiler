@@ -13,7 +13,7 @@ import { windowChoices } from './window-choices'
 import { ALL_GAMES } from '@/lib/nav/window'
 import { type Choice, type Field, FilterPanel, type Group } from './filter-panel'
 import { useLineup } from '@/hooks/data/use-lineup'
-import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
+import { usePageSearch, useRouteTeam, useTab, useTeamList } from '@/hooks/data/use-teams'
 import { useCarry } from '@/lib/nav/carry'
 import { unitCount } from '@/lib/text/units'
 
@@ -41,6 +41,7 @@ export function PageFilters(props: FilterProps) {
 
 type Search = ReturnType<typeof usePageSearch>
 type Ctx = {
+  tab?: string
   next?: string
   search: Search
   team: string
@@ -104,6 +105,7 @@ const agentFields = (c: Ctx, one: boolean): Field[] => {
 const mapField = (c: Ctx, maps: FiltersOut['maps'] = [], shown = c.search.map): Field => ({
   key: 'map',
   label: 'Map',
+  calls: c.tab === 'operator' && !shown,
   values: shown ? [shown] : [],
   choices: [...maps]
     .sort((a, b) => b.games - a.games)
@@ -195,6 +197,7 @@ function useFilterData(search: Search, team: string) {
 function useFilterFields({ keys, map }: FilterProps) {
   const team = useRouteTeam() ?? ''
   const search = usePageSearch()
+  const tab = useTab()
   const navigate = useNavigate()
   const { list: teams, name } = useTeamList()
   const { lineup } = useLineup()
@@ -205,6 +208,7 @@ function useFilterFields({ keys, map }: FilterProps) {
     navigate({ to: '.', search: { ...search, ...patch } })
   const next = useCarry((s) => s.vs)
   const ctx: Ctx = {
+    tab,
     next,
     search,
     team,

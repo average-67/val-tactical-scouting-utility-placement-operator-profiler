@@ -60,6 +60,7 @@ function halftoneMask(el: HTMLElement) {
 
 export function followMask(el: HTMLElement) {
   const draw = () => halftoneMask(el)
+  draw()
   const size = new ResizeObserver(draw)
   size.observe(el)
   const text = el.nextElementSibling

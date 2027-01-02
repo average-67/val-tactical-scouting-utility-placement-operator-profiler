@@ -27,62 +27,59 @@ export const mostBanned = (maps: SheetMap[]) =>
 
 type Tags = { team: string; opponent?: string }
 
-export type OrderStep = { k: string; label: string; map: string; ban: boolean; share?: Share }
+export type OrderStep = { label: string; map: string; ban: boolean }
 
 export const orderOf = (order: VetoStep[], { team, opponent = 'They' }: Tags): OrderStep[] =>
-  order.map(({ step, who, action, map, rate }) => ({
-    k: `step:${step}`,
-    label: who === 'both' ? 'Decider' : `${who === 'team' ? team : opponent} ${action}`,
+  order.map(({ step, who, action, map }) => ({
+    label: who === 'both' ? 'Decider' : `${step} ${who === 'team' ? team : opponent} ${action}`,
     map,
     ban: action === 'ban',
-    ...(who !== 'both' && live(rate) && { share: rate }),
   }))
 
-export type Wish = { map: string; ban: boolean; picks: Share; bans: Share; won?: Share }
-
-export function wishesOf(maps: SheetMap[], records: MapRecord[] = []) {
-  const all: Wish[] = maps.flatMap(({ map, veto }) =>
-    veto && live(veto.bans)
-      ? [
-          {
-            map,
-            ban: veto.bans.count > veto.picks.count,
-            picks: veto.picks,
-            bans: veto.bans,
-            won: records.find((r) => r.map === map && live(r.maps))?.maps,
-          },
-        ]
-      : [],
-  )
-  const gap = (w: Wish) => Math.abs(w.picks.count - w.bans.count)
-  const sorted = all.toSorted((a, b) => gap(b) - gap(a))
-  return { wants: sorted.filter((w) => !w.ban), avoids: sorted.filter((w) => w.ban) }
+export type VetoTile = {
+  map: string
+  label: string
+  ban: boolean
+  picks?: Share
+  bans?: Share
+  won?: Share
 }
 
-export const vetoRows = (order: OrderStep[], wishes: ReturnType<typeof wishesOf>): BlockRow[] => [
-  ...order.map((s) => ({
-    keys: [s.k],
-    list: 'order',
-    item: mapTitle(s.map),
-    itemKey: `${s.k}:name`,
-    detail: [{ k: `${s.k}:label`, text: s.label }],
-    share: s.share,
-    unit: 'series',
-  })),
-  ...[...wishes.wants, ...wishes.avoids].flatMap((w) =>
-    (
+type VetoAsk = { maps: SheetMap[]; records?: MapRecord[]; order: OrderStep[]; tag: string }
+
+export function vetoTiles({ maps, records = [], order, tag }: VetoAsk, pool?: string[]) {
+  const of = (map: string) => {
+    const veto = maps.find((m) => m.map === map)?.veto
+    return {
+      map,
+      picks: live(veto?.picks) ? veto.picks : undefined,
+      bans: live(veto?.bans) ? veto.bans : undefined,
+      won: records.find((r) => r.map === map && live(r.maps))?.maps,
+    }
+  }
+  const more = (t: ReturnType<typeof of>) => (t.picks?.count ?? 0) - (t.bans?.count ?? 0)
+  const steps: VetoTile[] = order.map(({ map, label, ban }) => ({ ...of(map), label, ban }))
+  const rest = maps
+    .filter((m) => live(m.veto?.bans) && (!pool?.length || pool.includes(m.map)))
+    .map((m) => of(m.map))
+    .filter((t) => !order.some((s) => s.map === t.map))
+    .toSorted((a, b) => more(b) - more(a))
+    .map((t) => ({ ...t, ban: more(t) < 0, label: `${tag} ${more(t) < 0 ? 'avoid' : 'want'}` }))
+  return [...steps, ...rest]
+}
+
+export const vetoRows = (tiles: VetoTile[]): BlockRow[] =>
+  tiles.flatMap(({ map, label, picks, bans, won }) => {
+    const row = { keys: [`veto:${map}`], item: mapTitle(map), itemKey: `veto:${map}:name` }
+    const counts = (
       [
-        ['Picked', w.picks, 'series'],
-        ['Banned', w.bans, 'series'],
-        ['Won', w.won, 'maps'],
+        ['Picked', picks, 'series'],
+        ['Banned', bans, 'series'],
+        ['Won', won, 'maps'],
       ] as const
-    ).flatMap(([detail, share, unit]) =>
-      share
-        ? [{ keys: [`veto:${w.map}`], list: 'wishes', item: mapTitle(w.map), detail, share, unit }]
-        : [],
-    ),
-  ),
-]
+    ).flatMap(([detail, share, unit]) => (share ? [{ ...row, detail, share, unit }] : []))
+    return [{ ...row, detail: [{ k: `veto:${map}:label`, text: label }] }, ...counts]
+  })
 
 const BESIDE = 3
 export const poolOf = (p: Player) => p.agents.filter((a) => a.games.count > 0).slice(0, 1 + BESIDE)
@@ -124,7 +121,7 @@ export const layoutsOf = (ids: string[]): ReadyLayout[] => {
   const maps = ids.filter((id) => id.startsWith('map:'))
   return [
     { id: 'full', label: 'Full report' },
-    { id: 'page', label: 'One page', sections: ['keys', 'lineup', 'notes'] },
+    { id: 'page', label: 'One page', sections: ['keys', 'veto', 'lineup'] },
     {
       id: 'veto',
       label: 'Veto',

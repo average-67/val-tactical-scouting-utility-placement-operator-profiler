@@ -83,6 +83,7 @@
 .rp-val .rp-bar { margin-top: calc(1.2 * var(--mm)); }
 .rp-plus { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.5 * var(--mm)) calc(1.5 * var(--mm)); width: 100%; margin-top: calc(1.5 * var(--mm)); padding-top: calc(1.5 * var(--mm)); border-top: 1px solid var(--track); font-size: calc(9 * var(--pt)); line-height: 1.25; font-weight: 600; }
 .rp-plus > :first-child:is(img, svg) { flex: none; width: calc(7 * var(--mm)); height: calc(7 * var(--mm)); }
+.rp-plus > .wide:first-child { width: calc(14 * var(--mm)); height: auto; }
 .rp-plus > span { min-width: 0; }
 .rp-plus small { display: block; font-size: calc(8 * var(--pt)); font-weight: 400; color: var(--muted-foreground); }
 .rp-plus > :last-child:not(:nth-child(2)) { margin-left: auto; text-align: right; }
@@ -117,6 +118,8 @@
 .rp-block { --top: calc(20 * var(--mm)); }
 .rp-keys { --top: calc(36 * var(--mm)); }
 .rp-tall { --top: calc(30 * var(--mm)); }
+.rp-veto .rp-grid { grid-template-columns: repeat(auto-fit, minmax(calc(20 * var(--mm)), 1fr)); }
+.rp-veto .rp-lab { font-size: calc(8 * var(--pt)); white-space: nowrap; }
 .rp-art:has(> :is(.rp-plus, .rp-strip)) { justify-content: flex-start; padding-top: calc(var(--top) - 6 * var(--mm)); background: #08090b; }
 .rp-art:has(> :is(.rp-plus, .rp-strip)) .rp-pic { bottom: auto; height: var(--top); border-radius: 0.5rem 0.5rem 0 0; background: #08090b; }
 .rp-art.rp-tile:has(> :is(.rp-plus, .rp-strip)) .rp-pic::after { height: 50%; background: linear-gradient(to top, #08090b, rgb(8 9 11 / .7) 35%, transparent); }
@@ -295,8 +298,10 @@ button.ed-pin { cursor: grab; touch-action: none; }
   .rp-foot { display: none; }
   .rp-sign { margin-bottom: 3mm; }
   .rp-head { min-height: 38mm; padding-block: 2mm; }
-  .rp-keys { --top: 23mm; }
-  .rp-tall { --top: 18mm; }
+  .rp-keys { --top: 16mm; }
+  .rp-key { margin: 1mm 0 -2.5mm; }
+  .rp-tall { --top: 14mm; }
+  .rp-veto { --top: 14mm; }
   .rp-flow { --top: 11mm; }
   .rp-flow .rp-grid { --art: 28mm; }
   .rp-flow h3 { margin-top: 2mm; }

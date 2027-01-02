@@ -77,13 +77,13 @@ export const Hero = ({
   actions = [],
   children,
 }: HeroProps) => {
-  const numbers = stats.length + actions.length > 0
+  const line = children || said
   return (
     <Block
       mark={mark}
       title={title}
-      lead={(numbers && said) || lead}
-      sub={numbers && said ? [lead, sub].filter(Boolean).join(' ') : sub}
+      lead={lead}
+      sub={sub}
       aside={
         aside && (
           <span className="sm:rounded-sm sm:bg-background/80 sm:px-2 sm:py-0.5">{aside}</span>
@@ -133,12 +133,12 @@ export const Hero = ({
               {test && <span className="whitespace-nowrap">&nbsp;{test}</span>}
             </p>
           )}
-          {(children || (said && !numbers)) && (
+          {line && (
             <div
               data-attn="verdict"
-              className="mt-4 text-section leading-6 font-medium text-pretty"
+              className="mt-4 w-full text-section leading-6 font-medium text-pretty"
             >
-              {children || said}
+              {line}
             </div>
           )}
           {stats.length > 0 && (
@@ -157,7 +157,7 @@ export const Hero = ({
                       <span className="flex flex-wrap items-baseline gap-x-1.5">
                         <span
                           className={cn(
-                            'flex min-w-0 gap-x-2.5',
+                            'flex min-w-0 flex-wrap gap-x-2.5 gap-y-1 @2xl:flex-nowrap',
                             !!s.trend && 'w-full',
                             lookOf(s.label, s, true),
                           )}

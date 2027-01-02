@@ -1,3 +1,7 @@
+import type { HeroStat } from '@/components/shared/cards/hero'
+import { numberOf, pct, type Share } from '@/lib/stats/shapes'
+import { trendCard, type TrendPoint } from '@/lib/stats/trend'
+
 const WIDE = 79
 const HIGH = 24
 
@@ -23,3 +27,15 @@ export function TrendLine({ values, floor = 0 }: TrendLineProps) {
     </svg>
   )
 }
+
+export const trendStat = (
+  label: string,
+  share: Share,
+  unit: string,
+  points: TrendPoint[],
+): HeroStat => ({
+  label,
+  ...numberOf(share, unit),
+  trend: <TrendLine values={points.map((p) => pct(p.share))} />,
+  ...(points.length > 0 && { tip: trendCard(label, share, unit, points) }),
+})

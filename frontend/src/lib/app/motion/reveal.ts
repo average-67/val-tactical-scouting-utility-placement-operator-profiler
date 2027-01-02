@@ -50,12 +50,12 @@ export function startReveal(busy: Busy, root: HTMLElement = document.body) {
         }
         const turn = String(Math.min(batch++, MAX_STEP))
         for (const el of withSnow(card)) el.style.setProperty('--i', turn)
-        card.classList.add('in', ...(pageTurns() ? ['grows'] : MOVES))
+        card.classList.add('in', ...(pageTurns() ? [] : MOVES))
         shown.add(card)
         window.setTimeout(() => card.classList.remove(...MOVES), RISE_MS)
       }
     },
-    { rootMargin: '0px 0px -8% 0px' },
+    { rootMargin: '0px 0px 50% 0px' },
   )
   const watch = (card: HTMLElement) => {
     if (shown.has(card) || !rising.contains('rv')) card.classList.add('in')

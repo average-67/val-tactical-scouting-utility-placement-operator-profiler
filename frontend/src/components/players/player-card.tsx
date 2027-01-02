@@ -5,7 +5,6 @@ import { ChevronRight } from 'lucide-react'
 import { type AgentRate, BuyKind, type Player, type Share as ShareValue } from '@/api/generated'
 import { playerGuns } from '@/components/operator/guns/guns-data'
 import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
-import { GoPicture } from '@/components/shared/layout/go'
 import { Accent, Hero, PictureTile } from '@/components/shared/cards/hero'
 import { PhotoTile } from '@/components/shared/cards/photo-tile'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
@@ -15,7 +14,8 @@ import { Block } from '@/components/shared/layout/block'
 import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { ShareBar } from '@/components/shared/charts/bars'
 import { Share } from '@/components/shared/charts/share'
-import { TrendLine } from '@/components/shared/charts/trend'
+import { Signature } from '@/components/shared/cards/signature'
+import { TrendLine, trendStat } from '@/components/shared/charts/trend'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import { useLinks } from '@/hooks/address/use-links'
 import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
@@ -32,10 +32,9 @@ import {
   withLine,
   wonByEvent,
 } from '@/lib/stats/player-form'
-import { countText, numberOf, pct, percentText, shareText } from '@/lib/stats/shapes'
+import { countText, numberOf, percentText, shareText } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
-import { trendCard } from '@/lib/stats/trend'
 import { tipOn } from '@/lib/app/tips/tips'
 import { capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -136,20 +135,15 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
       }
       note={
         main && (
-          <span className="mt-1 inline-flex items-center gap-2 align-middle">
-            Signature agents
-            {p.agents.slice(0, MOST).map((a) => (
-              <span key={a.agent} className="flex" {...tipOn(agentCard(a))}>
-                <GoPicture
-                  go={links.agent(a.agent, map)}
-                  label={capitalise(a.agent)}
-                  className="lift rounded-sm shadow-none! ring-1 ring-brand/70 hover:shadow-(--shadow-2)!"
-                >
-                  <AgentIcon name={a.agent} size={32} />
-                </GoPicture>
-              </span>
-            ))}
-          </span>
+          <Signature
+            label="Signature agents"
+            picks={p.agents.slice(0, MOST).map((a) => ({
+              name: capitalise(a.agent),
+              icon: <AgentIcon name={a.agent} size={32} />,
+              go: links.agent(a.agent, map),
+              tip: agentCard(a),
+            }))}
+          />
         )
       }
       test={
@@ -165,16 +159,7 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
           trend: <TrendLine values={kd.map((e) => e.value)} floor={LOWEST_KD} />,
           tip: withLine(kdCard(p), kd),
         },
-        ...(events.length > 0
-          ? [
-              {
-                label: 'Won',
-                ...numberOf(won, 'maps'),
-                trend: <TrendLine values={results.map((e) => pct(e.share))} />,
-                ...(results.length > 0 && { tip: trendCard('Won', won, 'maps', results) }),
-              },
-            ]
-          : []),
+        ...(events.length > 0 ? [trendStat('Won', won, 'maps', results)] : []),
         isFought(p) ? adrStat(p) : killsStat(p),
       ]}
     >

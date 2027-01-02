@@ -37,6 +37,7 @@ export type Field = {
   segmented?: boolean
   required?: boolean
   disabled?: boolean
+  calls?: boolean
   group?: Group
 }
 export type PanelProps = {
@@ -87,6 +88,7 @@ export function FieldChip({
       icon={f.values.length === 1 && f.choices.find((c) => c.value === f.values[0])?.icon}
       disabled={f.disabled}
       bare={bare}
+      calls={f.calls}
       remove={picked && !f.required ? () => f.onChange([]) : undefined}
     >
       {(done) => <Options f={f} done={done} />}

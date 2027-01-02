@@ -15,6 +15,7 @@ vi.mock('@/lib/nav/carry', () => ({ useCarry: () => state.vs }))
 vi.mock('@/hooks/data/use-teams', () => ({
   useRouteTeam: () => 'cloud9',
   usePageSearch: () => state.search,
+  useTab: () => 'operator',
   useTeamList: () => ({ list: [], name: (slug: string) => slug.toUpperCase() }),
 }))
 

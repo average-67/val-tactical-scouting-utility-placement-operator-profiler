@@ -26,7 +26,7 @@ import {
   mapRows,
   orderOf,
   vetoRows,
-  wishesOf,
+  vetoTiles,
 } from '@/lib/report/sheet-rows'
 import { COLS } from '@/lib/report/report-store'
 import { mapTitle } from '@/lib/text/format'
@@ -77,7 +77,8 @@ export function Sheet({
     team: tag || meta.team,
     opponent: forTag || meta.opponent,
   })
-  const wishes = wishesOf(maps, ok(useOverview(team, { window }).data)?.maps)
+  const records = ok(useOverview(team, { window }).data)?.maps
+  const veto = vetoTiles({ maps, records, order, tag: tag || meta.team }, ok(plan.data)?.pool)
   const form = [
     { name: tag || meta.team, won: useForm(team, window) },
     { name: forTag || (meta.opponent ?? ''), won: useForm(opponent, window) },
@@ -92,10 +93,8 @@ export function Sheet({
     {
       id: 'veto',
       title: VETO,
-      render: () => (
-        <VetoSection title={VETO} tag={tag || meta.team} order={order} wishes={wishes} />
-      ),
-      rows: vetoRows(order, wishes),
+      render: () => <VetoSection title={VETO} tiles={veto} />,
+      rows: vetoRows(veto),
     },
     {
       id: 'lineup',

@@ -16,7 +16,7 @@ import type { TipCard } from '@/lib/stats/tip'
 import { dateTip } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 
-const SERIES = 5
+const SERIES = 4
 const FORM = 10
 const MOST_DOTS = 5
 
@@ -111,7 +111,7 @@ export function LastMatches({
               aria-label={`${s.won ? 'Won' : 'Lost'} against ${name(s.opponent)}`}
               {...tipOn(pastCard(s))}
               className={cn(
-                'press lift grid h-7 w-full place-items-center pointer-coarse:h-11 rounded-sm font-label text-caption font-bold focus-visible:outline-2 focus-visible:outline-ring',
+                'press lift grid h-6 w-full place-items-center pointer-coarse:h-11 rounded-sm font-label text-caption font-bold focus-visible:outline-2 focus-visible:outline-ring',
                 s.won ? 'bg-positive/15 text-positive' : 'bg-negative/15 text-negative',
                 open === s.key && 'outline-2 outline-current',
               )}
@@ -125,7 +125,7 @@ export function LastMatches({
         className={cn(
           'grid gap-1.5',
           pages > 1 &&
-            'grid-rows-[repeat(5,minmax(4.625rem,auto))] @xs:grid-rows-[repeat(5,minmax(3.5rem,auto))]',
+            'grid-rows-[repeat(4,minmax(4.625rem,auto))] @xs:grid-rows-[repeat(4,minmax(3.5rem,auto))]',
         )}
       >
         {shown.map((s) => (

@@ -31,7 +31,7 @@ const nextArtOf = ({ then, agent, ability }: PlanKey) =>
   ) : ability ? (
     <CastIcon agent={capitalise(agent!)} ability={ability} size={40} />
   ) : (
-    <img src={weaponImage(Weapon.operator)} alt="" className="w-16" />
+    <img src={weaponImage(Weapon.operator)} alt="" className="wide w-16" />
   )
 
 export const keyCards = (keys: PlanKey[]): KeyCard[] =>

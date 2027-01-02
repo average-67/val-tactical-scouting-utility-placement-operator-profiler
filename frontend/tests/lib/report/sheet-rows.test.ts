@@ -9,7 +9,7 @@ import {
   orderOf,
   setupKey,
   vetoRows,
-  wishesOf,
+  vetoTiles,
 } from '@/lib/report/sheet-rows'
 
 const x = (count: number, total: number) => ({ count, total })
@@ -41,16 +41,33 @@ const known = {
   'map:haven': { title: 'Haven', rows: mapRows(haven) },
   veto: {
     title: 'Map veto',
-    rows: vetoRows(orderOf([ban, decider], { team: 'C9' }), wishesOf([haven], records)),
+    rows: vetoRows(
+      vetoTiles({
+        maps: [haven],
+        records,
+        order: orderOf([ban, decider], { team: 'C9' }),
+        tag: 'C9',
+      }),
+    ),
   },
 }
 
-it('splits the maps into the wanted and the avoided, the clearest first', () => {
+it('puts the likely steps first, then the maps of the pool they want and avoid', () => {
   const map = (name: string, picks: number, bans: number) =>
     ({ map: name, veto: { picks: x(picks, 32), bans: x(bans, 32) } }) as unknown as SheetMap
-  const { wants, avoids } = wishesOf([map('a', 6, 4), map('b', 7, 1), haven, map('c', 1, 12)])
-  expect(wants.map((w) => w.map)).toEqual(['b', 'a'])
-  expect(avoids.map((w) => w.map)).toEqual(['c', 'haven'])
+  const maps = [map('a', 6, 4), map('b', 7, 1), haven, map('c', 1, 12), map('summit', 1, 4)]
+  const tiles = vetoTiles({ maps, order: orderOf([ban], { team: 'C9' }), tag: 'C9' }, [
+    'a',
+    'b',
+    'haven',
+    'summit',
+  ])
+  expect(tiles.map((t) => [t.map, t.label])).toEqual([
+    ['summit', '1 C9 ban'],
+    ['b', 'C9 want'],
+    ['a', 'C9 want'],
+    ['haven', 'C9 avoid'],
+  ])
 })
 
 it('leaves out a bar without rounds', () => {
@@ -59,9 +76,10 @@ it('leaves out a bar without rounds', () => {
 
 it('writes every number of the sheet with its sample', () => {
   const lines = sheetCsv(emptyDraft(), ['veto', 'map:haven'], known).split('\r\n')
-  expect(lines.slice(1, 6)).toEqual([
-    'Map veto,Summit,C9 ban,3,32,3/32 series',
+  expect(lines.slice(1, 7)).toEqual([
+    'Map veto,Summit,1 C9 ban,,,',
     'Map veto,Lotus,Decider,,,',
+    'Map veto,Haven,C9 avoid,,,',
     'Map veto,Haven,Picked,4,32,4/32 series',
     'Map veto,Haven,Banned,9,32,9/32 series',
     'Map veto,Haven,Won,10,23,10/23 maps',
@@ -86,9 +104,9 @@ it("uses the coach's texts and leaves out what was taken off", () => {
   expect(csv).not.toContain('Won after planting')
 })
 
-it('one page holds the keys, the lineup and room for our plan', () => {
+it('one page holds the keys, the veto and the agents', () => {
   const [, page, veto] = layoutsOf(['keys', 'lineup', 'veto', 'map:a', 'map:b', 'map:c'])
-  expect(page.sections).toEqual(['keys', 'lineup', 'notes'])
+  expect(page.sections).toEqual(['keys', 'veto', 'lineup'])
   expect(veto.sections).toEqual(['veto', 'lineup', 'map:a', 'map:b', 'map:c', 'notes'])
 })
 

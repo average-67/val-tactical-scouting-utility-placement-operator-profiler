@@ -11,6 +11,7 @@ import { Bento, Tile } from '@/components/shared/layout/bento'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import { Hint } from '@/components/shared/tips/hint'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
+import { AheadBar, Signature } from '@/components/shared/cards/signature'
 import { Note, Part, Seg } from '@/components/shared/layout/block'
 import { PickTiles } from '@/components/shared/cards/pick-tiles'
 import { EmptyState } from '@/components/shared/layout/section'
@@ -121,6 +122,32 @@ export function Cards() {
           }
         >
           <ShareBar share={of([29, 48])} />
+        </Spec>
+      </Tile>
+      <Tile id="signature" span={12}>
+        <Spec
+          mark={MARKS[0]}
+          title="What fills a big card?"
+          part="Signature, AheadBar"
+          use="Three faces and one bar against a line, under the big name."
+        >
+          <p className="mb-4 text-label text-muted-foreground">
+            <Signature
+              label="Most picked"
+              picks={ROWS.slice(0, 3).map((r) => ({
+                name: r.name,
+                icon: picture(r.name, 32),
+                tip: shareCard(r.name, of(r.own), { unit: UNIT }),
+              }))}
+            />
+          </p>
+          <AheadBar
+            label="Wins more with it"
+            part={0.68}
+            line={0.57}
+            note="Without it 57%, 103/180 games"
+            value="+11 points"
+          />
         </Spec>
       </Tile>
     </Bento>

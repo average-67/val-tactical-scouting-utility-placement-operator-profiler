@@ -156,7 +156,7 @@ export const APP = {
         const paper = page.getByRole('article', { name: 'Match report' })
         const dark = page.getByRole('button', { name: 'Dark', exact: true })
         await page.getByRole('button', { name: 'Light', exact: true }).click()
-        await expect(paper).toHaveCSS('background-color', 'rgb(232, 235, 238)')
+        await expect(paper).toHaveCSS('background-color', 'rgb(242, 244, 246)')
         await page.emulateMedia({ media: 'print' })
         await expect(paper).toHaveCSS('background-color', 'rgb(255, 255, 255)')
         await page.emulateMedia({ media: null })

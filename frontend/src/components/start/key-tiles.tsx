@@ -44,7 +44,7 @@ export function KeyTiles({ team, window, vs, keys }: KeyTilesProps) {
               unit={x.unit}
               bar
               tip={shareCard(`${x.verb} ${x.title}`, x.share, { unit: x.unit, hint: x.why })}
-              className="h-64"
+              className="h-52"
             />
             {next && (
               <p

@@ -1,5 +1,5 @@
 import { Ban, Check } from 'lucide-react'
-import { Fragment, type ReactNode, useContext, useMemo } from 'react'
+import { type ReactNode, useContext, useMemo } from 'react'
 import type { SheetMap } from '@/api/generated'
 import { useMapsOperator, Weapon } from '@/api/generated'
 import { HeatLayer } from '@/components/map/heat/heat-layer'
@@ -17,15 +17,7 @@ import { abilityTitle, cells, cellToUv } from '@/lib/map/layer'
 import { ok } from '@/lib/query/api'
 import { SlotKind } from '@/lib/report/report-store'
 import { operatorSpot } from '@/lib/report/sheet-picks'
-import {
-  type MeterRow,
-  metersOf,
-  type OrderStep,
-  poolOf,
-  setupKey,
-  type Wish,
-  wishesOf,
-} from '@/lib/report/sheet-rows'
+import { type MeterRow, metersOf, poolOf, setupKey, type VetoTile } from '@/lib/report/sheet-rows'
 import { capitalise, mapTitle, sideWord } from '@/lib/text/format'
 import { Rate, Strip, Tile, Tiles } from './sheet-tiles'
 import { EditorCtx } from '@/components/report/editor/dnd'
@@ -84,83 +76,45 @@ function ScreenPicture({ go, label, children }: ScreenPictureProps) {
   )
 }
 
-type WishTileProps = { w: Wish }
-
-function WishTile({ w }: WishTileProps) {
-  const links = useLinks()
-  const name = mapTitle(w.map)
-  return (
-    <Tile
-      k={`veto:${w.map}`}
-      art={<MapArt map={w.map} />}
-      ban={w.ban}
-      name={name}
-      sub={w.won && 'Won'}
-      drag={{ name, kind: SlotKind.map }}
-      rate={w.won}
-      unit="maps"
-      link={links.map(w.map)}
-    >
-      <Strip
-        items={[
-          { key: 'picks', icon: <Check aria-label="Picked" className={ICON} />, share: w.picks },
-          { key: 'bans', icon: <Ban aria-label="Banned" className={ICON} />, share: w.bans },
-        ]}
-      />
-    </Tile>
-  )
-}
-
 const ICON = 'size-4'
 
-type VetoSectionProps = {
-  title: string
-  tag: string
-  order: OrderStep[]
-  wishes: ReturnType<typeof wishesOf>
-}
+type VetoSectionProps = { title: string; tiles: VetoTile[] }
 
-export function VetoSection({ title, tag, order, wishes }: VetoSectionProps) {
+export function VetoSection({ title, tiles }: VetoSectionProps) {
   const links = useLinks()
-  const lists = [
-    { k: 'wants', text: `${tag} want`, maps: wishes.wants },
-    { k: 'avoids', text: `${tag} avoid`, maps: wishes.avoids },
-  ]
   return (
-    <div className="rp-block rp-flow">
+    <div className="rp-block rp-veto">
       <SheetTitle text={title} />
-      {order.length > 0 && (
-        <>
-          <Ed k="order" text="Likely order" as="h3" className="mt-3 font-semibold" />
-          <Tiles>
-            {order.map((s) => (
-              <Tile
-                key={s.k}
-                k={s.k}
-                art={<MapArt map={s.map} />}
-                ban={s.ban}
-                label={s.label}
-                name={mapTitle(s.map)}
-                rate={s.share}
-                unit="series"
-                link={links.map(s.map)}
-              />
-            ))}
-          </Tiles>
-        </>
-      )}
-      {lists
-        .filter((l) => l.maps.length > 0)
-        .map((l) => (
-          <Fragment key={l.k}>
-            <Ed k={l.k} text={l.text} as="h3" className="mt-4 font-semibold" />
-            <Tiles>
-              {l.maps.map((w) => (
-                <WishTile key={w.map} w={w} />
-              ))}
-            </Tiles>
-          </Fragment>
-        ))}
+      <Tiles>
+        {tiles.map(({ map, label, ban, picks, bans, won }) => {
+          const counted = ban
+            ? bans && {
+                key: 'bans',
+                icon: <Ban aria-label="Banned" className={ICON} />,
+                share: bans,
+              }
+            : picks && {
+                key: 'picks',
+                icon: <Check aria-label="Picked" className={ICON} />,
+                share: picks,
+              }
+          return (
+            <Tile
+              key={map}
+              k={`veto:${map}`}
+              art={<MapArt map={map} />}
+              label={label}
+              name={mapTitle(map)}
+              drag={{ name: mapTitle(map), kind: SlotKind.map }}
+              rate={won}
+              unit="won"
+              link={links.map(map)}
+            >
+              <Strip items={counted ? [counted] : []} />
+            </Tile>
+          )
+        })}
+      </Tiles>
     </div>
   )
 }

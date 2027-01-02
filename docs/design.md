@@ -159,7 +159,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - No bare totals: a page says how often, or how many a map, never how many in a whole season.
 - The pages with something to do (the map veto and Beat the forecast) show the choice first and the numbers around it. They are practice for a coach: no points, streaks or sounds.
 - The report is built from the same cards and tiles as the pages. Its sheet is dark like the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
-- The report opens with three keys (`Keys`), each a picture, one verb, one name and one number, and under it the next step. Start shows the same three (`KeyTiles`). Then comes what the game is decided by, the maps: the likely veto, the maps they want and the maps they avoid. Agent pools follow, then one card for each map with their utility setups and where the Operator stands. It ends with empty lines for our own plan. "One page" holds the keys, the pools and those lines.
+- The report opens with three keys (`Keys`), each a picture, one verb, one name and one number, and under it the next step. Start shows the same three (`KeyTiles`). Then comes what the game is decided by, the map veto: one tile a map, the likely steps in order first, then what they want and avoid. Agent pools follow, then one card for each map with their utility setups and where the Operator stands. It ends with empty lines for our own plan. "One page" holds the keys, the veto and the pools.
 
 ## Numbers
 
@@ -256,7 +256,7 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark`): a thin ring wi
 
 ## Decoration
 
-Picture first. A card shows a picture, one verb or label, one name and one number. A sentence that explains it goes into the tooltip of its title (`said` in `Hero`, `why` in a key), and the line under a page title does too once a team is open.
+Picture first. A card shows a picture, one verb or label, one name and one number. A large card is never empty: a `Hero` says one short finding under its name (`said`), or shows faces and a bar against a line (`Signature`, `AheadBar`), with a small trend beside each number. What only explains goes into the tooltip of the title (`why` in a key), and the line under a page title does too once a team is open.
 
 No gradients as decoration, no glass or blur, no glow but one (see below), no purple accent, no sparkle icons. An icon earns its place: it replaces a word or helps to find one. Our own 9 by 9 pixel glyphs belong in blocks, never in the background. No logos, frames, fonts, icons or sounds of the game.
 

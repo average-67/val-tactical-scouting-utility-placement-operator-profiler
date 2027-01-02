@@ -85,6 +85,11 @@ function answerTiles(p: OperatorPage) {
   const { team, window, map, against, side, agent, who, g, at, boardGun, line, every } = p
   const { o, missing } = g
   return [
+    o && !map && (
+      <Tile key="map" id="map" span={12}>
+        <MapChoice team={team} window={window} against={against} title="Choose a map" first />
+      </Tile>
+    ),
     (o || g.fights) && !missing && (
       <Tile key="answer" id="answer" span={o ? (map ? 6 : 8) : 12} tall narrow="row">
         {boardGun ? (
@@ -104,11 +109,6 @@ function answerTiles(p: OperatorPage) {
     o && map && (
       <Tile key="classes" id="classes" span={6} tall>
         <TiersBlock o={o} />
-      </Tile>
-    ),
-    o && !map && (
-      <Tile key="map" id="map" span={12}>
-        <MapChoice team={team} window={window} against={against} title="Fights by map" />
       </Tile>
     ),
     map && o && (
