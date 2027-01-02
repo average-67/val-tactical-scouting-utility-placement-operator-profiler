@@ -17,12 +17,7 @@ export function FlashDuelsBlock({ team, window, aside }: FlashDuelsProps) {
       aside={aside}
     >
       <div className="grid gap-4 sm:max-xl:grid-cols-2">
-        <Squares
-          label="With a flash"
-          share={d.with_flash}
-          unit="first duels"
-          look="bg-(--kind-flash)"
-        />
+        <Squares label="With a flash" share={d.with_flash} unit="first duels" />
         <Squares label="Without a flash" share={d.without_flash} unit="first duels" />
       </div>
     </Block>

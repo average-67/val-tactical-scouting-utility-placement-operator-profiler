@@ -2199,7 +2199,7 @@ export interface Player {
   /** 1v1 to 1v5, only those they played; empty without round detail. */
   clutches: ClutchKind[];
   /** Per event, in the order they first played there, the latest last. */
-  events: EventFights[];
+  events?: EventFights[];
   /** Their fights in the maps with round detail; null without one. */
   fights: Fights | null;
   /** Rifle, pistol, then sniper picks, most rounds first. */

@@ -1,11 +1,15 @@
-import { useLocation } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { Swords } from 'lucide-react'
 import { useFilterValues } from '@/api/generated'
 import { Flag } from '@/components/shared/pictures/player-flag'
+import { LikelyTeams } from '@/components/start/next-opponent'
 import { TeamBadge } from '@/components/teams/team-badge'
 import { useCarriedSearch } from '@/hooks/address/use-carried-search'
 import { usePageSearch, useTeamList } from '@/hooks/data/use-teams'
-import { pageOf, tabOf, USES } from '@/lib/nav/nav'
+import { buttonVariants } from '@/components/ui/button'
+import { rememberMyTeam } from '@/lib/nav/carry'
+import { type Go, staysInTab } from '@/lib/nav/go'
+import { pageOf, tabOf, teamTarget, USES } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
 import { teamPlace } from '@/lib/teams/team-info'
 import { ALL_GAMES } from '@/lib/nav/window'
@@ -27,6 +31,8 @@ function OpponentLine({ flag, met, known, allGames }: OpponentLineProps) {
   )
 }
 
+const PROPOSED = 5
+
 type ContextProps = { team: string; rail?: boolean }
 
 export function SidebarContext({ team, rail = false }: ContextProps) {
@@ -39,15 +45,39 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
   const { options } = useTeamList()
   const window = search.window ?? ALL_GAMES
   const f = ok(useFilterValues(team, { window }).data)
-  const back = { ...search, vs: next, ...(page ? { from: `/${page}` } : {}) }
+  const back = { ...search, vs: next, ...(page ? { from: `/${page}` as const } : {}) }
   const opp = options.find((t) => t.slug === vs)
   const met = f?.opponents.find((o) => o.value === vs)?.games ?? 0
   const place = opp && teamPlace(opp)
+  const linkOf = (slug?: string): Go => ({
+    ...teamTarget(team, page, { ...search, vs: slug }),
+    onClick: (e) => staysInTab(e) && rememberMyTeam(slug ?? ''),
+  })
   const need = use?.vs === 'needs' && !opp
   return (
     <SidebarGroup>
       <SideTeam
-        go={{ to: '/teams/$team/opponent', params: { team }, search: back }}
+        menu={
+          <>
+            <p className="font-semibold">Next opponent</p>
+            <LikelyTeams team={team} linkOf={linkOf} most={PROPOSED} />
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/teams/$team/opponent"
+                params={{ team }}
+                search={back}
+                className={buttonVariants({ variant: 'outline', size: 'touch' })}
+              >
+                All teams
+              </Link>
+              {opp && (
+                <Link {...linkOf()} className={buttonVariants({ variant: 'ghost', size: 'touch' })}>
+                  No opponent
+                </Link>
+              )}
+            </div>
+          </>
+        }
         label={opp ? `Change the opponent: ${opp.name}.` : 'Choose the next opponent.'}
         art={
           opp ? (

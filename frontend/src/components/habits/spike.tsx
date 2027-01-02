@@ -156,7 +156,6 @@ function OneMap({ map, s }: { map: string; s: SpikeSide }) {
                 key: `${o.u}|${o.v}`,
                 label: o.callout ?? 'Orb',
                 share: o.taken,
-                fill: 'bg-(--kind-flash)',
               }))}
             />
           </div>

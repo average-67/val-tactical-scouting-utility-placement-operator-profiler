@@ -1,14 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { type HistorySeries, useHistory, useOverview } from '@/api/generated'
+import { useHistory, useOverview } from '@/api/generated'
 import { LastMatches } from '@/components/dash/last-matches'
 import { MapVeto, Maps, Openings, Players, Rounds, TopRifle } from '@/components/dash/widgets'
 import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { NextStep } from '@/components/start/versus'
+import { StartOpponent } from '@/components/start/next-opponent'
+import { topTiles } from '@/components/start/top-tiles'
 import { Answer, useWaits } from '@/components/start/answer'
 import { useUs } from '@/components/start/use-us'
-import { PictureTile } from '@/components/shared/cards/hero'
 import { Bento, Tile } from '@/components/shared/layout/bento'
 import { useDetail, useTeamList } from '@/hooks/data/use-teams'
 import { pageSearch, PAGE_KEYS } from '@/lib/nav/page-search'
@@ -41,14 +41,18 @@ function Start() {
         title={`Scouting ${teams.name(team)}`}
       />
       <PageFilters keys={['map']} />
-      <NextStep team={team} window={window} />
       {ovq.data && !o ? (
         <Status pending={false} res={ovq.data} />
       ) : (
         <>
           <Status pending={loading} />
           <Bento page="start" className={cn(loading && 'hidden')}>
-            {topTiles({ team, us, window, waits, matches })}
+            {topTiles({
+              answer: <Answer team={team} window={window} />,
+              waits: us ? waits : [],
+              next: !us && <StartOpponent team={team} window={window} />,
+              last: matches.length > 0 && <LastMatches mark="clock" matches={matches} />,
+            })}
             {o && (
               <Tile id="rounds" span={6}>
                 <Rounds o={o} team={team} window={window} cut={!!map} />
@@ -87,41 +91,4 @@ function Start() {
       )}
     </>
   )
-}
-
-type TopTilesProps = {
-  team: string
-  us?: string
-  window: string
-  waits: ReturnType<typeof useWaits>
-  matches: HistorySeries[]
-}
-
-function topTiles({ team, us, window, waits, matches }: TopTilesProps) {
-  const alone = waits?.length === 0
-  const short = matches.length > 0 && (matches.length < 4 || (!us && alone))
-  const [first, second] = (waits ?? []).map((w, i) => (
-    <Tile
-      key={`waits-${i + 1}`}
-      id={`waits-${i + 1}`}
-      span={short && waits?.length === 1 ? 6 : 3}
-      tall={!short && waits?.length === 1}
-    >
-      <PictureTile {...w} />
-    </Tile>
-  ))
-  const last = matches.length > 0 && (
-    <Tile key="matches" id="matches" span={short ? (alone ? 12 : 6) : 3} tall={!short}>
-      <LastMatches mark="clock" matches={matches} />
-    </Tile>
-  )
-  return [
-    us && (
-      <Tile key="answer" id="answer" span={alone ? (short ? 12 : 9) : 6} tall narrow="row">
-        <Answer team={team} window={window} />
-      </Tile>
-    ),
-    ...(short ? [last, first] : us ? [first, last] : [first, second, last]),
-    us && second,
-  ]
 }

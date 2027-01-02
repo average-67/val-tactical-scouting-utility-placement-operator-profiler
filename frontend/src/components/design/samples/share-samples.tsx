@@ -4,7 +4,7 @@ import { Bento, Tile } from '@/components/shared/layout/bento'
 import { GapList } from '@/components/shared/charts/gap-list'
 import { withLeague } from '@/components/shared/pictures/league'
 import { Seg } from '@/components/shared/layout/block'
-import { SplitRing } from '@/components/shared/charts/ring'
+import { PartsBar } from '@/components/shared/charts/parts-bar'
 import { ShareColumns } from '@/components/shared/charts/share-columns'
 import { SquareLines, Squares } from '@/components/shared/charts/squares'
 import { TrendLine } from '@/components/shared/charts/trend'
@@ -48,9 +48,9 @@ function useBars() {
 }
 
 const PARTS = [
-  { key: 'a', name: 'Part one', count: 18, look: 'text-chart-1', league: 160 },
-  { key: 'b', name: 'Part two', count: 14, look: 'text-chart-2', league: 160 },
-  { key: 'c', name: 'The rest', count: 8, look: 'text-chart-5', league: 100 },
+  { key: 'a', name: 'Part one', count: 18, fill: 'bg-chart-1', league: 160 },
+  { key: 'b', name: 'Part two', count: 14, fill: 'bg-chart-2', league: 160 },
+  { key: 'c', name: 'The rest', count: 8, fill: 'bg-chart-5', league: 100 },
 ]
 
 function Numbers() {
@@ -321,11 +321,11 @@ function Split() {
   return (
     <Spec
       title="The parts of one whole"
-      part="SplitRing"
+      part="PartsBar"
       use="Up to four parts, each with its number and the league."
       needs
     >
-      <SplitRing
+      <PartsBar
         label="All"
         unit="games"
         parts={PARTS.map(({ count, league, ...p }, i) => ({
@@ -369,10 +369,10 @@ export const ShareSamples = () => (
         <LeagueGaps />
       </Tile>
     )}
-    <Tile id="ring" span={NOT_DRAWN.includes('SplitRing') ? 12 : 6}>
+    <Tile id="ring" span={NOT_DRAWN.includes('PartsBar') ? 12 : 6}>
       <OneRing />
     </Tile>
-    {!NOT_DRAWN.includes('SplitRing') && (
+    {!NOT_DRAWN.includes('PartsBar') && (
       <Tile id="split" span={6}>
         <Split />
       </Tile>

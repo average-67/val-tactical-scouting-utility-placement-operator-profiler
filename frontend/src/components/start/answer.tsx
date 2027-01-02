@@ -22,7 +22,7 @@ import { portrait } from '@/lib/game/val-assets'
 import { abilityTitle } from '@/lib/map/layer'
 import { teamTarget, vetoTarget } from '@/lib/nav/nav'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER } from '@/lib/stats/shapes'
+import { GREY_UNDER, numberOf } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
@@ -32,7 +32,7 @@ type AnswerProps = { team: string; window: string }
 
 export function Answer({ team, window }: AnswerProps) {
   const us = useUs(team)
-  return us ? <Plan key={`${team}|${us}`} them={team} us={us} window={window} /> : null
+  return <Plan key={`${team}|${us}`} them={team} us={us} window={window} />
 }
 
 function useWaiting(team: string, map: string | undefined, window: string) {
@@ -80,8 +80,9 @@ function useNextMap(them: string, us: string, window: string) {
   const map = pick ? pick.map : mapWithMost(maps, (m) => m.maps.total)
   const pending = (!!us && plan.isPending) || overview.isPending
   if (!map) return { pending }
+  const record = maps.find((m) => m.map === map)
   const played = {
-    count: maps.find((m) => m.map === map)?.maps.total ?? 0,
+    count: record?.maps.total ?? 0,
     total: mapTotals(maps).maps.total,
   }
   const note = !pick ? (
@@ -98,7 +99,16 @@ function useNextMap(them: string, us: string, window: string) {
   const test = pick && <HoldsUp row={row(AccuracyKind.veto_pick)} unit="picks" />
   const n = pick?.rate?.total
   const early = n && n < GREY_UNDER ? `Only ${n} series so far.` : ''
-  return { pending, map, note, test, first: ban && mapTitle(ban.map), pick: !!pick, early }
+  return {
+    pending,
+    map,
+    note,
+    test,
+    first: ban && mapTitle(ban.map),
+    pick: !!pick,
+    early,
+    record,
+  }
 }
 
 export function useWaits(team: string, window: string) {
@@ -112,12 +122,12 @@ export function useWaits(team: string, window: string) {
   ]
 }
 
-type PlanProps = { them: string; us: string; window: string }
+type PlanProps = { them: string; us?: string; window: string }
 
 function Plan({ them, us, window }: PlanProps) {
   const { name } = useTeamList()
-  const next = useNextMap(them, us, window)
-  const { map, note, test, first, pick, early } = next
+  const next = useNextMap(them, us ?? '', window)
+  const { map, note, test, first, pick, early, record } = next
   const { pending, operator, forward, spot, trap } = useWaiting(them, map, window)
   if (next.pending || pending)
     return <Skeleton role="status" aria-label="Loading" className="h-105" />
@@ -138,7 +148,7 @@ function Plan({ them, us, window }: PlanProps) {
   return (
     <Hero
       mark="crosshair"
-      title={`Plan of ${name(us)} vs ${name(them)}`}
+      title={us ? `Plan of ${name(us)} vs ${name(them)}` : `Main map of ${name(them)}`}
       lead={`The map to get ready${operator || trap ? ', and what waits when you attack there' : ''}.`}
       sub="What to expect, not a promise: the badge opens its test on later games."
       name={<MapName map={map} />}
@@ -146,10 +156,22 @@ function Plan({ them, us, window }: PlanProps) {
       test={test}
       ground={splash(map)}
       figure={spot && portrait(spot.agent)}
-      actions={[
-        { label: 'Plan the maps', to: vetoTarget(them, { vs: us, window }) },
-        { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
-      ]}
+      stats={
+        us || !record
+          ? []
+          : [
+              { label: 'Maps won', ...numberOf(record.maps, 'maps') },
+              { label: 'Rounds won', ...numberOf(record.rounds, 'rounds') },
+            ]
+      }
+      actions={
+        us
+          ? [
+              { label: 'Plan the maps', to: vetoTarget(them, { vs: us, window }) },
+              { label: 'Beat the forecast', to: teamTarget(them, 'forecast', { vs: us, map }) },
+            ]
+          : []
+      }
     >
       {text}
     </Hero>

@@ -208,6 +208,10 @@
   }
 }
 
+.paper {
+  --value: 9.5rem;
+}
+
 @media screen {
   .count:not(.paper .count) {
     position: absolute;

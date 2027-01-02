@@ -4336,6 +4336,7 @@
             "type": "array"
           },
           "events": {
+            "default": [],
             "description": "Per event, in the order they first played there, the latest last.",
             "items": {
               "$ref": "#/components/schemas/EventFights"
@@ -4444,7 +4445,6 @@
           "fights",
           "sides",
           "maps",
-          "events",
           "weapon_kills",
           "guns",
           "clutches"

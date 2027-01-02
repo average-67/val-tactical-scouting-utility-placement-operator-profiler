@@ -6,7 +6,7 @@ import { Share as ShareText } from '@/components/shared/charts/share'
 import { live, solid } from '@/lib/stats/shapes'
 import { BUY } from '@/lib/text/format'
 import { BuyCard } from './buy-card'
-import { BUY_FILL, BUY_GUN, BUY_LIMIT, BUYS, buyGrid } from '@/components/economy/economy-data'
+import { BUY_GUN, BUY_LIMIT, BUYS, buyGrid } from '@/components/economy/economy-data'
 
 const NONE: Share = { count: 0, total: 0 }
 
@@ -43,21 +43,18 @@ export function BuyVsBlock({ vs, pistol }: BuyVsBlockProps) {
               label: 'Pistol',
               name: 'Pistol rounds won',
               share: pistol.pistol ?? NONE,
-              fill: 'bg-(--kind-smoke)',
             },
             {
               key: 'conversion',
               label: 'Conversion',
               name: 'Next round won after a won pistol',
               share: pistol.conversion ?? NONE,
-              fill: 'bg-(--kind-wall)',
             },
             {
               key: 'bonus',
               label: 'Bonus',
               name: 'Third round won after winning the first two',
               share: pistol.bonus ?? NONE,
-              fill: 'bg-(--kind-stall)',
             },
           ]}
         />
@@ -73,7 +70,6 @@ export function BuyVsBlock({ vs, pistol }: BuyVsBlockProps) {
                 key: against,
                 label: `vs ${lower(BUY[against]).replace(' buy', '')}`,
                 name: `${BUY[b]} against a ${lower(BUY[against])}: won`,
-                fill: BUY_FILL[against],
                 share: c?.won ?? NONE,
                 ref: solid(c?.league) ? c?.league : undefined,
                 text: live(c?.won) ? undefined : (

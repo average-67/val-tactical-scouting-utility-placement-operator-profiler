@@ -25,7 +25,6 @@ function Tile({ s }: TileProps) {
           name: `${BUY[s.buy]}, ${r.label.toLowerCase()}`,
           label: r.label,
           unit: r.unit,
-          fill: r.fill,
           share: s[r.key],
           ref: solid(league) ? league : undefined,
           text: (

@@ -87,7 +87,7 @@ const adrCard = (p: Fought): TipCard => ({
 })
 
 const adrStat = (p: Fought) => {
-  const points = adrPoints(adrByEvent(p.events))
+  const points = adrPoints(adrByEvent(p.events ?? []))
   return {
     label: 'ADR',
     value: perRound(p.fights),
@@ -106,14 +106,15 @@ const killsStat = ({ totals }: Player) => ({
 type PlayerHeroProps = { p: Player; styles: Style[]; map?: string }
 
 export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
+  const events = p.events ?? []
   const { row } = useAccuracyRows()
   const links = useLinks()
   const main = p.agents[0]
   const role = main && roleOf(main.agent)
-  const kd = kdPoints(kdByEvent(p.events))
-  const results = wonByEvent(p.events)
+  const kd = kdPoints(kdByEvent(events))
+  const results = wonByEvent(events)
   const won = {
-    count: p.events.reduce((n, e) => n + e.won.count, 0),
+    count: events.reduce((n, e) => n + e.won.count, 0),
     total: p.totals.maps,
   }
   const shown = styles.find((s) => s.share)
@@ -131,7 +132,8 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
       }
       note={
         main && (
-          <span className="mt-1 inline-flex gap-2 align-middle">
+          <span className="mt-1 inline-flex items-center gap-2 align-middle">
+            Signature agents
             {p.agents.slice(0, MOST).map((a) => (
               <span key={a.agent} className="flex" {...tipOn(agentCard(a))}>
                 <GoPicture
@@ -159,12 +161,16 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
           trend: <TrendLine values={kd.map((e) => e.value)} floor={LOWEST_KD} />,
           tip: withLine(kdCard(p), kd),
         },
-        {
-          label: 'Won',
-          ...numberOf(won, 'maps'),
-          trend: <TrendLine values={results.map((e) => pct(e.share))} />,
-          ...(results.length > 0 && { tip: trendCard('Won', won, 'maps', results) }),
-        },
+        ...(events.length > 0
+          ? [
+              {
+                label: 'Won',
+                ...numberOf(won, 'maps'),
+                trend: <TrendLine values={results.map((e) => pct(e.share))} />,
+                ...(results.length > 0 && { tip: trendCard('Won', won, 'maps', results) }),
+              },
+            ]
+          : []),
         isFought(p) ? adrStat(p) : killsStat(p),
       ]}
     >

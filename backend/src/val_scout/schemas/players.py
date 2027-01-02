@@ -237,7 +237,7 @@ class Player(Out):
         "`map` that map alone.",
     )
     events: list[EventFights] = Field(
-        description="Per event, in the order they first played there, the latest last."
+        default=[], description="Per event, in the order they first played there, the latest last."
     )
     weapon_kills: list[WeaponKills] = Field(
         description="Their kills by weapon over every map of the slice, with round detail or not, "

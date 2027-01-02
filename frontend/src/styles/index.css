@@ -464,7 +464,7 @@ html[data-theme="light"][data-palette="safe"] { --bar: #1a5fb4; }
 }
 
 @media screen {
-  .stands-out { color: var(--accent-text); text-shadow: 0 0 1.125rem color-mix(in oklab, var(--brand) 55%, transparent); }
-  .glows { box-shadow: 0 0 0 1px var(--brand), 0 0 22px color-mix(in oklab, var(--brand) 38%, transparent); }
+  .stands-out { color: var(--accent-text); text-shadow: 0 0 1rem color-mix(in oklab, var(--brand) 26%, transparent); }
+  .glows { box-shadow: 0 0 1rem color-mix(in oklab, var(--brand) 20%, transparent); }
   html[data-theme="light"] .stands-out:not(.stage *) { text-shadow: none; }
 }

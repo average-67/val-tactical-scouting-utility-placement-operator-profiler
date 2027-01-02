@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 
 type SquareRowProps = { share: ShareValue; look: string; className: string }
 
-const SquareRow = ({ share, look, className }: SquareRowProps) => (
+export const SquareRow = ({ share, look, className }: SquareRowProps) => (
   <span aria-hidden data-bar="" className={cn('grid grid-cols-5', className)}>
     {Array.from({ length: SQUARES }, (_, square) => (
       <span

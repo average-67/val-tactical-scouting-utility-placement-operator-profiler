@@ -76,11 +76,11 @@ function NoCasts({ v, kind, noCell, noKind, drawable }: UtilityPage) {
 function answerTiles({ v, next, noCell, noKind }: UtilityPage) {
   if (noKind || noCell) return null
   return [
-    <Tile key="answer" id="answer" span={6} tall narrow="row">
+    <Tile key="answer" id="answer" span={next.length ? 8 : 12} tall narrow="row">
       <UtilityHero v={v} />
     </Tile>,
     ...next.map((n, i) => (
-      <Tile key={n.call.id} id={`next-${i + 1}`} span={next.length === 1 ? 6 : 3}>
+      <Tile key={n.call.id} id={`next-${i + 1}`} span={4} tall={next.length === 1}>
         <PictureTile {...n} />
       </Tile>
     )),
@@ -139,7 +139,7 @@ function mapTiles({ v, map, layer, spots, noCell, noKind, at, side }: DrawnPage)
 
 function Utility() {
   const page = useUtilityPage()
-  const { v, next, drawable, side, whole, every } = page
+  const { v, drawable, side, whole, every } = page
   const { map, q, sp, layer, rowsAll } = v
   const layerAside = cutWords(side, whole)
   return (
@@ -158,7 +158,7 @@ function Utility() {
       {layer && v.spotsOut && map && drawable && (
         <Bento page="utility">
           {answerTiles(page)}
-          <Tile id="combos" span={6} tall={next.length === 0}>
+          <Tile id="combos" span={12}>
             <CombosBlock layer={layer} rows={rowsAll} map={map} aside={layerAside} />
           </Tile>
           {mapTiles({ ...page, map, layer })}

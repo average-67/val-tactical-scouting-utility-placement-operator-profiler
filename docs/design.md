@@ -7,7 +7,7 @@ Direction: calm and analytical, cool and neutral. The retro side comes from pixe
 ## The kit
 
 - Pages use only the parts on `/design`. A new part goes there first, with its state for few cases, for none and while loading.
-- One bar for every share: `ShareBar`, from zero. `BarList`, `PairBars`, `PhotoTile`, `IconShares` and `Stat` are built on it.
+- One bar for every share: `ShareBar`, from zero. `BarList`, `PairBars`, `PhotoTile` and `IconShares` are built on it. A card with one number has the five squares of `Squares` instead.
 - `tests/design-kit.test.ts` fails when a page draws its own table or bar, or uses a shared part that `/design` does not show.
 
 ## Colour
@@ -171,7 +171,7 @@ One look per job, the same in both apps. The files are the same in the two repos
 | A few things with a picture and one share | `PhotoTile` | the picture under a dark cover, the name, the number, a 4 px bar |
 | Things to choose from | `PickTiles` | a picture, a name, a share, a 4 px bar at the bottom edge |
 | A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100% |
-| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right; a row with a colour of its own (`fill`) has it over `chart-5` |
+| Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right, in the colours of the legend on every page |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
 | The one share a card is about | `Squares` | an outlined card: the percent, the league average in words, five squares, one for every 20%, the last one filled in part, so 8% and 16% look different; under them a thin bar (`LineBar`) against the average, the line, and one word for it |
 | Two to four such shares in a list | `SquareLines` | the name, the same five squares, the percent at the right in the accent |
@@ -180,13 +180,13 @@ One look per job, the same in both apps. The files are the same in the two repos
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
 | A gap to the league that is not a share, or a share in one list with such gaps | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
 | A gap over steps in order | `GapChart` | a zero line for the league, a solid dot for the team and a bar from the line to it; `plain` without a league, `dense` in a narrow place |
-| Up to four parts of the one whole a card is about | `SplitRing` | the ring with a colour for each part, and each part with its number and the league beside it |
-| Parts of a whole in a row, or more than four | `Stack` | a thin 8 px bar in parts, each number over its part |
+| The parts of the one whole a card is about | `PartsBar` | the strip of `Stack`, and under it each part with its number and the league beside it |
+| Parts of a whole in a row | `Stack` | a thin 8 px bar in parts, each number over its part |
 | An amount per step | `Columns` | columns of 16 px at most, thin lines behind them, a total and a face or a badge under them |
 | Moments on a clock | `TimeDots` | one line per row, 12 px dots, the league a grey dot, a thick line between the two |
 | Who wins against whom | `PairTable` | two numbers in a cell with a "×" between them, the higher one filled in the colour of its team; the row and the column light up; two empty boxes where there is no data yet |
 | Counts in a grid | `HeatCell` | a small count, one colour for each column, 40% of it at most |
-| One main number | `Stat` | a share, the league beside it, the label, the same 8 px bar |
+| A few numbers beside each other | `Stat` | an outlined card: the label, a share, the league beside it, the same five squares |
 | Pictures with a share | `IconShares` | a 40 px icon in a 72 px tile, a 4 px bar, the percent; its count is in the tooltip |
 | Who has the most, in a table | `Dashes` | ten dashes under the number, a colour for each column |
 | A call that held up | `CallCards` | a picture, a title with a chevron, a number with the league beside it, a 4 px bar where every card is a share |
@@ -251,7 +251,9 @@ No gradients as decoration, no glass or blur, no glow but one (see below), no pu
 
 One glow for each page: the name in its answer (`stands-out`), in a tile with an accent border, or what to press next (`glows`). Nothing else glows, so the eye goes there first.
 
-No team is chosen for the reader. The reader is led without being told so: no numbered steps, no tour. The page is a match to fill in, "this team vs ?", and the empty side glows (`FirstPick`, `NextPick`). Point at a team and it stands in the empty side. For the opponent up to four likely teams are proposed in that side, one press each: the planned matches first, then the teams of the same league they met most (`likelyOpponents`), each with its reason. It can be skipped.
+No team is chosen for the reader. The reader is led without being told so: no numbered steps, no tour, no card that is there only to explain. A team opens its Start page at once. Until an opponent is known, one more tile stands there, "Next opponent" (`NextOpponent`): up to six likely teams, the planned matches first, then the teams of the same league they met most (`likelyOpponents`), each with its reason. The same list opens from "No opponent set" in the menu on every page, and the reader stays on that page. A page that needs two teams shows the same tile above all the teams.
+
+Every tab has the same frame: the answer (8 of 12 columns) with two picture tiles beside it (4), then blocks. Start: the answer (6), the plan or the next opponent (3), the last matches (3). A tab whose list is the answer's other half has one tall tile instead of the two. Both apps follow it.
 
 The colour-blind setting changes every colour with a meaning to blue against orange: the accent, wins and losses, sides, charts and glyphs.
 

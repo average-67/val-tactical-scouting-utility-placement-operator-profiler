@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { HabitKey, Side } from '@/api/generated'
-import { habitFill } from '@/components/habits/call-art'
 import { HabitMark } from '@/components/habits/habit-board'
 import { HeatMap } from '@/components/map/heat/heat-map'
 import { MapCrop } from '@/components/map/map-crop'
@@ -197,7 +196,7 @@ function Habits() {
       mark="crosshair"
       title="Whose habit is it?"
       part="HabitMark, PairBars"
-      use="A row has the colour of its sign, here and on the habit board. The other team is grey."
+      use="The sign has its own colour, the bars have the colours of the two teams."
     >
       <PairBars
         unit={UNIT}
@@ -205,7 +204,6 @@ function Habits() {
         items={HABITS.map((h, i) => ({
           ...h,
           icon: <HabitMark of={h.key} />,
-          fill: habitFill(h.key),
           a: of(ROWS[i]!.own),
           b: of(ROWS[i]!.other),
         }))}

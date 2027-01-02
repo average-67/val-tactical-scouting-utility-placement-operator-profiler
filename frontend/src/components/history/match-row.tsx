@@ -12,16 +12,16 @@ import { dateTip } from '@/lib/text/history-text'
 import { cn } from '@/lib/utils'
 
 const RESULT = {
-  won: { word: 'won', look: 'text-positive' },
-  lost: { word: 'lost', look: 'text-negative' },
-  level: { word: 'level', look: '' },
+  won: { word: 'won', look: 'text-positive', tint: 'from-positive/12' },
+  lost: { word: 'lost', look: 'text-negative', tint: 'from-negative/12' },
+  level: { word: 'level', look: '', tint: '' },
 }
 
 const resultOf = ({ won }: HistorySeries) =>
   won === null ? RESULT.level : won ? RESULT.won : RESULT.lost
 
 const LOOK =
-  'relative grid h-full w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-raised p-2 text-left @3xs:gap-3 @3xs:px-2.5'
+  'relative grid h-full w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-raised bg-linear-to-l to-transparent to-60% p-2 text-left @3xs:gap-3 @3xs:px-2.5'
 
 type MatchRowProps = {
   s: HistorySeries
@@ -35,7 +35,7 @@ export function MatchRow({ s, go, onPick, on, news }: MatchRowProps) {
   const { name, options } = useTeamList()
   const links = useLinks()
   const rival = options.find((o) => o.slug === s.opponent)
-  const { word, look } = resultOf(s)
+  const { word, look, tint } = resultOf(s)
   const score = `${s.score.count}:${s.score.total - s.score.count}`
   const said = [name(s.opponent), `${word} ${score}`, dateTip(s.date), news, s.event]
   const open = (
@@ -82,13 +82,19 @@ export function MatchRow({ s, go, onPick, on, news }: MatchRowProps) {
     </>
   )
   return onPick ? (
-    <button type="button" aria-pressed={!!on} onClick={onPick} className={cn(LOOK, 'press lift')}>
+    <button
+      type="button"
+      aria-pressed={!!on}
+      onClick={onPick}
+      className={cn(LOOK, tint, 'press lift')}
+    >
       {inner}
     </button>
   ) : (
     <div
       className={cn(
         LOOK,
+        tint,
         go && 'group/match lift border border-transparent hover:border-(--line-strong)',
       )}
     >

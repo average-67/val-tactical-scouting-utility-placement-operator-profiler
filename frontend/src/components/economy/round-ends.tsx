@@ -1,7 +1,7 @@
 import { RoundEnd, Side } from '@/api/generated'
 import type { RoundEnding, Share as ShareValue } from '@/api/generated'
 import { Block, Seg } from '@/components/shared/layout/block'
-import { SplitRing } from '@/components/shared/charts/ring'
+import { PartsBar } from '@/components/shared/charts/parts-bar'
 import { Share } from '@/components/shared/charts/share'
 import { live } from '@/lib/stats/shapes'
 import { SIDE_LABEL } from '@/lib/text/format'
@@ -19,11 +19,11 @@ const END_NAME: Record<RoundEnd, string> = {
   [RoundEnd.time]: 'Time out',
 }
 
-const END_LOOK: Record<RoundEnd, string> = {
-  [RoundEnd.elimination]: 'text-chart-1',
-  [RoundEnd.spike]: 'text-(--kind-flash)',
-  [RoundEnd.defuse]: 'text-chart-2',
-  [RoundEnd.time]: 'text-chart-3',
+const END_FILL: Record<RoundEnd, string> = {
+  [RoundEnd.elimination]: 'bg-chart-1',
+  [RoundEnd.spike]: 'bg-(--kind-flash)',
+  [RoundEnd.defuse]: 'bg-chart-2',
+  [RoundEnd.time]: 'bg-chart-3',
 }
 
 type RoundEndsBlockProps = { endings: RoundEnding[]; overtime: ShareValue }
@@ -46,7 +46,7 @@ export function RoundEndsBlock({ endings, overtime }: RoundEndsBlockProps) {
     >
       <div className="grid gap-8 @2xl:grid-cols-2">
         {shown.map(({ side, parts }) => (
-          <SplitRing
+          <PartsBar
             key={side}
             label={SIDE_LABEL[side]}
             unit="rounds"
@@ -55,7 +55,7 @@ export function RoundEndsBlock({ endings, overtime }: RoundEndsBlockProps) {
               name: END_NAME[ended],
               share: rounds,
               league,
-              look: END_LOOK[ended],
+              fill: END_FILL[ended],
             }))}
           />
         ))}

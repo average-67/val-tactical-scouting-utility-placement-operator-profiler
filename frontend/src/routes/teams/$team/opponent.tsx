@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFilterValues } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
-import { NextPick } from '@/components/start/versus'
+import { NextOpponent } from '@/components/start/next-opponent'
 import { TeamList } from '@/components/teams/team-list'
 import { buttonVariants } from '@/components/ui/button'
 import { useTeamList } from '@/hooks/data/use-teams'
@@ -46,7 +46,9 @@ function ChooseOpponent() {
           {filters.vs ? 'No opponent' : `Skip, only scout ${name(team)}`}
         </Link>
       </PageHead>
-      <NextPick team={team} linkOf={linkOf} />
+      <div className="mt-(--g)">
+        <NextOpponent team={team} linkOf={linkOf} />
+      </div>
       <section aria-label="Choose the next opponent" className="mt-(--g)">
         <TeamList teams={teams} linkOf={linkOf} />
       </section>

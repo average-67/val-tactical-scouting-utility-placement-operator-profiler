@@ -82,7 +82,7 @@ const sharedIn = (keep: (file: string) => boolean) =>
 
 it('leaves out of /design the parts no page of this app draws', () => {
   const pages = Object.entries(FILES).filter(([file]) => !file.includes('/components/design/'))
-  const undrawn = ['Columns', 'GapList', 'Mirror', 'SplitRing', 'TimeDots'].filter(
+  const undrawn = ['Columns', 'GapList', 'Mirror', 'PartsBar', 'TimeDots'].filter(
     (part) => !pages.some(([, code]) => new RegExp(`<${part}[\\s/>]`).test(code)),
   )
   expect(undrawn).toEqual([...NOT_DRAWN].sort())
