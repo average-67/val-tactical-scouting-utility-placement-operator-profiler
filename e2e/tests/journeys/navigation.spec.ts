@@ -3,13 +3,26 @@ import { expect, journeys, open, test } from '../../support/test'
 
 const opponent = new RegExp(APP.opponentName)
 
-test('the team list puts Cloud9 first, and its card opens Start', async ({ page }) => {
+test('the steps lead from a team to its opponent and the plan', async ({ page }) => {
   await open(page, '/teams')
   const first = page.getByRole('main').getByRole('list').last().getByRole('link').first()
   await expect(first).toContainText('Cloud9')
   await first.click()
+  await expect(page).toHaveURL(new RegExp(`${APP.teamPath}/opponent`))
+  await expect(page.getByRole('listitem').and(page.locator('[aria-current=step]'))).toContainText(
+    'Choose the next opponent',
+  )
+  await page.getByRole('main').getByRole('link', { name: opponent }).click()
   await expect(page).toHaveURL(new RegExp(`${APP.teamPath}(\\?|$)`))
   await expect(page.getByRole('heading', { level: 1, name: 'Scouting Cloud9' })).toBeVisible()
+  await expect(page.getByText(`Plan of ${APP.opponentName} vs Cloud9`)).toBeVisible()
+})
+
+test('a team can be scouted without an opponent', async ({ page }) => {
+  await open(page, `${APP.teamPath}/opponent`)
+  await page.getByRole('link', { name: 'Skip, only scout Cloud9' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Scouting Cloud9' })).toBeVisible()
+  await expect(page.locator('[aria-current=step]')).toContainText('Choose the next opponent')
 })
 
 test('Head to head offers the other teams and opens the comparison', async ({ page }) => {

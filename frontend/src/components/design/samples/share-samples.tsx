@@ -260,10 +260,7 @@ function OneRing() {
   )
 }
 
-const EVENTS = [18, 24, 22, 29, 31].map((count, i) => ({
-  name: `Event ${i + 1}`,
-  share: { count, total: 48 },
-}))
+const EVENTS = [18, 24, 22, 29, 31]
 const LAST_TEN = [true, true, false, true, false, true, true, true, false, true]
 
 function Upright() {
@@ -301,7 +298,9 @@ function Trends() {
       use="Beside a number: event by event, or the last ten results."
     >
       <div className="flex h-full flex-wrap items-center justify-around gap-4">
-        <TrendLine points={few ? [] : EVENTS} />
+        <span className="flex w-14">
+          <TrendLine values={few ? [] : EVENTS} />
+        </span>
         <LastResults last={few ? LAST_TEN.slice(0, 3) : LAST_TEN} />
       </div>
     </Spec>

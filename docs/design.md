@@ -249,7 +249,7 @@ No gradients as decoration, no glass or blur, no glow but one (see below), no pu
 
 One glow for each tile that answers: its main number (`stands-out`) and its main button (`glows`). Nothing else glows, so the eye goes there first.
 
-No team is chosen for the reader. The first page says what the app does and shows three steps, and Start asks for the opponent until there is one.
+No team is chosen for the reader. `GuideSteps` asks for one the same way on every page: three steps with the current one lit, over the same list of teams. After the first team comes the list for the opponent, which can be skipped.
 
 The colour-blind setting changes every colour with a meaning to blue against orange: the accent, wins and losses, sides, charts and glyphs.
 

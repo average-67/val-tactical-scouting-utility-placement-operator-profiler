@@ -1322,6 +1322,38 @@
         "title": "ErrorOut",
         "type": "object"
       },
+      "EventFights": {
+        "description": "A player's record at one event.",
+        "properties": {
+          "deaths": {
+            "description": "Their deaths there.",
+            "title": "Deaths",
+            "type": "integer"
+          },
+          "event": {
+            "description": "Event name.",
+            "title": "Event",
+            "type": "string"
+          },
+          "kills": {
+            "description": "Their kills there.",
+            "title": "Kills",
+            "type": "integer"
+          },
+          "won": {
+            "$ref": "#/components/schemas/Share",
+            "description": "count = maps won; total = the player's maps there."
+          }
+        },
+        "required": [
+          "event",
+          "won",
+          "kills",
+          "deaths"
+        ],
+        "title": "EventFights",
+        "type": "object"
+      },
       "FightBy": {
         "description": "A player behind a place's kills or deaths.",
         "properties": {
@@ -4291,6 +4323,14 @@
             "title": "Clutches",
             "type": "array"
           },
+          "events": {
+            "description": "Per event, in the order they first played there, the latest last.",
+            "items": {
+              "$ref": "#/components/schemas/EventFights"
+            },
+            "title": "Events",
+            "type": "array"
+          },
           "fights": {
             "anyOf": [
               {
@@ -4308,6 +4348,14 @@
               "$ref": "#/components/schemas/GunPick"
             },
             "title": "Guns",
+            "type": "array"
+          },
+          "last_won": {
+            "description": "Whether the team won each of their last 10 maps of the slice, the latest last.",
+            "items": {
+              "type": "boolean"
+            },
+            "title": "Last Won",
             "type": "array"
           },
           "league_operator_survival": {
@@ -4392,6 +4440,8 @@
           "fights",
           "sides",
           "maps",
+          "events",
+          "last_won",
           "weapon_kills",
           "guns",
           "clutches"

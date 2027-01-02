@@ -26,19 +26,13 @@ import { GREY_UNDER } from '@/lib/stats/shapes'
 import { mapTotals, mapWithMost } from '@/lib/stats/totals'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { operatorCalls, utilityCalls } from './answer-calls'
-import { AskOpponent } from './guide'
 import { useUs } from './use-us'
 
 type AnswerProps = { team: string; window: string }
 
 export function Answer({ team, window }: AnswerProps) {
   const us = useUs(team)
-  const next = useNextMap(team, us ?? '', window)
-  return us ? (
-    <Plan key={`${team}|${us}`} them={team} us={us} window={window} />
-  ) : (
-    <AskOpponent team={team} window={window} ground={next.map && splash(next.map)} />
-  )
+  return us ? <Plan key={`${team}|${us}`} them={team} us={us} window={window} /> : null
 }
 
 function useWaiting(team: string, map: string | undefined, window: string) {

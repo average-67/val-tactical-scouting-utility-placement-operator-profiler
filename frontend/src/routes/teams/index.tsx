@@ -5,6 +5,8 @@ import { GuideSteps } from '@/components/start/guide'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { WHAT } from '@/lib/game/guide'
+import { useMyTeam } from '@/lib/nav/carry'
+import type { Go } from '@/lib/nav/go'
 import { pickTarget } from '@/lib/nav/nav'
 import { backPage, chooseSearch } from '@/lib/nav/choose-search'
 
@@ -17,15 +19,20 @@ function Teams() {
   const { from, vs } = Route.useSearch()
   const q = useTeams()
   const all = useTeamList().options
+  const mine = useMyTeam()
+  const linkOf = (team: string): Go =>
+    from || vs || (mine !== undefined && mine !== team)
+      ? pickTarget(team, backPage(from), { vs })
+      : { to: '/teams/$team/opponent', params: { team } }
 
   return (
     <div className="mx-auto max-w-325 lg:-mb-8" data-tip-theme="neutral">
       <PageHead title="Choose the team to scout" sub={WHAT} />
-      {!from && <GuideSteps />}
+      <GuideSteps />
       <Status pending={q.isPending} res={q.data} />
       {all.length > 0 && (
         <section aria-label="Choose a team to scout" className="mt-(--g)">
-          <TeamList teams={all} linkOf={(team) => pickTarget(team, backPage(from), { vs })} />
+          <TeamList teams={all} linkOf={linkOf} />
         </section>
       )}
     </div>

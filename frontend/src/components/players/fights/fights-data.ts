@@ -90,7 +90,7 @@ export const specialPistols = (p: Player) =>
     (g) => !STANDARD_PISTOLS.includes(g.weapon) && percentOf(g.rounds) >= PISTOL_SHARE,
   )
 
-export type Style = { key: string; label: string; why: string }
+export type Style = { key: string; label: string; why: string; share?: Share }
 
 const SNIPER_SHARE = 10
 const ALONE_SHARE = 25
@@ -129,6 +129,7 @@ export function styles(players: Player[]): Map<string, Style[]> {
     out.get(entry.p.name)!.push({
       key: 'entry',
       label: 'Opens rounds',
+      share: entry.p.fights.first_kills,
       why: `First kill of the round in ${ofRounds(entry.p.fights.first_kills)} rounds, the most ${among}`,
     })
   seen.forEach((p) => {
@@ -137,6 +138,7 @@ export function styles(players: Player[]): Map<string, Style[]> {
       out.get(p.name)!.push({
         key: 'sniper',
         label: 'Sniper',
+        share: { count: rounds, total: p.fights.rounds },
         why: `A sniper rifle in ${ofRounds({ count: rounds, total: p.fights.rounds })} rounds`,
       })
   })
@@ -145,6 +147,7 @@ export function styles(players: Player[]): Map<string, Style[]> {
     out.get(alone.p.name)!.push({
       key: 'alone',
       label: 'Plays alone',
+      share: alone.p.lurks!.rounds,
       why: `Away from the other attackers in ${ofRounds(alone.p.lurks!.rounds)} attack rounds, the most ${among}`,
     })
   const clutch = top(seen, (p) =>
@@ -154,6 +157,7 @@ export function styles(players: Player[]): Map<string, Style[]> {
     out.get(clutch.p.name)!.push({
       key: 'clutch',
       label: 'Clutch player',
+      share: clutch.p.fights.clutches,
       why: `Won ${ofRounds(clutch.p.fights.clutches)} rounds as the last alive, the best rate ${among}`,
     })
   const anchor = top(players, (p) => percentOf(p.totals.survived))
@@ -161,6 +165,7 @@ export function styles(players: Player[]): Map<string, Style[]> {
     out.get(anchor.p.name)!.push({
       key: 'survivor',
       label: 'Stays alive',
+      share: anchor.p.totals.survived,
       why: `Alive at the end of ${ofRounds(anchor.p.totals.survived)} rounds, the most on the team`,
     })
   return out

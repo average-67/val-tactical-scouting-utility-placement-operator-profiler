@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useFilterValues } from '@/api/generated'
 import { PageHead } from '@/components/page-head/page-head'
+import { GuideSteps } from '@/components/start/guide'
 import { TeamList } from '@/components/teams/team-list'
 import { buttonVariants } from '@/components/ui/button'
 import { useTeamList } from '@/hooks/data/use-teams'
@@ -41,12 +42,11 @@ function ChooseOpponent() {
         title="Choose the next opponent"
         sub={`The team ${name(team)} plays next. Head to head and the match report then set both teams side by side.`}
       >
-        {filters.vs && (
-          <Link {...linkOf()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
-            No opponent
-          </Link>
-        )}
+        <Link {...linkOf()} className={buttonVariants({ variant: 'outline', size: 'touch' })}>
+          {filters.vs ? 'No opponent' : `Skip, only scout ${name(team)}`}
+        </Link>
       </PageHead>
+      <GuideSteps team={team} />
       <section aria-label="Choose the next opponent" className="mt-(--g)">
         <TeamList teams={teams} linkOf={linkOf} />
       </section>

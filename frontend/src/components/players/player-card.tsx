@@ -10,16 +10,20 @@ import { Hint } from '@/components/shared/tips/hint'
 import { Gun } from '@/components/shared/pictures/icons'
 import { Block } from '@/components/shared/layout/block'
 import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
+import { ShareBar } from '@/components/shared/charts/bars'
 import { Share } from '@/components/shared/charts/share'
+import { LastResults, TrendLine } from '@/components/shared/charts/trend'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import { useLinks } from '@/hooks/address/use-links'
 import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
-import { countText, numberOf, shareText } from '@/lib/stats/shapes'
+import { kdByEvent, kdTrendCard, LOWEST_KD } from '@/lib/stats/player-form'
+import { countText, numberOf, percentText, shareText } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
+import { lastCard } from '@/lib/stats/trend'
 import { tipOn } from '@/lib/app/tips/tips'
 import { capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -32,7 +36,6 @@ import {
   perMap,
   KIND_WORD,
   perRound,
-  sideCard,
   snipersOf,
   specialPistols,
 } from '@/components/players/fights/fights-data'
@@ -74,30 +77,18 @@ const adrCard = (p: Fought): TipCard => ({
   })),
 })
 
-const roundStats = (p: Fought) => [
-  {
-    label: 'ADR',
-    value: perRound(p.fights),
-    sample: unitCount(p.fights.rounds, 'rounds'),
-    tip: adrCard(p),
-  },
-  {
-    label: 'KAST',
-    ...numberOf(p.fights.kast, 'rounds'),
-    tip: sideCard('KAST', (x) => x.kast, p, {
-      hint: 'Rounds with a kill, an assist, a survival or a trade within 5 s',
-    }),
-  },
-]
+const adrStat = (p: Fought) => ({
+  label: 'ADR',
+  value: perRound(p.fights),
+  sample: unitCount(p.fights.rounds, 'rounds'),
+  tip: adrCard(p),
+})
 
-function mapStats({ totals }: Player) {
-  const [kills, , assists] = perMap(totals, totals.maps)
-  const sample = unitCount(totals.maps, 'maps')
-  return [
-    { label: 'Kills a map', value: kills, sample },
-    { label: 'Assists a map', value: assists, sample },
-  ]
-}
+const killsStat = ({ totals }: Player) => ({
+  label: 'Kills a map',
+  value: perMap(totals, totals.maps)[0],
+  sample: unitCount(totals.maps, 'maps'),
+})
 
 type PlayerHeroProps = { p: Player; styles: Style[]; map?: string }
 
@@ -106,6 +97,12 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
   const links = useLinks()
   const main = p.agents[0]
   const role = main && roleOf(main.agent)
+  const events = kdByEvent(p.events)
+  const won = {
+    count: p.events.reduce((n, e) => n + e.won.count, 0),
+    total: p.totals.maps,
+  }
+  const shown = styles.find((s) => s.share)
   const where = map ?? bestWorst(p.maps).best?.map
   return (
     <Hero
@@ -145,18 +142,37 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
           label: 'K/D',
           value: kdText(p.totals),
           sample: unitCount(p.totals.maps, 'maps'),
-          tip: kdCard(p),
+          trend: <TrendLine values={events.map((e) => e.kd)} floor={LOWEST_KD} />,
+          tip: kdTrendCard(kdCard(p), events),
         },
-        ...(isFought(p) ? roundStats(p) : mapStats(p)),
+        {
+          label: 'Won',
+          ...numberOf(won, 'maps'),
+          trend: <LastResults last={p.last_won} />,
+          tip: lastCard('Won', won, p.last_won, 'maps'),
+        },
+        isFought(p) ? adrStat(p) : killsStat(p),
       ]}
     >
-      {styles.length > 0 && (
+      {shown?.share && (
+        <div className="mb-3 grid w-full max-w-80 gap-1.5 text-label font-medium">
+          <span className="flex items-baseline justify-between gap-3">
+            {shown.label}
+            <span className="text-accent-text">{percentText(shown.share)}</span>
+          </span>
+          <ShareBar share={shown.share} />
+          <span className="text-caption text-muted-foreground">{shown.why}</span>
+        </div>
+      )}
+      {styles.some((s) => s !== shown) && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
-          {styles.map((s) => (
-            <li key={s.key} className="text-label font-medium">
-              <Hint tip={s.why}>{s.label}</Hint>
-            </li>
-          ))}
+          {styles
+            .filter((s) => s !== shown)
+            .map((s) => (
+              <li key={s.key} className="text-label font-medium">
+                <Hint tip={s.why}>{s.label}</Hint>
+              </li>
+            ))}
         </ul>
       )}
     </Hero>

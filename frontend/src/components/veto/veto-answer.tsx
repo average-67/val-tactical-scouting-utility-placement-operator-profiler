@@ -15,7 +15,7 @@ import { LastResults, TrendLine } from '@/components/shared/charts/trend'
 import { mapTrend } from '@/lib/stats/map-trend'
 import { lastCard, trendCard } from '@/lib/stats/trend'
 import { ok } from '@/lib/query/api'
-import { GREY_UNDER, live, numberOf, percentText, xOfN } from '@/lib/stats/shapes'
+import { GREY_UNDER, live, numberOf, pct, percentText, xOfN } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
 import { top } from './veto-top'
 
@@ -95,7 +95,7 @@ export function useVetoTiles({ team, window, veto }: HabitProps) {
             word: pick ? 'picks' : 'bans',
             ...(pick &&
               picked.length > 0 && {
-                trend: <TrendLine points={picked} />,
+                trend: <TrendLine values={picked.map((e) => pct(e.share))} />,
                 tip: trendCard('Picked', pick.picks, 'series', picked),
               }),
           })),

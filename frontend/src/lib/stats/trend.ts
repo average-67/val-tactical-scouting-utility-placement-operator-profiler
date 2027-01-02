@@ -7,29 +7,38 @@ export type TrendPoint = { name: string; share: Share }
 const LEAST_POINTS = 3
 export const LAST = 10
 
-const joined = (a: TrendPoint, b: TrendPoint): TrendPoint => ({
-  name: `${a.name.split(' to ')[0]} to ${b.name.split(' to ').at(-1)}`,
-  share: { count: a.share.count + b.share.count, total: a.share.total + b.share.total },
-})
-
-export function byEvent(cases: Case[]): TrendPoint[] {
-  const events: TrendPoint[] = []
-  for (const { event, hit } of cases) {
-    const last = events.at(-1)
-    const share = { count: Number(hit), total: 1 }
-    if (last?.name === event) last.share = joined(last, { name: event, share }).share
-    else events.push({ name: event, share })
-  }
-  const points: TrendPoint[] = []
+export function joinSmall<P extends TrendPoint>(
+  events: P[],
+  rest: (a: P, b: P) => Omit<P, keyof TrendPoint>,
+): P[] {
+  const join = (a: P, b: P) =>
+    ({
+      ...rest(a, b),
+      name: `${a.name.split(' to ')[0]} to ${b.name.split(' to ').at(-1)}`,
+      share: { count: a.share.count + b.share.count, total: a.share.total + b.share.total },
+    }) as P
+  const points: P[] = []
   for (const event of events) {
     const last = points.at(-1)
-    if (last && last.share.total < GREY_UNDER) points[points.length - 1] = joined(last, event)
+    if (last && last.share.total < GREY_UNDER) points[points.length - 1] = join(last, event)
     else points.push(event)
   }
   const tail = points.at(-1)
   if (points.length > 1 && tail && tail.share.total < GREY_UNDER)
-    points.splice(-2, 2, joined(points.at(-2)!, tail))
+    points.splice(-2, 2, join(points.at(-2)!, tail))
   return points.length < LEAST_POINTS ? [] : points
+}
+
+export function byEvent(cases: Case[]): TrendPoint[] {
+  const events = new Map<string, TrendPoint>()
+  for (const { event, hit } of cases) {
+    const { share } = events.get(event) ?? { share: { count: 0, total: 0 } }
+    events.set(event, {
+      name: event,
+      share: { count: share.count + Number(hit), total: share.total + 1 },
+    })
+  }
+  return joinSmall([...events.values()], () => ({}))
 }
 
 export const trendCard = (title: string, share: Share, unit: string, points: TrendPoint[]) =>

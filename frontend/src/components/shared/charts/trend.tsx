@@ -1,19 +1,17 @@
-import { pct } from '@/lib/stats/shapes'
-import type { TrendPoint } from '@/lib/stats/trend'
 import { cn } from '@/lib/utils'
 
 const WIDE = 100
 const HIGH = 32
 const EDGE = 3
 
-type TrendLineProps = { points: TrendPoint[] }
+type TrendLineProps = { values: number[]; floor?: number }
 
-export function TrendLine({ points }: TrendLineProps) {
-  if (points.length === 0) return null
-  const top = Math.max(1, ...points.map((p) => pct(p.share)))
-  const line = points.map((p, i) => {
-    const x = (WIDE * i) / (points.length - 1)
-    const y = HIGH - EDGE - ((HIGH - 2 * EDGE) * pct(p.share)) / top
+export function TrendLine({ values, floor = 0 }: TrendLineProps) {
+  if (values.length === 0) return null
+  const top = Math.max(...values, floor)
+  const line = values.map((value, i) => {
+    const x = (WIDE * i) / (values.length - 1)
+    const y = HIGH - EDGE - ((HIGH - 2 * EDGE) * Math.max(0, value - floor)) / (top - floor || 1)
     return `${x},${y}`
   })
   return (
@@ -22,7 +20,7 @@ export function TrendLine({ points }: TrendLineProps) {
       data-bar=""
       viewBox={`0 0 ${WIDE} ${HIGH}`}
       preserveAspectRatio="none"
-      className="h-6 w-14 shrink-0 self-end overflow-visible text-accent-text"
+      className="h-6 max-w-14 min-w-0 flex-[1_1_2.25rem] self-end overflow-visible text-accent-text"
     >
       <polygon
         points={`0,${HIGH} ${line.join(' ')} ${WIDE},${HIGH}`}

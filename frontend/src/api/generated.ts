@@ -751,6 +751,20 @@ export interface ErrorOut {
 }
 
 /**
+ * A player's record at one event.
+ */
+export interface EventFights {
+  /** Their deaths there. */
+  deaths: number;
+  /** Event name. */
+  event: string;
+  /** Their kills there. */
+  kills: number;
+  /** count = maps won; total = the player's maps there. */
+  won: Share;
+}
+
+/**
  * A player behind a place's kills or deaths.
  */
 export interface FightBy {
@@ -2180,10 +2194,14 @@ export interface Player {
   agents: AgentRate[];
   /** 1v1 to 1v5, only those they played; empty without round detail. */
   clutches: ClutchKind[];
+  /** Per event, in the order they first played there, the latest last. */
+  events: EventFights[];
   /** Their fights in the maps with round detail; null without one. */
   fights: Fights | null;
   /** Rifle, pistol, then sniper picks, most rounds first. */
   guns: GunPick[];
+  /** Whether the team won each of their last 10 maps of the slice, the latest last. */
+  last_won: boolean[];
   /** The same over the players of the window's games the team did not play; null without any round. */
   league_operator_survival: Share | null;
   /** Null when no attack round of theirs has a position sample. */

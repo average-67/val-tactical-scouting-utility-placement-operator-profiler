@@ -11,6 +11,7 @@ from val_scout.schemas.players import (
     AssistPair,
     DetailPlayer,
     EarlierPlayer,
+    EventFights,
     MapFights,
     Multikill,
     Player,
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
     from val_scout.services.matches.slices import Slice
 
 LAST_MAPS = 20
+LAST_RESULTS = 10
 ABILITY = "ability"
 
 
@@ -36,6 +38,7 @@ class Played(NamedTuple):
     seat: Seat
     counts: RoundCounts
     map: str
+    event: str
     won: bool
     detail: bool
 
@@ -77,7 +80,9 @@ def _seats(store: Store, s: Slice) -> dict[int, list[Played]]:
     for g in games_in(store, s):
         for seat in seats(store).get((g.game, s.team), ()):
             counts = counted.get((g.game, s.team), {}).get(seat.player, RoundCounts())
-            found[seat.player].append(Played(seat, counts, g.map, g.winner == s.team, g.detail))
+            found[seat.player].append(
+                Played(seat, counts, g.map, g.event, g.winner == s.team, g.detail)
+            )
     return found
 
 
@@ -112,6 +117,21 @@ def _totals(played: list[Played]) -> Totals:
         plants=Share(count=c.plants, total=c.attack_rounds),
         defuses=Share(count=c.defuses, total=c.defense_rounds),
     )
+
+
+def _events(played: list[Played]) -> list[EventFights]:
+    by_event: dict[str, list[Played]] = defaultdict(list)
+    for p in played:
+        by_event[p.event].append(p)
+    return [
+        EventFights(
+            event=event,
+            won=Share(count=sum(p.won for p in there), total=len(there)),
+            kills=sum(p.seat.kills for p in there),
+            deaths=sum(p.seat.deaths for p in there),
+        )
+        for event, there in by_event.items()
+    ]
 
 
 def _most_played(agents: list[str | None]) -> str | None:
@@ -237,6 +257,8 @@ class Squad:
             fights=f.fights if f else None,
             sides=f.sides if f else [],
             maps=self.maps(player),
+            events=_events(self.seats[player]),
+            last_won=[p.won for p in self.seats[player][-LAST_RESULTS:]],
             guns=f.guns if f else [],
             weapon_kills=self.weapon_kills(player),
             clutches=f.clutches if f else [],
