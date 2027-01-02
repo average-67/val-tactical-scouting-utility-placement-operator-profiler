@@ -21,7 +21,7 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -64,7 +64,7 @@ type Tools = {
   onTurn: () => void
 }
 const TileCtx = createContext<Tools | undefined>(undefined)
-type PageOf = { page: string; lone?: string; wider?: Map<string, number> }
+type PageOf = { page: string; lone?: string; wider?: Map<string, number>; empty?: string[] }
 const PageCtx = createContext<PageOf>({ page: '' })
 
 const ROW = 12
@@ -105,7 +105,7 @@ const isEmpty = (el: Element) => [...el.children].every((c) => c.matches('[data-
 function useEmptyTiles(tiles: string) {
   const grid = useRef<HTMLDivElement>(null)
   const [empty, setEmpty] = useState('')
-  useEffect(() => {
+  useLayoutEffect(() => {
     const all = [...grid.current!.querySelectorAll<HTMLElement>(':scope > [data-tile]')]
     const look = () =>
       setEmpty(
@@ -174,7 +174,7 @@ export function Bento({ page, className, children }: BentoProps) {
       glide(() => moveTile(page, ids, String(active.id), String(at.id)))
   }
   return (
-    <PageCtx.Provider value={{ page, lone, wider }}>
+    <PageCtx.Provider value={{ page, lone, wider, empty }}>
       <DndContext
         sensors={sensors}
         collisionDetection={over}
@@ -205,7 +205,7 @@ export function Bento({ page, className, children }: BentoProps) {
 }
 
 export function Tile({ id, span, tall, narrow, children }: TileProps) {
-  const { page, lone, wider } = useContext(PageCtx)
+  const { page, lone, wider, empty } = useContext(PageCtx)
   const turned = useBento((s) => s.pages[page]?.turned?.includes(id))
   const s = useSortable({ id })
   const now = spanNow(span, turned)
@@ -222,6 +222,7 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
       <div
         ref={s.setNodeRef}
         data-tile={id}
+        hidden={empty?.includes(id)}
         data-over={(s.isOver && !s.isDragging) || undefined}
         data-lifted={s.isDragging || undefined}
         style={
@@ -232,7 +233,7 @@ export function Tile({ id, span, tall, narrow, children }: TileProps) {
           } as CSSProperties
         }
         className={cn(
-          '@container relative min-w-0 empty:hidden has-[>[data-snow]:only-child]:hidden *:h-full',
+          '@container relative min-w-0 *:h-full',
           SPAN[now],
           wider?.has(id) && 'xl:col-span-(--span)',
           tall && 'xl:row-span-2',

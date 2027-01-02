@@ -52,7 +52,7 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
           : wide
             ? 'grid-cols-1'
             : beside
-              ? 'grid-cols-[repeat(auto-fit,minmax(10.25rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]'
+              ? 'grid-cols-[repeat(auto-fit,minmax(10.25rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))]'
               : tiles.length < 5
                 ? 'grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]'
                 : 'grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))]',

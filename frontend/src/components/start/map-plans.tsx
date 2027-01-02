@@ -39,12 +39,12 @@ import { GREY_UNDER, isSmall, percentOf, xOfN } from '@/lib/stats/shapes'
 import { capitalise, mapTitle } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
 
-const SHOWN = 4
+const SHOWN = 8
 const FACES = 3
+const PLACES = 6
 const ENOUGH_ROUNDS = 100
 const HELD_OFTEN = 10
 const CHOICES = 4
-const WHOLE = 'mx-auto'
 
 type MapPlanProps = { team: string; window: string; map?: string; plan?: string }
 
@@ -99,44 +99,45 @@ export function UtilityPlan(props: MapPlanProps) {
       aside={<GoLink go={links.ability(list[0]!.ability, map)}>All utility</GoLink>}
       controls={controls}
     >
-      <MapView
-        map={map}
-        unit="rounds"
-        className={WHOLE}
-        hover={hover}
-        onHover={setHover}
-        under={<CastLegend reaches={reaches} />}
-        layer={<ReachLayer reaches={reaches} active={hover} onHover={setHover} />}
-        points={list.map((s, i) => ({
-          id: spotId(s),
-          u: reaches[i]!.u,
-          v: reaches[i]!.v,
-          tag: s.owner ?? s.players[0],
-          weight: s.rounds.count,
-          side: s.side,
-          agent: capitalise(s.agent),
-          ability: s.ability,
-          label: `${abilityTitle(s.ability)}${s.callout ? ` at ${s.callout}` : ''}`,
-          rate: s.rounds,
-        }))}
-      />
-      <div className="mt-4">
-        <PlaceList
-          unit="rounds"
+      <div className="map-pair">
+        <MapView
           map={map}
-          active={hover}
+          unit="rounds"
+          hover={hover}
           onHover={setHover}
-          rows={list.map((s) => ({
+          layer={<ReachLayer reaches={reaches} active={hover} onHover={setHover} />}
+          points={list.map((s, i) => ({
             id: spotId(s),
-            name: s.callout ?? 'Open ground',
+            u: reaches[i]!.u,
+            v: reaches[i]!.v,
+            tag: s.owner ?? s.players[0],
+            weight: s.rounds.count,
             side: s.side,
-            share: s.rounds,
-            league: s.league,
-            icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={40} />,
-            player: s.owner ?? s.players[0],
-            what: abilityTitle(s.ability),
+            agent: capitalise(s.agent),
+            ability: s.ability,
+            label: `${abilityTitle(s.ability)}${s.callout ? ` at ${s.callout}` : ''}`,
+            rate: s.rounds,
           }))}
         />
+        <div>
+          <PlaceList
+            unit="rounds"
+            map={map}
+            active={hover}
+            onHover={setHover}
+            rows={list.map((s) => ({
+              id: spotId(s),
+              name: s.callout ?? 'Open ground',
+              side: s.side,
+              share: s.rounds,
+              league: s.league,
+              icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={40} />,
+              player: s.owner ?? s.players[0],
+              what: abilityTitle(s.ability),
+            }))}
+          />
+          <CastLegend reaches={reaches} />
+        </div>
       </div>
     </Block>
   )
@@ -156,7 +157,7 @@ function RareOperator({ on, by, pick }: RareProps) {
         {here && `: ${xOfN(here, 'rounds')}`}.
         {often.length > 0 && ' Press a map where they do, and both maps change.'}
       </p>
-      <ul className="grid grow auto-rows-[minmax(15rem,1fr)] grid-cols-2 gap-2">
+      <ul className="grid grow auto-rows-[minmax(15rem,1fr)] grid-cols-2 gap-2 @3xl:grid-cols-4">
         {often.slice(0, CHOICES).map((m) => (
           <li key={m.map}>
             <PhotoTile
@@ -210,6 +211,7 @@ export function OperatorPlan(props: MapPlanProps) {
       all.filter((c) => c.window === i),
       1,
     )[0]?.name
+  const faces = heatFaces(map, rows, PLACES)
   const who = held.main_holder
   return (
     <Block
@@ -235,18 +237,18 @@ export function OperatorPlan(props: MapPlanProps) {
       {rare ? (
         <RareOperator on={map} by={held.by_map} pick={pick} />
       ) : (
-        <>
+        <div className="map-pair">
           <HeatMap
             map={map}
             cells={heatCells(rows)}
-            faces={heatFaces(map, rows, FACES).map((f) => ({ ...f, weapon: Gun.operator }))}
+            faces={faces.slice(0, FACES).map((f) => ({ ...f, weapon: Gun.operator }))}
             unit="seconds"
-            className={WHOLE}
             active={hover}
             onHover={setHover}
           />
-          <div className="mt-4">
+          <div>
             <BarList
+              stacked
               unit="rounds"
               hl={String(at)}
               onPick={(key) => setPicked(Number(key))}
@@ -259,8 +261,21 @@ export function OperatorPlan(props: MapPlanProps) {
                 note: usual(i) && `longest at ${usual(i)}`,
               }))}
             />
+            <div className="mt-4">
+              <PlaceList
+                unit="seconds"
+                active={hover}
+                onHover={setHover}
+                rows={faces.map((f) => ({
+                  id: f.id,
+                  name: f.label,
+                  side: Side.defender,
+                  share: f.rate,
+                }))}
+              />
+            </div>
           </div>
-        </>
+        </div>
       )}
     </Block>
   )

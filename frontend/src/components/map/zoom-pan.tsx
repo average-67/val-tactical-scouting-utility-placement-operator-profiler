@@ -106,7 +106,7 @@ export const ZoomBar = ({ areas, view, set }: ZoomBarProps) => (
           onClick={() => set(() => to)}
           className={cn(
             BUTTON,
-            'px-2 whitespace-nowrap aria-pressed:bg-secondary aria-pressed:text-foreground',
+            'px-1.5 whitespace-nowrap aria-pressed:bg-secondary aria-pressed:text-foreground',
           )}
         >
           {name}

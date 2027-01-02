@@ -48,7 +48,7 @@ export function KindSelect({ v, none }: KindSelectProps) {
   )
 }
 
-const SHOWN = 10
+const SHOWN = 5
 
 export const useAbilities = (v: UtilityView) =>
   useTop(

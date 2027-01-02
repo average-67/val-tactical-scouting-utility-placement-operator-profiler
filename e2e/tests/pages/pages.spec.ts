@@ -51,6 +51,17 @@ async function seriousViolations(page: Page) {
     .map((v) => `${v.id}: ${v.nodes.length} nodes, e.g. ${v.nodes[0]?.target.join(' ')}`)
 }
 
+const FILTER_BAR = 72
+
+const tallerThanWindow = (page: Page) =>
+  page.evaluate(
+    (bar) =>
+      [...document.querySelectorAll<HTMLElement>('[data-tile]')]
+        .filter((tile) => tile.offsetHeight > innerHeight - bar)
+        .map((tile) => `${tile.dataset.tile}: ${tile.offsetHeight}`),
+    FILTER_BAR,
+  )
+
 for (const size of sizes)
   test.describe(`at ${size.width} px`, () => {
     test.use({ viewport: size })
@@ -69,5 +80,6 @@ for (const size of sizes)
         )
         expect(await percentsWithoutSample(page)).toEqual([])
         expect(await seriousViolations(page)).toEqual([])
+        if (size === sizes[0]) expect(await tallerThanWindow(page)).toEqual([])
       })
   })

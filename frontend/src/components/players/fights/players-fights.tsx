@@ -4,6 +4,7 @@ import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { Dashes } from '@/components/shared/charts/bars'
 import { GoPicture } from '@/components/shared/layout/go'
 import { SortHead, useSort } from '@/components/shared/layout/sort-head'
+import { useTop } from '@/components/shared/layout/use-top'
 import { Block } from '@/components/shared/layout/block'
 import { MapImage } from '@/components/shared/pictures/map-image'
 import { MapName, PlayerName } from '@/components/shared/layout/names'
@@ -288,7 +289,7 @@ function MapAgent({ line, go }: MapAgentProps) {
 }
 
 export function MapAgentsBlock({ players }: { players: Player[] }) {
-  const maps = mapRows(players)
+  const { rows: maps, toggle } = useTop('agents by map', mapRows(players))
   const links = useLinks()
   return (
     <Block
@@ -339,6 +340,7 @@ export function MapAgentsBlock({ players }: { players: Player[] }) {
           ))}
         </TableBody>
       </Table>
+      {toggle}
     </Block>
   )
 }

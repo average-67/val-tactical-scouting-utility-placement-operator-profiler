@@ -12,7 +12,7 @@ import { useChoice, usePickMap } from '@/hooks/address/use-pick'
 import { habitName, habitUnit } from '@/lib/stats/habits'
 import { live } from '@/lib/stats/shapes'
 import { mapTitle } from '@/lib/text/format'
-import { POOL, type SeriesMap } from '@/lib/veto/room'
+import type { SeriesMap } from '@/lib/veto/room'
 import { DifferenceMap } from './difference-map'
 import { SideBySide } from './side-by-side'
 import { Meetings } from './meetings'
@@ -54,7 +54,7 @@ type MapsFavourProps = Names & { pairs: MapPair[]; series: SeriesMap[] }
 
 export function MapsFavourBlock({ pairs, series, them, us }: MapsFavourProps) {
   const links = useLinks()
-  const { rows, toggle } = useTop('matchup maps', pairs, POOL)
+  const { rows, toggle } = useTop('matchup maps', pairs, 6)
   const picked = { [VetoWho.team]: `${them} picks it`, [VetoWho.opponent]: `${us} picks it` }
   const noteOn = (map: string) => {
     const s = series.find((x) => x.map === map)

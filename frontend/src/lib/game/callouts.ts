@@ -15,7 +15,7 @@ const AREAS = ['A Site', 'B Site', 'C Site', 'Attacker spawn', 'Defender spawn']
 export const mapAreas = (map: string): MapArea[] =>
   AREAS.flatMap((name) => {
     const at = calloutUv(map, name)
-    return at ? [{ name, ...at }] : []
+    return at ? [{ name: name.replace(' spawn', 's'), ...at }] : []
   })
 
 export const placeAt = (map: string, u: number, v: number) =>

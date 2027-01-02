@@ -32,7 +32,7 @@ export const BANDS: readonly (readonly [TimeBand, string])[] = [
   [TimeBand.late, '40\u00a0s+'],
 ]
 
-const LIST_LENGTH = 8
+const LIST_LENGTH = 10
 
 export const Show = { spots: 'spots', heat: 'heat', hits: 'hits', stacks: 'stacks' } as const
 export type Show = (typeof Show)[keyof typeof Show]
@@ -135,7 +135,7 @@ export function UtilityMapBlock(props: Props) {
         }
       >
         <AbilityPicker v={v} shown={top.rows} />
-        {!missing && <p className="mt-4 text-muted-foreground">{READ[show]}</p>}
+        {!missing && <p className="mt-3 text-muted-foreground">{READ[show]}</p>}
         {!missing && <Shown {...props} />}
       </Block>
     </div>
@@ -149,7 +149,7 @@ function Shown(props: Props) {
   return <Heat key={show} {...props} hits={show === Show.hits} />
 }
 
-const PAIR = 'mt-4 map-pair'
+const PAIR = 'mt-3 map-pair [--map:clamp(20rem,100dvh_-_28rem,34rem)]'
 
 type RoundsMapProps = Omit<ComponentProps<typeof MapView>, 'unit' | 'limit' | 'quiet'>
 
@@ -186,7 +186,6 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
         lit={v.on}
         selected={pin}
         onSelect={onPin}
-        under={<CastLegend reaches={reaches} />}
         layer={
           <ReachLayer
             reaches={reaches}
@@ -196,30 +195,33 @@ function Spots({ v, map, spots: list, grid, metre, hover, onHover, pin, onPin }:
           />
         }
       />
-      <PlaceList
-        unit="rounds"
-        map={map}
-        active={active && spotId(active)}
-        pinned={pin}
-        onHover={onHover}
-        onPick={(id) => onPin(pin === id ? undefined : id)}
-        rows={list.map((s) => ({
-          id: spotId(s),
-          name: s.callout ?? 'Open ground',
-          side: s.side,
-          share: s.rounds,
-          league: s.league,
-          icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={40} />,
-          player: s.owner ?? s.players[0],
-          what: (
-            <>
-              <GoLink go={links.ability(s.ability, map)}>{abilityTitle(s.ability)}</GoLink>
-              {s.concentration?.warn && ', mostly one series'}
-            </>
-          ),
-          note: s.median_s !== null && `usually at ${Math.round(s.median_s)} s`,
-        }))}
-      />
+      <div>
+        <PlaceList
+          unit="rounds"
+          map={map}
+          active={active && spotId(active)}
+          pinned={pin}
+          onHover={onHover}
+          onPick={(id) => onPin(pin === id ? undefined : id)}
+          rows={list.map((s) => ({
+            id: spotId(s),
+            name: s.callout ?? 'Open ground',
+            side: s.side,
+            share: s.rounds,
+            league: s.league,
+            icon: <CastIcon agent={capitalise(s.agent)} ability={s.ability} size={40} />,
+            player: s.owner ?? s.players[0],
+            what: (
+              <>
+                <GoLink go={links.ability(s.ability, map)}>{abilityTitle(s.ability)}</GoLink>
+                {s.concentration?.warn && ', mostly one series'}
+              </>
+            ),
+            note: s.median_s !== null && `usually at ${Math.round(s.median_s)} s`,
+          }))}
+        />
+        <CastLegend reaches={reaches} />
+      </div>
     </div>
   )
 }

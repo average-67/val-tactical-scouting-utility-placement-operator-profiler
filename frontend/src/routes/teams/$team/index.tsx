@@ -62,12 +62,12 @@ function Start() {
               </Tile>
             )}
             {detail && (
-              <Tile id="utility" span={6}>
+              <Tile id="utility" span={12}>
                 <UtilityPlan team={team} window={window} map={map} plan={plan} />
               </Tile>
             )}
             {detail && (
-              <Tile id="operator" span={6}>
+              <Tile id="operator" span={12}>
                 <OperatorPlan key={map} team={team} window={window} map={map} plan={plan} />
               </Tile>
             )}
