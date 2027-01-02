@@ -1,5 +1,5 @@
 import { type HistorySeries, VetoAction, VetoWho } from '@/api/generated'
-import { byEvent, LAST } from './trend'
+import { byEvent } from './trend'
 
 export function mapTrend(matches: HistorySeries[], map: string) {
   const series = matches.toReversed()
@@ -10,9 +10,12 @@ export function mapTrend(matches: HistorySeries[], map: string) {
   })
   return {
     picked: byEvent(inVeto),
-    last: series
-      .flatMap((m) => m.games.filter((g) => g.map === map))
-      .flatMap((g) => g.won ?? [])
-      .slice(-LAST),
+    won: byEvent(
+      series.flatMap((m) =>
+        m.games
+          .filter((g) => g.map === map)
+          .flatMap((g) => (g.won == null ? [] : [{ event: m.event, hit: g.won }])),
+      ),
+    ),
   }
 }

@@ -5,7 +5,6 @@ export type Case = { event: string; hit: boolean }
 export type TrendPoint = { name: string; share: Share }
 
 const LEAST_POINTS = 3
-export const LAST = 10
 
 export function joinSmall<P extends TrendPoint>(
   events: P[],
@@ -56,14 +55,3 @@ export const trendCard = (title: string, share: Share, unit: string, points: Tre
       })),
     },
   }) satisfies TipCard
-
-export const lastCard = (title: string, share: Share, last: boolean[], unit: string): TipCard => ({
-  title,
-  value: percentText(share),
-  rows: [
-    {
-      name: `Last ${last.length}`,
-      value: xOfN({ count: last.filter(Boolean).length, total: last.length }, `${unit} won`),
-    },
-  ],
-})

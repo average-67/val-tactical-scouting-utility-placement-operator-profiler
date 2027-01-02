@@ -157,7 +157,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - One format, from `lib/stats/shapes.ts`: `47% (146/310)`, a comma in every number over 999, `<1%` for a share that rounds to zero but is not. On screen the count may move to the tooltip; the printed report keeps it.
 - Few cases, under 8, look the same everywhere: the mark at half strength, the percent in grey, no verdict.
 - A list to choose from leaves out what was seen in under 3% of the games. Where many are left out, one line under it counts them, and the tooltip names them. A zero in a fixed list, such as the maps or the kinds of buy, stays: it says something.
-- The bar shows the team alone. The league's percent stands right after the team's, behind a trophy. A small tile with a picture keeps it in the tooltip.
+- The bar shows the team alone. The league's percent stands right after the team's, behind a trophy. Only `Squares` draws the average, on a bar of its own where it is the middle. A small tile with a picture keeps it in the tooltip.
 - A row says what its number counts: "First kill in 12 of 20 rounds", not "They play slow".
 
 ## Widgets and graphs
@@ -173,9 +173,10 @@ One look per job, the same in both apps. The files are the same in the two repos
 | A share of a total | `BarList`, in a tile or a table cell `ShareBar` | an 8 px round bar on a scale from 0 to 100% |
 | Two shares side by side | `PairBars` | two bars, `chart-1` over `chart-2`, both values at the right; a row with a colour of its own (`fill`) has it over `chart-5` |
 | Two shares that pull against each other | `Mirror` | bars from the middle to the left and to the right |
-| The one share a card is about | `Squares` | ten squares, one for every 10%; the last one fills in part, so 8% and 16% look different; the percent and the league's over them |
-| A few shares side by side, up to seven | `ShareColumns` | upright bars with the percent over each, the counts under the name |
-| How a main number moved | `TrendLine`, `LastResults` | beside the number in the first tile: a line, event by event, or a bar for each of the last ten results, tall for a win |
+| The one share a card is about | `Squares` | an outlined card: the percent, the league average in words, five squares, one for every 20%, the last one filled in part, so 8% and 16% look different; under them a thin bar (`LineBar`) against the average, the line, and one word for it |
+| Two to four such shares in a list | `SquareLines` | the name, the same five squares, the percent at the right in the accent |
+| A few shares side by side, up to seven | `ShareColumns` | upright bars on dashed lines with round steps (`axisOf`), the percent over each, the counts under the name |
+| How a main number moved | `TrendLine` | beside the number in the first tile, in its colour: a line, event by event; none when there are under three events of 8 cases |
 | Counts of a few things, up to three each | `Plot` | thin upright bars with whole numbers over them |
 | A gap to the league that is not a share, or a share in one list with such gaps | `GapList`, in a table cell `GapBar` | the league is the line in the middle, the bar goes right for more |
 | A gap over steps in order | `GapChart` | a zero line for the league, a solid dot for the team and a bar from the line to it; `plain` without a league, `dense` in a narrow place |
@@ -213,7 +214,8 @@ One colour, one meaning: `chart-1` is the scouted team or the first of two parts
 ## Motion
 
 - Durations: `--dur-fast` 120 ms for hover and colour, `--dur` 200 ms for chips, menus and bars, `--dur-slow` 400 ms for other entrances. One easing: `--ease`, an ease-out curve. Pixel effects step, they do not glide.
-- Cards fade in and rise once, when a page opens. After a choice on the same page only what is different fades over, and nothing starts again.
+- Going to another page keeps the old one until the new one has its answers, then the new one slides over it complete, under the same page head. The screen is never empty in between. Bars, columns and lines then grow in once (`bar-fill`, `column`, `wipes`).
+- On a first visit the cards fade in and rise once, within half a second. After a choice on the same page only what is different fades over, and nothing starts again.
 - The old view stays until the new one has its answers. If that takes over 400 ms, the old figures fade.
 - Nothing starts from scrolling: no parallax, no pinned sections.
 - Movement uses `transform` and `opacity` only. Nothing loops, apart from the background, the sign and the `CallCards` on Start.
@@ -247,9 +249,9 @@ The mark is a pixel radar scope on a 32 × 32 grid (`ScopeMark`): a thin ring wi
 
 No gradients as decoration, no glass or blur, no glow but one (see below), no purple accent, no sparkle icons. An icon earns its place: it replaces a word or helps to find one. Our own 9 by 9 pixel glyphs belong in blocks, never in the background. No logos, frames, fonts, icons or sounds of the game.
 
-One glow for each tile that answers: its main number (`stands-out`) and its main button (`glows`). Nothing else glows, so the eye goes there first.
+One glow for each page: the name in its answer (`stands-out`), in a tile with an accent border, or what to press next (`glows`). Nothing else glows, so the eye goes there first.
 
-No team is chosen for the reader. `GuideSteps` asks for one the same way on every page: three steps with the current one lit, over the same list of teams. After the first team comes the list for the opponent, which can be skipped.
+No team is chosen for the reader. The reader is led without being told so: no numbered steps, no tour. The page is a match to fill in, "this team vs ?", and the empty side glows (`FirstPick`, `NextPick`). Point at a team and it stands in the empty side. For the opponent up to four likely teams are proposed in that side, one press each: the planned matches first, then the teams of the same league they met most (`likelyOpponents`), each with its reason. It can be skipped.
 
 The colour-blind setting changes every colour with a meaning to blue against orange: the accent, wins and losses, sides, charts and glyphs.
 

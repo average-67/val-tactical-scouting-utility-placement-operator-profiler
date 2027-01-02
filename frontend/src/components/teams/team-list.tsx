@@ -95,9 +95,10 @@ function useLeagueFilter(teams: TeamOption[]) {
 type TeamListProps = {
   teams: TeamOption[]
   linkOf: (slug: string) => Go
+  onPoint?: (slug?: string) => void
 }
 
-export function TeamList({ teams, linkOf }: TeamListProps) {
+export function TeamList({ teams, linkOf, onPoint }: TeamListProps) {
   const { fields, kept } = useLeagueFilter(teams)
   const [query, setQuery] = useKept('team search', '')
   const input = useRef<HTMLInputElement>(null)
@@ -149,7 +150,13 @@ export function TeamList({ teams, linkOf }: TeamListProps) {
       </div>
       <ul className="mt-4 grid [--reveal-fade:300ms] [--reveal-rise:350ms] [--reveal-step:35ms] grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {rows.map((t) => (
-          <li key={t.slug}>
+          <li
+            key={t.slug}
+            onPointerEnter={() => onPoint?.(t.slug)}
+            onPointerLeave={() => onPoint?.()}
+            onFocus={() => onPoint?.(t.slug)}
+            onBlur={() => onPoint?.()}
+          >
             <Card
               asChild
               className={cn(

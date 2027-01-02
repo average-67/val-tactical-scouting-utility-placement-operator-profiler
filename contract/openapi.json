@@ -1325,6 +1325,11 @@
       "EventFights": {
         "description": "A player's record at one event.",
         "properties": {
+          "damage": {
+            "description": "Damage they dealt to the other team in those rounds.",
+            "title": "Damage",
+            "type": "integer"
+          },
           "deaths": {
             "description": "Their deaths there.",
             "title": "Deaths",
@@ -1340,6 +1345,11 @@
             "title": "Kills",
             "type": "integer"
           },
+          "rounds": {
+            "description": "Their rounds there on maps with round detail.",
+            "title": "Rounds",
+            "type": "integer"
+          },
           "won": {
             "$ref": "#/components/schemas/Share",
             "description": "count = maps won; total = the player's maps there."
@@ -1349,7 +1359,9 @@
           "event",
           "won",
           "kills",
-          "deaths"
+          "deaths",
+          "rounds",
+          "damage"
         ],
         "title": "EventFights",
         "type": "object"
@@ -4350,14 +4362,6 @@
             "title": "Guns",
             "type": "array"
           },
-          "last_won": {
-            "description": "Whether the team won each of their last 10 maps of the slice, the latest last.",
-            "items": {
-              "type": "boolean"
-            },
-            "title": "Last Won",
-            "type": "array"
-          },
           "league_operator_survival": {
             "anyOf": [
               {
@@ -4441,7 +4445,6 @@
           "sides",
           "maps",
           "events",
-          "last_won",
           "weapon_kills",
           "guns",
           "clutches"

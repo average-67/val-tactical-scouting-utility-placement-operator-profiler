@@ -754,12 +754,16 @@ export interface ErrorOut {
  * A player's record at one event.
  */
 export interface EventFights {
+  /** Damage they dealt to the other team in those rounds. */
+  damage: number;
   /** Their deaths there. */
   deaths: number;
   /** Event name. */
   event: string;
   /** Their kills there. */
   kills: number;
+  /** Their rounds there on maps with round detail. */
+  rounds: number;
   /** count = maps won; total = the player's maps there. */
   won: Share;
 }
@@ -2200,8 +2204,6 @@ export interface Player {
   fights: Fights | null;
   /** Rifle, pistol, then sniper picks, most rounds first. */
   guns: GunPick[];
-  /** Whether the team won each of their last 10 maps of the slice, the latest last. */
-  last_won: boolean[];
   /** The same over the players of the window's games the team did not play; null without any round. */
   league_operator_survival: Share | null;
   /** Null when no attack round of theirs has a position sample. */

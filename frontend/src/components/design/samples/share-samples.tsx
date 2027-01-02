@@ -6,8 +6,8 @@ import { withLeague } from '@/components/shared/pictures/league'
 import { Seg } from '@/components/shared/layout/block'
 import { SplitRing } from '@/components/shared/charts/ring'
 import { ShareColumns } from '@/components/shared/charts/share-columns'
-import { Squares } from '@/components/shared/charts/squares'
-import { LastResults, TrendLine } from '@/components/shared/charts/trend'
+import { SquareLines, Squares } from '@/components/shared/charts/squares'
+import { TrendLine } from '@/components/shared/charts/trend'
 import { Stat, Stats } from '@/components/shared/cards/stat'
 import type { Go } from '@/lib/nav/go'
 import { type GlyphName, GLYPHS } from '@/lib/game/glyphs'
@@ -242,8 +242,8 @@ function OneRing() {
     <Spec
       mark={MARKS[2]}
       title="The one share it is about"
-      part="Squares"
-      use="Ten squares, one for every 10%. The last one fills in part."
+      part="Squares, SquareLines"
+      use="Five squares, one for every 20%. The last one fills in part. The line on the bar is the league."
     >
       <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-4">
         <Squares label="Won" share={share(29, 48)} unit={UNIT} league={share(500, 1000)} />
@@ -256,12 +256,22 @@ function OneRing() {
           onPick={() => setRing(!ring)}
         />
       </div>
+      <div className="mt-6">
+        <SquareLines
+          label="A few shares"
+          unit={UNIT}
+          items={[8, 16, 29].map((count) => ({
+            key: String(count),
+            label: `${count} won`,
+            share: share(count, 48),
+          }))}
+        />
+      </div>
     </Spec>
   )
 }
 
 const EVENTS = [18, 24, 22, 29, 31]
-const LAST_TEN = [true, true, false, true, false, true, true, true, false, true]
 
 function Upright() {
   const share = useShare()
@@ -294,14 +304,13 @@ function Trends() {
   return (
     <Spec
       title="Is it going up or down?"
-      part="TrendLine, LastResults"
-      use="Beside a number: event by event, or the last ten results."
+      part="TrendLine"
+      use="Beside a number, in its colour: event by event."
     >
       <div className="flex h-full flex-wrap items-center justify-around gap-4">
-        <span className="flex w-14">
+        <span className="flex w-20 text-accent-text">
           <TrendLine values={few ? [] : EVENTS} />
         </span>
-        <LastResults last={few ? LAST_TEN.slice(0, 3) : LAST_TEN} />
       </div>
     </Spec>
   )

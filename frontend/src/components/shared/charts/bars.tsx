@@ -53,6 +53,21 @@ export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBa
   )
 }
 
+type LineBarProps = { part: number; line: number; fill?: string }
+
+export const LineBar = ({ part, line, fill = 'bg-bar' }: LineBarProps) => (
+  <span aria-hidden data-bar="" className="relative my-1 block h-bar-sm rounded-full bg-track">
+    <span
+      className={cn('bar-fill absolute inset-y-0 left-0 rounded-full', fill)}
+      style={{ width: `${100 * part}%` }}
+    />
+    <span
+      className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+      style={{ left: `${100 * line}%` }}
+    />
+  </span>
+)
+
 type DashesProps = { part: number; look?: string }
 
 export const Dashes = ({ part, look = 'bg-bar' }: DashesProps) => (

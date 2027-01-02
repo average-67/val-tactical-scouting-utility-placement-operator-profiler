@@ -19,7 +19,7 @@ it('says the league beside the share, and answers a press', () => {
     />,
   )
   const ring = screen.getByRole('button', { pressed: true })
-  expect(ring.textContent).toBe('Defence75%30/40league 50%')
+  expect(ring.textContent).toBe('Defence75%30/40league average 50%Above average')
   fireEvent.click(ring)
   expect(onPick).toHaveBeenCalledOnce()
 })

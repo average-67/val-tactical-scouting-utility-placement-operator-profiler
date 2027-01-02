@@ -46,7 +46,9 @@ vi.mock('@/components/teams/team-list', () => ({
     </ul>
   ),
 }))
+vi.mock('@/hooks/data/use-likely', () => ({ useLikely: () => [] }))
 vi.mock('@/hooks/data/use-teams', () => ({
+  useTeamOption: () => undefined,
   useRouteTeam: () => state.team,
   usePageSearch: () => ({}),
   useTeamList: () => ({

@@ -6,6 +6,7 @@ import { type Player, type PlayersOut, usePlayers } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
 import { splitCsv } from '@/lib/text/format'
 import { ok } from '@/lib/query/api'
+import { sideTag } from '@/lib/stats/side-tags'
 import { matchesAgent } from '@/lib/game/agents'
 import { snipersFirst, styles } from '@/components/players/fights/fights-data'
 import { useArrival } from '@/hooks/screen/use-arrival'
@@ -111,7 +112,7 @@ function Body(props: BodyProps) {
           </Tile>
           {also.map((a, i) => (
             <Tile key={a.agent} id={`agent-${i + 2}`} span={4} tall={also.length === 1}>
-              <AgentTile p={open} a={a} />
+              <AgentTile p={open} a={a} tag={sideTag(a, open.agents, i)} />
             </Tile>
           ))}
           {map && five.length > 0 && (

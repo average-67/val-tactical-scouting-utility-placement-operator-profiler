@@ -166,9 +166,10 @@ def test_a_new_player_brings_the_maps_of_the_earlier_team(store: Open) -> None:
     assert [(k.kind, k.used) for k in one.utility.kinds] == [("recon", 1)]
 
 
-def test_the_events_and_the_last_results_add_up_to_the_record(ours: PlayersOut) -> None:
+def test_the_events_add_up_to_the_record(ours: PlayersOut) -> None:
     ace = _player(ours, "a-0")
     won = sum(m.won.count for m in ace.maps)
     assert [(e.won, e.kills, e.deaths) for e in ace.events] == [(share(won, 3), 3, 2)]
-    assert len(ace.last_won) == ace.totals.maps
-    assert sum(ace.last_won) == won
+    assert ace.fights
+    assert sum(e.rounds for e in ace.events) == ace.fights.rounds
+    assert sum(e.damage for e in ace.events) == ace.fights.damage

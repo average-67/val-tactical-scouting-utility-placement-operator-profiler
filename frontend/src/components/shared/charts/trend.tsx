@@ -1,5 +1,3 @@
-import { cn } from '@/lib/utils'
-
 const WIDE = 100
 const HIGH = 32
 const EDGE = 3
@@ -20,7 +18,7 @@ export function TrendLine({ values, floor = 0 }: TrendLineProps) {
       data-bar=""
       viewBox={`0 0 ${WIDE} ${HIGH}`}
       preserveAspectRatio="none"
-      className="h-6 max-w-14 min-w-0 flex-[1_1_2.25rem] self-end overflow-visible text-accent-text"
+      className="wipes h-6 max-w-20 min-w-0 flex-1 self-end overflow-visible"
     >
       <polygon
         points={`0,${HIGH} ${line.join(' ')} ${WIDE},${HIGH}`}
@@ -35,17 +33,3 @@ export function TrendLine({ values, floor = 0 }: TrendLineProps) {
     </svg>
   )
 }
-
-type LastResultsProps = { last: boolean[] }
-
-export const LastResults = ({ last }: LastResultsProps) =>
-  last.length > 0 && (
-    <span aria-hidden data-bar="" className="flex h-5 shrink-0 items-end gap-0.5 self-end">
-      {last.map((won, i) => (
-        <span
-          key={i}
-          className={cn('w-1 rounded-[1px]', won ? 'h-full bg-positive' : 'h-2 bg-negative')}
-        />
-      ))}
-    </span>
-  )

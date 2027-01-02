@@ -5,7 +5,7 @@ import { rememberMyTeam, useMyTeam } from '@/lib/nav/carry'
 import { useOpponentMaps } from '@/hooks/address/page-scope'
 import { type Go, staysInTab } from '@/lib/nav/go'
 import type { TeamOption } from '@/lib/teams/team-option'
-import { GuideSteps } from '@/components/start/guide'
+import { NextPick } from '@/components/start/versus'
 import { TeamList } from './team-list'
 import { usePageSearch, useRouteTeam, useTeamList } from '@/hooks/data/use-teams'
 
@@ -48,7 +48,7 @@ export function NeedOpponent() {
   const shown = teams.filter((t) => t.slug !== team).sort((a, b) => rank(b) - rank(a))
   return (
     <>
-      <GuideSteps team={team} />
+      <NextPick team={team} linkOf={linkOf} />
       <section aria-label="Choose the other team" className="mt-(--g)">
         <TeamList teams={shown} linkOf={linkOf} />
       </section>

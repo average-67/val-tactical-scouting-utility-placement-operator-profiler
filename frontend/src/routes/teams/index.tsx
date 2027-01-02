@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useTeams } from '@/api/generated'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { GuideSteps } from '@/components/start/guide'
+import { FirstPick } from '@/components/start/versus'
 import { TeamList } from '@/components/teams/team-list'
 import { useTeamList } from '@/hooks/data/use-teams'
 import { WHAT } from '@/lib/game/guide'
@@ -20,6 +21,7 @@ function Teams() {
   const q = useTeams()
   const all = useTeamList().options
   const mine = useMyTeam()
+  const [pointed, setPointed] = useState<string>()
   const linkOf = (team: string): Go =>
     from || vs || (mine !== undefined && mine !== team)
       ? pickTarget(team, backPage(from), { vs })
@@ -27,12 +29,12 @@ function Teams() {
 
   return (
     <div className="mx-auto max-w-325 lg:-mb-8" data-tip-theme="neutral">
-      <PageHead title="Choose the team to scout" sub={WHAT} />
-      <GuideSteps />
+      <PageHead title="Who do you want to scout?" sub={WHAT} />
+      <FirstPick pointed={pointed} />
       <Status pending={q.isPending} res={q.data} />
       {all.length > 0 && (
         <section aria-label="Choose a team to scout" className="mt-(--g)">
-          <TeamList teams={all} linkOf={linkOf} />
+          <TeamList teams={all} linkOf={linkOf} onPoint={setPointed} />
         </section>
       )}
     </div>

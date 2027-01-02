@@ -68,7 +68,7 @@ export const APP = {
   opponentName: 'Sentinels',
   percentAllowlist: [] as string[],
   pages: [
-    { path: '/teams', heading: 'Choose the team to scout' },
+    { path: '/teams', heading: 'Who do you want to scout?' },
     {
       path: team,
       heading: 'Scouting Cloud9',

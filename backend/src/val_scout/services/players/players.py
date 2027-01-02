@@ -30,7 +30,6 @@ if TYPE_CHECKING:
     from val_scout.services.matches.slices import Slice
 
 LAST_MAPS = 20
-LAST_RESULTS = 10
 ABILITY = "ability"
 
 
@@ -119,7 +118,7 @@ def _totals(played: list[Played]) -> Totals:
     )
 
 
-def _events(played: list[Played]) -> list[EventFights]:
+def _events(store: Store, played: list[Played]) -> list[EventFights]:
     by_event: dict[str, list[Played]] = defaultdict(list)
     for p in played:
         by_event[p.event].append(p)
@@ -129,8 +128,11 @@ def _events(played: list[Played]) -> list[EventFights]:
             won=Share(count=sum(p.won for p in there), total=len(there)),
             kills=sum(p.seat.kills for p in there),
             deaths=sum(p.seat.deaths for p in there),
+            rounds=dealt["rounds"],
+            damage=dealt["damage"],
         )
         for event, there in by_event.items()
+        for dealt in [fights.tally(store, [p.seat for p in there if p.detail]).c]
     ]
 
 
@@ -257,8 +259,7 @@ class Squad:
             fights=f.fights if f else None,
             sides=f.sides if f else [],
             maps=self.maps(player),
-            events=_events(self.seats[player]),
-            last_won=[p.won for p in self.seats[player][-LAST_RESULTS:]],
+            events=_events(self.store, self.seats[player]),
             guns=f.guns if f else [],
             weapon_kills=self.weapon_kills(player),
             clutches=f.clutches if f else [],

@@ -199,6 +199,8 @@ class EventFights(Out):
     won: Share = Field(description="count = maps won; total = the player's maps there.")
     kills: int = Field(description="Their kills there.")
     deaths: int = Field(description="Their deaths there.")
+    rounds: int = Field(description="Their rounds there on maps with round detail.")
+    damage: int = Field(description="Damage they dealt to the other team in those rounds.")
 
 
 class Player(Out):
@@ -236,9 +238,6 @@ class Player(Out):
     )
     events: list[EventFights] = Field(
         description="Per event, in the order they first played there, the latest last."
-    )
-    last_won: list[bool] = Field(
-        description="Whether the team won each of their last 10 maps of the slice, the latest last."
     )
     weapon_kills: list[WeaponKills] = Field(
         description="Their kills by weapon over every map of the slice, with round detail or not, "

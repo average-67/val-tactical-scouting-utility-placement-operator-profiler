@@ -5,7 +5,7 @@ import { MapVeto, Maps, Openings, Players, Rounds, TopRifle } from '@/components
 import { PageFilters } from '@/components/filters/page-filters'
 import { FlagsBlock } from '@/components/habits/flags-block'
 import { PageHead, Status } from '@/components/page-head/page-head'
-import { NextStep } from '@/components/start/guide'
+import { NextStep } from '@/components/start/versus'
 import { Answer, useWaits } from '@/components/start/answer'
 import { useUs } from '@/components/start/use-us'
 import { PictureTile } from '@/components/shared/cards/hero'

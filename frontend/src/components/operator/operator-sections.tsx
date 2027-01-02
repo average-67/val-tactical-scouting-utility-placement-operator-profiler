@@ -8,9 +8,10 @@ import { Share, withCounts } from '@/components/shared/charts/share'
 import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { AgentName, PlayerName } from '@/components/shared/layout/names'
 import { PhotoTile } from '@/components/shared/cards/photo-tile'
-import { Squares } from '@/components/shared/charts/squares'
+import { SquareLines, Squares } from '@/components/shared/charts/squares'
 import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { MapSide } from '@/components/map/use-map-view'
+import { SideIcon } from '@/components/players/player-tables'
 import { useSideSearch } from '@/components/map/use-side-search'
 import { usePick } from '@/hooks/address/use-pick'
 import { splash } from '@/lib/game/head-art'
@@ -260,8 +261,8 @@ export function HoldTimes({ o, gun, side, pickable }: HoldTimesProps) {
       sub="Rounds held at the end of the buy phase."
       few="rounds"
     >
-      <div className="fill flex flex-col gap-5">
-        <div className="grid h-auto! grid-cols-2 gap-4">
+      <div className="fill flex flex-col justify-between gap-6">
+        <div className="grid h-auto! grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
           {[Side.attacker, Side.defender].map((s) => (
             <Squares
               key={s}
@@ -269,13 +270,15 @@ export function HoldTimes({ o, gun, side, pickable }: HoldTimesProps) {
               share={o.hold[s]}
               league={o.league_hold[s]}
               unit="rounds"
+              mark={<SideIcon side={s} />}
               look={s === Side.attacker ? 'bg-side-1' : 'bg-side-2'}
+              ink={s === Side.attacker ? 'text-side-1' : 'text-side-2'}
               on={pickable && side === s}
               onPick={pickable ? () => onSide(side === s ? MapSide.both : s) : undefined}
             />
           ))}
         </div>
-        <BarList refName="none" items={buyRows(o)} />
+        <SquareLines label={`${gun} by buy`} unit="rounds" items={buyRows(o)} />
       </div>
     </Block>
   )

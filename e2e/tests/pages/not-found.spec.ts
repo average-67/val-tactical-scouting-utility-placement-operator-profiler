@@ -7,7 +7,7 @@ test('an unknown address shows the 404 page, and Start leads out of it', async (
   await expect(start).toHaveAttribute('href', '/')
   await start.click()
   await expect(page).toHaveURL(/\/teams$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Choose the team to scout' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Who do you want to scout?' })).toBeVisible()
 })
 
 test.describe('unknown team', () => {

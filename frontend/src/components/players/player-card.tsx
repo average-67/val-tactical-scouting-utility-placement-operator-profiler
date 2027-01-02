@@ -4,7 +4,7 @@ import { type AgentRate, BuyKind, type Player, type Share as ShareValue } from '
 import { playerGuns } from '@/components/operator/guns/guns-data'
 import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { GoPicture } from '@/components/shared/layout/go'
-import { Hero, PictureTile } from '@/components/shared/cards/hero'
+import { Accent, Hero, PictureTile } from '@/components/shared/cards/hero'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { Hint } from '@/components/shared/tips/hint'
 import { Gun } from '@/components/shared/pictures/icons'
@@ -12,18 +12,27 @@ import { Block } from '@/components/shared/layout/block'
 import { HEAD_FLAG, PlayerFlag } from '@/components/shared/pictures/player-flag'
 import { ShareBar } from '@/components/shared/charts/bars'
 import { Share } from '@/components/shared/charts/share'
-import { LastResults, TrendLine } from '@/components/shared/charts/trend'
+import { TrendLine } from '@/components/shared/charts/trend'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
 import { useLinks } from '@/hooks/address/use-links'
 import { usePageSearch, useRouteTeam } from '@/hooks/data/use-teams'
 import { splash } from '@/lib/game/head-art'
 import { portrait, ROLE_NAME, roleOf } from '@/lib/game/val-assets'
 import { teamTarget } from '@/lib/nav/nav'
-import { kdByEvent, kdTrendCard, LOWEST_KD } from '@/lib/stats/player-form'
-import { countText, numberOf, percentText, shareText } from '@/lib/stats/shapes'
+import {
+  adrByEvent,
+  adrPoints,
+  kdByEvent,
+  kdPoints,
+  LOWEST_ADR,
+  LOWEST_KD,
+  withLine,
+  wonByEvent,
+} from '@/lib/stats/player-form'
+import { countText, numberOf, pct, percentText, shareText } from '@/lib/stats/shapes'
 import type { TipCard } from '@/lib/stats/tip'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
-import { lastCard } from '@/lib/stats/trend'
+import { trendCard } from '@/lib/stats/trend'
 import { tipOn } from '@/lib/app/tips/tips'
 import { capitalise, SIDE_LABEL } from '@/lib/text/format'
 import { unitCount } from '@/lib/text/units'
@@ -77,12 +86,16 @@ const adrCard = (p: Fought): TipCard => ({
   })),
 })
 
-const adrStat = (p: Fought) => ({
-  label: 'ADR',
-  value: perRound(p.fights),
-  sample: unitCount(p.fights.rounds, 'rounds'),
-  tip: adrCard(p),
-})
+const adrStat = (p: Fought) => {
+  const points = adrPoints(adrByEvent(p.events))
+  return {
+    label: 'ADR',
+    value: perRound(p.fights),
+    sample: unitCount(p.fights.rounds, 'rounds'),
+    trend: <TrendLine values={points.map((e) => e.value)} floor={LOWEST_ADR} />,
+    tip: withLine(adrCard(p), points),
+  }
+}
 
 const killsStat = ({ totals }: Player) => ({
   label: 'Kills a map',
@@ -97,7 +110,8 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
   const links = useLinks()
   const main = p.agents[0]
   const role = main && roleOf(main.agent)
-  const events = kdByEvent(p.events)
+  const kd = kdPoints(kdByEvent(p.events))
+  const results = wonByEvent(p.events)
   const won = {
     count: p.events.reduce((n, e) => n + e.won.count, 0),
     total: p.totals.maps,
@@ -123,7 +137,7 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
                 <GoPicture
                   go={links.agent(a.agent, map)}
                   label={capitalise(a.agent)}
-                  className="lift shadow-none! hover:shadow-(--shadow-2)!"
+                  className="lift rounded-sm shadow-none! ring-1 ring-brand/70 hover:shadow-(--shadow-2)!"
                 >
                   <AgentIcon name={a.agent} size={32} />
                 </GoPicture>
@@ -142,14 +156,14 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
           label: 'K/D',
           value: kdText(p.totals),
           sample: unitCount(p.totals.maps, 'maps'),
-          trend: <TrendLine values={events.map((e) => e.kd)} floor={LOWEST_KD} />,
-          tip: kdTrendCard(kdCard(p), events),
+          trend: <TrendLine values={kd.map((e) => e.value)} floor={LOWEST_KD} />,
+          tip: withLine(kdCard(p), kd),
         },
         {
           label: 'Won',
           ...numberOf(won, 'maps'),
-          trend: <LastResults last={p.last_won} />,
-          tip: lastCard('Won', won, p.last_won, 'maps'),
+          trend: <TrendLine values={results.map((e) => pct(e.share))} />,
+          ...(results.length > 0 && { tip: trendCard('Won', won, 'maps', results) }),
         },
         isFought(p) ? adrStat(p) : killsStat(p),
       ]}
@@ -158,7 +172,7 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
         <div className="mb-3 grid w-full max-w-80 gap-1.5 text-label font-medium">
           <span className="flex items-baseline justify-between gap-3">
             {shown.label}
-            <span className="text-accent-text">{percentText(shown.share)}</span>
+            <span className="text-positive">{percentText(shown.share)}</span>
           </span>
           <ShareBar share={shown.share} />
           <span className="text-caption text-muted-foreground">{shown.why}</span>
@@ -179,21 +193,26 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
   )
 }
 
-type AgentTileProps = { p: Player; a: AgentRate }
+type AgentTileProps = { p: Player; a: AgentRate; tag?: string }
 
-export function AgentTile({ p, a }: AgentTileProps) {
+export function AgentTile({ p, a, tag }: AgentTileProps) {
   const team = useRouteTeam() ?? ''
   const { window, map } = usePageSearch()
   const won = numberOf(a.won, 'maps won')
   return (
     <PictureTile
       name="Also plays"
+      tag={tag}
       call={{
         page: teamTarget(team, 'players', { window, map, player: p.name, agent: a.agent }),
         title: capitalise(a.agent),
         ...won,
         word: 'won',
-        league: `Picked ${shareText(a.games, 'maps')}, K/D ${kdText(a)}`,
+        league: (
+          <>
+            Picked <Accent>{shareText(a.games, 'maps')}</Accent>, K/D <Accent>{kdText(a)}</Accent>
+          </>
+        ),
         art: (
           <img
             src={portrait(a.agent)}

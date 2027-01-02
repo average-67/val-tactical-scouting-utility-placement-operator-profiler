@@ -83,7 +83,7 @@ export const Hero = ({
     aside={
       aside && <span className="sm:rounded-sm sm:bg-background/80 sm:px-2 sm:py-0.5">{aside}</span>
     }
-    className="turns relative isolate overflow-x-clip not-print:[content-visibility:visible]"
+    className="turns relative isolate overflow-x-clip border-brand/60 not-print:[content-visibility:visible]"
     art={
       <>
         <div className="absolute inset-0 overflow-hidden rounded-lg">
@@ -120,7 +120,7 @@ export const Hero = ({
   >
     <div className="relative flex h-full flex-col">
       <div className="flex max-w-[17rem] grow flex-col items-start @xl:max-w-[24rem]">
-        <p className="font-heading text-answer font-bold tracking-heading text-balance break-words">
+        <p className="stands-out font-heading text-answer font-bold tracking-heading text-balance break-words">
           {name}
         </p>
         {(note || test) && (
@@ -136,22 +136,30 @@ export const Hero = ({
         )}
         {stats.length > 0 && (
           <dl className="mt-auto grid w-full auto-cols-fr gap-x-5 gap-y-3 pt-6 max-sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-[auto_auto]">
-            {stats.map((s, i) => {
+            {stats.map((s) => {
               const about = statTip(s.label, s)
               return (
                 <div
                   key={s.label}
                   {...tipOn(about)}
                   tabIndex={about ? 0 : undefined}
-                  className="row-span-2 grid grid-rows-subgrid gap-y-1 border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+                  className="row-span-2 grid grid-cols-1 grid-rows-subgrid gap-y-1 border-t border-foreground/25 pt-2.5 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <dt className="text-label font-medium">{s.label}</dt>
                   <dd>
                     <span className="flex flex-wrap items-baseline gap-x-1.5">
-                      <TileNumber few={s.few} test={s.test} look={lookOf(s.label, s, i === 0)}>
-                        {s.value}
-                      </TileNumber>
-                      {s.trend}
+                      <span
+                        className={cn(
+                          'flex min-w-0 gap-x-2.5',
+                          !!s.trend && 'w-full',
+                          lookOf(s.label, s, true),
+                        )}
+                      >
+                        <TileNumber few={s.few} test={s.test}>
+                          {s.value}
+                        </TileNumber>
+                        {s.trend}
+                      </span>
                       {s.word && <span className="xn">{s.word}</span>}
                       {isBeside(s.league) && (
                         <span className="text-label text-muted-foreground">
@@ -212,6 +220,12 @@ export const Hero = ({
   </Block>
 )
 
+type AccentProps = { children: string }
+
+export const Accent = ({ children }: AccentProps) => (
+  <span className="font-semibold text-accent-text">{withCounts(children)}</span>
+)
+
 const EVEN = 50
 const WON = /\bwon\b/i
 
@@ -225,10 +239,10 @@ function wonLook({ value, league }: Rated) {
   return own > even ? 'text-positive' : 'text-negative'
 }
 
-function lookOf(what: string | undefined, rated: Rated, main?: boolean) {
+function lookOf(what: string | undefined, rated: Rated, answers?: boolean) {
   if (rated.few) return 'text-muted-foreground'
   if (WON.test(what ?? '')) return wonLook(rated)
-  return main ? 'stands-out' : undefined
+  return answers ? 'text-accent-text' : undefined
 }
 
 type TileNumberProps = { few?: boolean; test?: ReactNode; look?: string; children: ReactNode }
@@ -250,6 +264,7 @@ type PictureTileProps = {
   name: string
   call: Omit<Call, 'id' | 'page' | 'league'> &
     Partial<Pick<Call, 'page'>> & { league?: ReactNode; tip?: TipData; word?: string }
+  tag?: string
   on?: boolean
   children?: ReactNode
 }
@@ -266,7 +281,7 @@ function tileTip(call: PictureTileProps['call'], count?: string) {
   return { counted: countTip(call.title, { ...call, count }), said: count }
 }
 
-export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
+export const PictureTile = ({ name, call, tag, on, children }: PictureTileProps) => {
   const beside = isBeside(call.league)
   const count = countOf(call.value, call.sample)
   const { counted, said } = tileTip(call, count)
@@ -308,8 +323,15 @@ export const PictureTile = ({ name, call, on, children }: PictureTileProps) => {
             className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           />
         )}
-        <p className="text-label text-muted-foreground">{withLeague(name)}</p>
-        <h3 className="mt-0.5 max-w-[9rem] text-body leading-5 font-semibold text-pretty @xs:max-w-[12rem]">
+        <p className="flex flex-wrap items-center gap-x-2 text-label text-muted-foreground">
+          {withLeague(name)}
+          {tag && (
+            <span className="rounded-sm border border-border bg-background/80 px-1.5 text-mark leading-4 font-medium">
+              {tag}
+            </span>
+          )}
+        </p>
+        <h3 className="mt-0.5 max-w-[9rem] text-body leading-5 font-semibold text-pretty text-accent-text @xs:max-w-[12rem]">
           {call.mark}
           {call.title}
           {call.page && <GoSign />}
