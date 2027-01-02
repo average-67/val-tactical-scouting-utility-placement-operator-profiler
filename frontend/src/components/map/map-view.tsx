@@ -8,8 +8,9 @@ import { AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { MapFloor, MapNames, MAP_PANEL, PLATE } from './map-floor'
 import { ActiveTip } from './map-overlay'
 import { markBox, markLabel, nextIndex, sideColour } from './mark-logic'
-import { useZoomPan, ZoomButtons } from './zoom-pan'
-import { WHOLE_VIEW } from '@/lib/map/zoom'
+import { useZoomPan, ZoomBar } from './zoom-pan'
+import { areaView, sameView, WHOLE_VIEW } from '@/lib/map/zoom'
+import { mapAreas } from '@/lib/game/callouts'
 import { MAP_LIMIT, MapSide, type MapPoint, isLit, useMapView } from './use-map-view'
 
 export type { MapPoint }
@@ -74,6 +75,8 @@ export function MapView({
   const frame = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(WHOLE_VIEW)
   const gestures = useZoomPan(frame, zoom.s > 1, setZoom)
+  const areas = mapAreas(map)
+  const settled = [WHOLE_VIEW, ...areas.map(areaView)].some((v) => sameView(v, zoom))
   const lighted = drawn.some((p) => isLit(p, lit))
   const Mark = (onSelect ? 'button' : 'span') as 'button'
   const close = () => {
@@ -95,7 +98,10 @@ export function MapView({
       >
         <div
           ref={view.box}
-          className="absolute print:inset-0! print:size-full!"
+          className={cn(
+            'absolute print:inset-0! print:size-full!',
+            settled && 'motion-safe:transition-[width,height,left,top] motion-safe:duration-250',
+          )}
           style={{
             width: `${100 * zoom.s}%`,
             height: `${100 * zoom.s}%`,
@@ -163,7 +169,6 @@ export function MapView({
             )
           })}
         </div>
-        <ZoomButtons view={zoom} set={setZoom} />
         {active && (
           <div className={cn(quiet && '@3xl:hidden')}>
             <ActiveTip
@@ -177,6 +182,7 @@ export function MapView({
           </div>
         )}
       </div>
+      <ZoomBar areas={areas} view={zoom} set={setZoom} />
       {under}
     </div>
   )

@@ -27,7 +27,7 @@ The name in brackets is the row of the test in [evaluation.md](evaluation.md) or
 | Which agents will the five play on this map? | Players | `players` | call (`next_agent`, `next_five`) |
 | How does each player fight, on which agent, map and side? | Players | `players` | record |
 | Who trades whom, who wins the last fights, who opens the round? | Players | `players` | record |
-| How much utility do they use, and how much is left? | Players, Utility | `players` | record |
+| How much utility do they use, and how much is left? | Utility, Head to head | `players` | record |
 
 ## The game on the map
 

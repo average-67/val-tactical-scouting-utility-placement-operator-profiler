@@ -28,7 +28,7 @@ it('pickTarget opens Start from a match, since the picked team did not play it',
 it('asks for the opponent on the first page about it, and on no page of the team', () => {
   const needs = (group: string) =>
     NAV.find((g) => g.group === group)!.items.map((t) => USES[tabOf(t.to)!].vs === 'needs')
-  expect(needs('Next opponent')[0]).toBe(true)
+  expect(needs('Next match')[0]).toBe(true)
   expect(needs('Team')).not.toContain(true)
 })
 

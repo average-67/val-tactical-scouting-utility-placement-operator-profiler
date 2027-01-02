@@ -29,7 +29,7 @@ const detailed = (name: string, deaths: number, trades: Record<string, number>):
   utility: { maps: 1, kinds: [] },
 })
 
-it('keeps the current players and leaves the boxes of one without round detail empty', () => {
+it('keeps the current players that have round detail', () => {
   render(
     <TradeGridBlock
       lineup={lineup}
@@ -42,27 +42,25 @@ it('keeps the current players and leaves the boxes of one without round detail e
     />,
   )
   const names = screen.getAllByRole('columnheader').map((h) => h.textContent)
-  expect(names).toEqual(['OXY', 'v1c', 'Xeppaa', 'Jackk'])
+  expect(names).toEqual(['OXY', 'v1c', 'Xeppaa'])
   const [, ...row] = screen.getByRole('rowheader', { name: /OXY/ }).parentElement!.children
-  expect(row.map((c) => c.textContent)).toEqual(['', '9×6', '0×0', '×No data yet'])
-  expect((row[3] as HTMLElement).dataset.tip).toBe('No data yet')
+  expect(row.map((c) => c.textContent)).toEqual(['', '9×6', '0×0'])
 })
 
-it('leaves every box empty when only former players have traded', () => {
-  render(
+it('shows nothing when only former players have traded', () => {
+  const { container } = render(
     <TradeGridBlock
       lineup={lineup}
       five={[detailed('mitch', 60, { jakee: 12 }), detailed('jakee', 50, { mitch: 9 })]}
     />,
   )
-  expect(screen.queryByText('mitch')).toBeNull()
-  expect(screen.getAllByText('No data yet')).toHaveLength(12)
+  expect(container.innerHTML).toBe('')
 })
 
-it('shows nothing without any trade, or without two players to compare', () => {
+it('shows nothing without any trade, or without three players to compare', () => {
   const traded = [detailed('OXY', 40, { v1c: 6 }), detailed('v1c', 50, { OXY: 9 })]
   const { container, rerender } = render(<TradeGridBlock lineup={lineup} five={[]} />)
   expect(container.innerHTML).toBe('')
-  rerender(<TradeGridBlock lineup={lineup.slice(0, 1)} five={traded} />)
+  rerender(<TradeGridBlock lineup={lineup.slice(0, 2)} five={traded} />)
   expect(container.innerHTML).toBe('')
 })

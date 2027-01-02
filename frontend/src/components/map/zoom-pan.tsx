@@ -1,4 +1,4 @@
-import { Minus, Plus, Scan } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
@@ -6,7 +6,18 @@ import {
   useEffectEvent,
   useRef,
 } from 'react'
-import { MOST_ZOOM, panBy, WHOLE_VIEW, ZOOM_STEP, zoomAt, type ZoomView } from '@/lib/map/zoom'
+import {
+  areaView,
+  type MapArea,
+  MOST_ZOOM,
+  panBy,
+  sameView,
+  WHOLE_VIEW,
+  ZOOM_STEP,
+  zoomAt,
+  type ZoomView,
+} from '@/lib/map/zoom'
+import { cn } from '@/lib/utils'
 
 type SetView = (change: (view: ZoomView) => ZoomView) => void
 type Spot = { x: number; y: number }
@@ -73,44 +84,54 @@ export function useZoomPan(frame: RefObject<HTMLElement | null>, zoomed: boolean
 }
 
 const BUTTON =
-  'press grid size-8 place-items-center rounded-md border border-border bg-card text-muted-foreground hover:border-brand hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 pointer-coarse:size-11'
+  'press grid h-8 min-w-8 place-items-center rounded-md text-label text-muted-foreground hover:bg-accent-tint hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:min-w-11'
 
-type ZoomButtonsProps = { view: ZoomView; set: SetView }
+type ZoomBarProps = { areas: MapArea[]; view: ZoomView; set: SetView }
 
-export const ZoomButtons = ({ view, set }: ZoomButtonsProps) => (
+export const ZoomBar = ({ areas, view, set }: ZoomBarProps) => (
   <div
     role="group"
     aria-label="Zoom"
-    onClick={(e) => e.stopPropagation()}
-    className="absolute top-2 right-2 z-15 grid gap-1 print:hidden"
+    className="mt-1.5 flex items-start justify-between gap-2 print:hidden"
   >
-    <button
-      type="button"
-      aria-label="Zoom in"
-      disabled={view.s >= MOST_ZOOM}
-      onClick={() => set((v) => zoomAt(v, ZOOM_STEP))}
-      className={BUTTON}
-    >
-      <Plus aria-hidden className="size-4" />
-    </button>
-    <button
-      type="button"
-      aria-label="Zoom out"
-      disabled={view.s <= 1}
-      onClick={() => set((v) => zoomAt(v, 1 / ZOOM_STEP))}
-      className={BUTTON}
-    >
-      <Minus aria-hidden className="size-4" />
-    </button>
-    {view.s > 1 && (
+    <span className="flex flex-wrap gap-0.5">
+      {[
+        { name: 'Whole map', to: WHOLE_VIEW },
+        ...areas.map((a) => ({ ...a, to: areaView(a) })),
+      ].map(({ name, to }) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={sameView(view, to)}
+          onClick={() => set(() => to)}
+          className={cn(
+            BUTTON,
+            'px-2 whitespace-nowrap aria-pressed:bg-secondary aria-pressed:text-foreground',
+          )}
+        >
+          {name}
+        </button>
+      ))}
+    </span>
+    <span className="flex shrink-0 gap-0.5">
       <button
         type="button"
-        aria-label="Whole map"
-        onClick={() => set(() => WHOLE_VIEW)}
+        aria-label="Zoom out"
+        disabled={view.s <= 1}
+        onClick={() => set((v) => zoomAt(v, 1 / ZOOM_STEP))}
         className={BUTTON}
       >
-        <Scan aria-hidden className="size-4" />
+        <Minus aria-hidden className="size-4" />
       </button>
-    )}
+      <button
+        type="button"
+        aria-label="Zoom in"
+        disabled={view.s >= MOST_ZOOM}
+        onClick={() => set((v) => zoomAt(v, ZOOM_STEP))}
+        className={BUTTON}
+      >
+        <Plus aria-hidden className="size-4" />
+      </button>
+    </span>
   </div>
 )

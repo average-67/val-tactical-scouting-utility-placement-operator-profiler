@@ -59,7 +59,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
       <SideTeam
         menu={
           <>
-            <p className="font-semibold">Next opponent</p>
+            <p className="font-semibold">Possible opponents</p>
             <LikelyTeams team={team} linkOf={linkOf} most={PROPOSED} />
             <div className="flex flex-wrap gap-2">
               <Link
@@ -78,7 +78,7 @@ export function SidebarContext({ team, rail = false }: ContextProps) {
             </div>
           </>
         }
-        label={opp ? `Change the opponent: ${opp.name}.` : 'Choose the next opponent.'}
+        label={opp ? `Change the opponent: ${opp.name}.` : 'Choose an opponent.'}
         art={
           opp ? (
             <TeamBadge slug={opp.slug} tag={opp.tag} className="size-10" />

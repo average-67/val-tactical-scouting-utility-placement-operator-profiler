@@ -9,8 +9,9 @@ type TradeGridBlockProps = { lineup: Player[]; five: DetailPlayer[] }
 
 export function TradeGridBlock({ lineup, five }: TradeGridBlockProps) {
   const links = useLinks()
-  if (lineup.length < 2 || !five.some((p) => p.trades.length)) return null
-  const faces = lineup.map(({ name, agents }) => ({
+  const seen = lineup.filter(({ name }) => lineup.some((mate) => tradePair(five, name, mate.name)))
+  if (seen.length < 3 || !five.some((p) => p.trades.length)) return null
+  const faces = seen.map(({ name, agents }) => ({
     name,
     agent: agents[0]?.agent,
     link: links.player(name),

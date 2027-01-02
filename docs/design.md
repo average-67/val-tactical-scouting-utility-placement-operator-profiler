@@ -135,6 +135,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - No mark covers another: the strongest keeps its exact place, each next one takes the nearest free place. Sizes differ only a little, so the numbers are in the tooltip and in the list beside the map.
 - A mark is the face of the agent with what they use: the symbol of the ability (`CastIcon`) or the gun (`GunFace`), never a gun alone. Under a map with casts, `CastLegend` says what its lines and shapes mean.
 - Where players stand, cast and hit is a heatmap, with the faces of its top places (`heatFaces`). One sentence over the map says what is drawn.
+- The bar under a map zooms it: the whole map, each site and both spawns, then − and +. It is part of the map (`ZoomBar`), never a filter above it. A wheel with Ctrl, two fingers and a drag work too.
 - What a mark reaches is one drawing for guns and utility (`ReachLayer`): light is all it can reach, solid is the part it does, dashed is an estimate.
 - The list beside a map (`PlaceList`) has the same rows in the same order; point at one to find the other.
 - Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
@@ -145,6 +146,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 
 - Every page opens the same way: the page head, equally high everywhere, with its title, the filters, then the answer on a wide tile (`Hero`): one name, one plain sentence, up to three numbers with their counts. Two small tiles stand beside it, then the details, which do not repeat it.
 - Under the head every page is a grid of twelve columns (`Bento`, `Tile`): two tiles a row below 1280 px, one on a phone. A coach can drag a tile to another place or give it the whole row, and the page remembers it. When a tile has nothing to show, the one beside it takes the whole row.
+- One question, one page: a widget stands on the page named after its subject, and another page links to it. A view or a column with nothing in it is left out, and no tile stands alone in a row.
 - A widget fits the window: a map is never taller than what is left beside its own controls, and the list beside it scrolls.
 - Every card is a `Block` and reads in one order: a mark, the question, the controls, the legend, the picture. How to read it is a note behind the title.
 - One fact has one home. Two blocks that count the same thing become one.
@@ -253,9 +255,9 @@ No gradients as decoration, no glass or blur, no glow but one (see below), no pu
 
 One glow for each page: the name in its answer (`stands-out`), in a tile with an accent border, or what to press next (`glows`). Nothing else glows, so the eye goes there first.
 
-No team is chosen for the reader. The reader is led without being told so: no numbered steps, no tour, no card that is there only to explain. A team opens its Start page at once. Until an opponent is known, one more tile stands there, "Next opponent" (`NextOpponent`): up to six likely teams, the planned matches first, then the teams of the same league they met most (`likelyOpponents`), each with its reason. The same list opens from "No opponent set" in the menu on every page, and the reader stays on that page. A page that needs two teams shows the same tile above all the teams.
+No team is chosen for the reader. The reader is led without being told so: no numbered steps, no tour, no card that is there only to explain. A team opens its Start page at once. Until an opponent is known, one more tile stands there, "Possible opponents" (`NextOpponent`): up to six likely teams, the planned matches first, then the teams of the same league they met most (`likelyOpponents`), each with its reason. The same list opens from "No opponent set" in the menu on every page, and the reader stays on that page. A page that needs two teams shows the same tile above all the teams.
 
-Every tab has the same frame: the answer (8 of 12 columns) with two picture tiles beside it (4), then blocks. Start: the answer (6), the plan or the next opponent (3), the last matches (3). A tab whose list is the answer's other half has one tall tile instead of the two. Both apps follow it.
+Every tab has the same frame: the answer (8 of 12 columns) with two picture tiles beside it (4), then blocks. Start: the answer (6), the plan or the possible opponents (3), the last matches (3). A tab whose list is the answer's other half has one tall tile instead of the two. Both apps follow it.
 
 Below the frame, Start shows what a coach asks first, in this order: where they place their utility and where the Operator stands by time in the round, each on a map, then the habits that held up, then the map veto. The utility map is the planned one when at least 100 of its rounds are recorded, or the one with the most. Numbers without a picture of their own stay on their tabs.
 

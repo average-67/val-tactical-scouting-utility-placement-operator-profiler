@@ -12,6 +12,15 @@ const inside = ({ s, tx, ty }: ZoomView): ZoomView => ({
   ty: clamp(ty, 1 - s, 0),
 })
 
+export type MapArea = { name: string; u: number; v: number }
+
+const AREA_ZOOM = 2
+
+export const areaView = ({ u, v }: Pick<MapArea, 'u' | 'v'>): ZoomView =>
+  inside({ s: AREA_ZOOM, tx: 0.5 - u * AREA_ZOOM, ty: 0.5 - v * AREA_ZOOM })
+
+export const sameView = (a: ZoomView, b: ZoomView) => a.s === b.s && a.tx === b.tx && a.ty === b.ty
+
 export function zoomAt(view: ZoomView, factor: number, fx = 0.5, fy = 0.5): ZoomView {
   const s = clamp(view.s * factor, 1, MOST_ZOOM)
   const grown = s / view.s

@@ -26,7 +26,7 @@ export function LikelyTeams({ team, linkOf, most, off, className }: LikelyTeamsP
     .filter((t) => !off?.(t.slug))
     .slice(0, most)
   return (
-    <ul aria-label="Likely next opponents" className={cn('grid gap-1.5', className)}>
+    <ul aria-label="Possible opponents" className={cn('grid gap-1.5', className)}>
       {likely.map(({ slug, name, tag, why }) => (
         <li key={slug}>
           <Link
@@ -53,7 +53,7 @@ type NextOpponentProps = Pick<LikelyTeamsProps, 'team' | 'linkOf' | 'off'> & { m
 export const NextOpponent = ({ team, linkOf, off, more }: NextOpponentProps) => (
   <Block
     mark={NEXT_MARK}
-    title="Next opponent"
+    title="Possible opponents"
     lead="Press a team: every page then sets the two side by side."
     sub="The next planned matches first, then the teams of the same league they met most."
     className={cn('border-brand/60', !more && 'glows')}

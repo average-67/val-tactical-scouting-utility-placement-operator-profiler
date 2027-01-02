@@ -17,7 +17,6 @@ import { TradeGridBlock } from '@/components/players/fights/trade-grid'
 import { AssistGrid } from '@/components/players/fights/assist-grid'
 import { NextFive } from '@/components/players/next-five'
 import { FaceRow, NotListed } from '@/components/players/players-sections'
-import { UsageBlock } from '@/components/utility/usage'
 
 export const Route = createFileRoute('/teams/$team/players')({
   validateSearch: pageSearch(...PAGE_KEYS.players),
@@ -133,9 +132,6 @@ function Body(props: BodyProps) {
           </Tile>
           <Tile id="stats" span={12}>
             <ScoreboardBlock players={players} />
-          </Tile>
-          <Tile id="usage" span={12}>
-            <UsageBlock team={team} window={window} map={map} />
           </Tile>
           <Tile id="agents" span={12}>
             <MapAgentsBlock players={players} />

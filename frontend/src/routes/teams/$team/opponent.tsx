@@ -49,7 +49,7 @@ function ChooseOpponent() {
       <div className="mt-(--g)">
         <NextOpponent team={team} linkOf={linkOf} />
       </div>
-      <section aria-label="Choose the next opponent" className="mt-(--g)">
+      <section aria-label="Choose an opponent" className="mt-(--g)">
         <TeamList teams={teams} linkOf={linkOf} />
       </section>
     </div>
