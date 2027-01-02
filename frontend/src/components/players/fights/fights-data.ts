@@ -202,11 +202,11 @@ export function mapRows(players: Player[]): string[] {
 
 export function tradePair(five: DetailPlayer[], player: string, mate: string): Pair | undefined {
   const [left, right] = [traded(five, mate, player), traded(five, player, mate)]
-  return player !== mate && left.count + right.count > 0 ? { left, right } : undefined
+  return player !== mate && left && right ? { left, right } : undefined
 }
 
-function traded(five: DetailPlayer[], died: string, by: string): Share {
+function traded(five: DetailPlayer[], died: string, by: string): Share | undefined {
   const p = five.find((x) => x.name === died)
   const found = p?.trades.find((t) => t.teammate === by)
-  return found?.traded ?? { count: 0, total: p?.deaths ?? 0 }
+  return p && (found?.traded ?? { count: 0, total: p.deaths })
 }

@@ -44,7 +44,7 @@ it('keeps the current players and leaves the boxes of one without round detail e
   const names = screen.getAllByRole('columnheader').map((h) => h.textContent)
   expect(names).toEqual(['OXY', 'v1c', 'Xeppaa', 'Jackk'])
   const [, ...row] = screen.getByRole('rowheader', { name: /OXY/ }).parentElement!.children
-  expect(row.map((c) => c.textContent)).toEqual(['', '9×6', '×No data yet', '×No data yet'])
+  expect(row.map((c) => c.textContent)).toEqual(['', '9×6', '0×0', '×No data yet'])
   expect((row[3] as HTMLElement).dataset.tip).toBe('No data yet')
 })
 
