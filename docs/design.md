@@ -16,12 +16,12 @@ One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and att
 
 | Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#000000` | `#dde1e5` | the page |
-| `card` | `#0b0b0d` | `#e8ebee` | cards, the header |
-| `raised` | `#151518` | `#dce0e5` | chips, popovers, inputs |
-| `secondary` | `#262a31` | `#cdd2d8` | the chosen part of a segment |
-| `border` | `#2e333b` | `#bfc5cc` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#a3abb5` | hovered or strong lines |
+| `background` | `#000000` | `#e7eaed` | the page |
+| `card` | `#0b0b0d` | `#f2f4f6` | cards, the header |
+| `raised` | `#151518` | `#e7eaee` | chips, popovers, inputs |
+| `secondary` | `#262a31` | `#dadee3` | the chosen part of a segment |
+| `border` | `#2e333b` | `#cbd0d7` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#afb6bf` | hovered or strong lines |
 | `foreground` | `#eef0f3` | `#11161c` | text |
 | `muted-foreground` | `#b4bac2` | `#343e4c` | secondary text |
 | `faint` | `#868e99` | `#475160` | labels, hints |
@@ -35,9 +35,9 @@ One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and att
 | `chart-5` | `#868e99` | `#475160` | the rest, the dots of the league |
 | `positive` | `#5bd68a` | `#17583a` | win |
 | `negative` | `#f59896` | `#8f2819` | loss |
-| `track` | `#262a31` | `#c4cad1` | the empty part of a bar |
+| `track` | `#262a31` | `#d0d5db` | the empty part of a bar |
 | `ring` | `#7fc8d6` | `#186573` | keyboard focus |
-| `hard` | `#000000` | `#bfc5cc` | the pixel shadow |
+| `hard` | `#000000` | `#cbd0d7` | the pixel shadow |
 
 The pictures of the calls (`.stage`) keep the darkest floor in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
 

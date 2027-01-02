@@ -14,7 +14,7 @@
   font-size: calc(10 * var(--pt)); line-height: 1.4;
 }
 @media screen {
-  .paper { --background: #e8ebee; --card: #e8ebee; --faint: #475160; --muted-foreground: #343e4c; --border: #bfc5cc; --track: #c4cad1; --secondary: #cdd2d8; --raised: #dce0e5; --accent: #dce0e5; --accent-tint: #dce0e5; }
+  .paper { --background: #f2f4f6; --card: #f2f4f6; --faint: #475160; --muted-foreground: #343e4c; --border: #cbd0d7; --track: #d0d5db; --secondary: #dadee3; --raised: #e7eaee; --accent: #e7eaee; --accent-tint: #e7eaee; }
 }
 [data-game="lol"] .paper { --brand: #006270; --brand-2: #8a6a2e; --chart-1: #0397ab; --chart-2: #b08d4a; --chart-3: #8d98a5; --side-1: #1c5fb0; --side-2: #a8301f; --primary: #006270; }
 [data-game="val"] .paper { --brand: #a92533; --brand-2: #0f1923; --chart-1: #d93445; --chart-2: #186573; --chart-3: #8d98a5; --side-1: #c32f3e; --side-2: #155f6d; --primary: #a92533; }
