@@ -11,7 +11,13 @@ import { matchesAgent } from '@/lib/game/agents'
 import { snipersFirst, styles } from '@/components/players/fights/fights-data'
 import { useArrival } from '@/hooks/screen/use-arrival'
 import { BigRoundsBlock } from '@/components/players/fights/big-rounds'
-import { AgentTile, PlayerGuns, PlayerHero, PlayerPlaces } from '@/components/players/player-card'
+import {
+  AgentTile,
+  BeforeBlock,
+  PlayerGuns,
+  PlayerHero,
+  PlayerPlaces,
+} from '@/components/players/player-card'
 import { MapAgentsBlock, ScoreboardBlock } from '@/components/players/fights/players-fights'
 import { TradeGridBlock } from '@/components/players/fights/trade-grid'
 import { AssistGrid } from '@/components/players/fights/assist-grid'
@@ -130,6 +136,11 @@ function Body(props: BodyProps) {
           <Tile id="places" span={6}>
             <PlayerPlaces p={open} map={map} />
           </Tile>
+          {open.before.length > 0 && (
+            <Tile id="before" span={12}>
+              <BeforeBlock p={open} />
+            </Tile>
+          )}
           <Tile id="stats" span={12}>
             <ScoreboardBlock players={players} />
           </Tile>

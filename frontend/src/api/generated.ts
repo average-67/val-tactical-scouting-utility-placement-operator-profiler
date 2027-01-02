@@ -2216,6 +2216,10 @@ export interface WeaponKills {
 export interface Player {
   /** Without `map`: most maps first (ties by name). With `map`: ranked by the player's last 20 maps (of any map, in the window) played on it, then most maps on it (ties by name); count and total are the maps on that map in the window, not the last 20. */
   agents: AgentRate[];
+  /** A player with at least as many maps for other teams before they joined as for this one: their agents with them, most maps first (history, never a forecast), on `map` when given, over every event. Empty for every other player. */
+  before: AgentRate[];
+  /** The teams of `before`, by slug, the latest first. */
+  before_teams: string[];
   /** 1v1 to 1v5, only those they played; empty without round detail. */
   clutches: ClutchKind[];
   /** Per event, in the order they first played there, the latest last. */

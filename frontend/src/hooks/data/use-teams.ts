@@ -8,6 +8,8 @@ import { teamTag } from '@/lib/teams/team-tag'
 import { topFirst, type TeamOption } from '@/lib/teams/team-option'
 import { unitCount } from '@/lib/text/units'
 
+const wordsOf = (slug: string) => slug.replaceAll('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+
 const built = new WeakMap<TeamEntry[], TeamOption[]>()
 
 function optionsOf(list: TeamEntry[]) {
@@ -37,7 +39,11 @@ function optionsOf(list: TeamEntry[]) {
 export function useTeamList() {
   const list = ok(useTeams().data) ?? []
   const options = optionsOf(list)
-  return { list, options, name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? slug }
+  return {
+    list,
+    options,
+    name: (slug: string) => list.find((t) => t.slug === slug)?.name ?? wordsOf(slug),
+  }
 }
 
 export function useDetail(slug?: string) {

@@ -215,6 +215,12 @@ class Player(Out):
         "player's last 20 maps (of any map, in the window) played on it, then most maps on it "
         "(ties by name); count and total are the maps on that map in the window, not the last 20."
     )
+    before: list[AgentRate] = Field(
+        description="A player with at least as many maps for other teams before they joined as for "
+        "this one: their agents with them, most maps first (history, never a forecast), on `map` "
+        "when given, over every event. Empty for every other player."
+    )
+    before_teams: list[str] = Field(description="The teams of `before`, by slug, the latest first.")
     totals: Totals = Field(description="Their numbers over every map of the slice.")
     operator_survival: Share | None = Field(
         description="Over every map of the window; null with `map` or when they never held the "

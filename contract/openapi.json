@@ -4347,6 +4347,22 @@
             "title": "Agents",
             "type": "array"
           },
+          "before": {
+            "description": "A player with at least as many maps for other teams before they joined as for this one: their agents with them, most maps first (history, never a forecast), on `map` when given, over every event. Empty for every other player.",
+            "items": {
+              "$ref": "#/components/schemas/AgentRate"
+            },
+            "title": "Before",
+            "type": "array"
+          },
+          "before_teams": {
+            "description": "The teams of `before`, by slug, the latest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Before Teams",
+            "type": "array"
+          },
           "clutches": {
             "description": "1v1 to 1v5, only those they played; empty without round detail.",
             "items": {
@@ -4458,6 +4474,8 @@
           "name",
           "played",
           "agents",
+          "before",
+          "before_teams",
           "totals",
           "operator_survival",
           "lurks",

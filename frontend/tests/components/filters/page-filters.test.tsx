@@ -138,6 +138,13 @@ it('shows a picked agent who has no games here, so that it can be taken out', ()
   expect(asked().agent).toBeUndefined()
 })
 
+it('offers the last lineup only, without players who have left', () => {
+  state.lineup = [{ name: 'OXY' }]
+  const who = open(['player'], /^Edit players: All/)
+  expect(who.getByRole('button', { name: /^OXY/ })).toBeTruthy()
+  expect(who.queryByRole('button', { name: /^neT/ })).toBeNull()
+})
+
 it('keeps the count of a picked player outside the lineup', () => {
   state.search = { player: 'OXY' }
   state.lineup = [{ name: 'neT' }]

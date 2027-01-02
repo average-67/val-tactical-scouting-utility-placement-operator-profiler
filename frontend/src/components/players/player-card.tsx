@@ -1,11 +1,13 @@
+import { PastLine } from './past-line'
 import { MapArt } from '@/components/shared/pictures/map-image'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { type AgentRate, BuyKind, type Player, type Share as ShareValue } from '@/api/generated'
 import { playerGuns } from '@/components/operator/guns/guns-data'
-import { AgentIcon } from '@/components/shared/pictures/agent-icon'
+import { AgentArt, AgentIcon } from '@/components/shared/pictures/agent-icon'
 import { GoPicture } from '@/components/shared/layout/go'
 import { Accent, Hero, PictureTile } from '@/components/shared/cards/hero'
+import { PhotoTile } from '@/components/shared/cards/photo-tile'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { Hint } from '@/components/shared/tips/hint'
 import { Gun } from '@/components/shared/pictures/icons'
@@ -53,6 +55,7 @@ import type { Fought, Style } from '@/components/players/fights/fights-data'
 import { Places, SideIcon, SidesLine } from './player-tables'
 
 const MOST = 3
+const BEFORE = 5
 
 const agentCard = (a: AgentRate): TipCard => {
   const role = roleOf(a.agent)
@@ -197,6 +200,40 @@ export function PlayerHero({ p, styles, map }: PlayerHeroProps) {
         </ul>
       )}
     </Hero>
+  )
+}
+
+export function BeforeBlock({ p }: { p: Player }) {
+  const links = useLinks()
+  return (
+    <Block
+      mark="pin"
+      title="Agents on past teams"
+      lead={`${p.name}'s agents with other teams.`}
+      sub="History only: it does not count for the forecasts or for this team's numbers."
+    >
+      <PastLine p={p} unit="maps" />
+      <ul className="grid grid-cols-2 gap-2 @lg:grid-cols-5">
+        {p.before.slice(0, BEFORE).map((a) => (
+          <li key={a.agent}>
+            <PhotoTile
+              go={links.agent(a.agent)}
+              tip={shareCard(capitalise(a.agent), a.games, {
+                unit: 'maps',
+                sub: 'With other teams',
+                rows: [shareRow('Won', a.won)],
+              })}
+              art={<AgentArt name={a.agent} />}
+              name={capitalise(a.agent)}
+              share={a.games}
+              unit="maps"
+              bar
+              className="min-h-44"
+            />
+          </li>
+        ))}
+      </ul>
+    </Block>
   )
 }
 

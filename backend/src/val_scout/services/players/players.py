@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from val_scout.core.numbers.evidence import Share
 from val_scout.core.numbers.order import ranked
+from val_scout.core.windows import ALL
 from val_scout.dao.reads.games import handles, seats, window_games
 from val_scout.dao.reads.totals import RoundCounts, assists, round_counts, weapon_kills
 from val_scout.schemas.players import (
@@ -241,6 +242,24 @@ class Squad:
             for team, agents in [list(found[player].items())[-1]]
         ]
 
+    def before(self, player: int) -> list[tuple[str, Played]]:
+        games = [
+            (team, g, seat)
+            for g in window_games(self.store, ALL)
+            for team in g.teams
+            for seat in seats(self.store).get((g.game, team), ())
+            if seat.player == player
+        ]
+        here = [g.started_at for team, g, _ in games if team == self.s.team]
+        past = [x for x in games if x[0] != self.s.team and here and x[1].started_at < min(here)]
+        if len(past) < len(here):
+            return []
+        return [
+            (team, Played(seat, RoundCounts(), g.map, g.event, g.winner == team, g.detail))
+            for team, g, seat in past
+            if self.s.map in {None, g.map}
+        ]
+
     def player(self, player: int) -> Player | None:
         s, played = self.s, _played(self.store, self.s, player)
         n = sum(s.map in {None, m.map} for m in played)
@@ -248,10 +267,15 @@ class Squad:
             return None
         stood = None if s.map else traits.operator_survival(self.store, s, player)
         f = fights.build(self.store, s, player)
+        past = self.before(player)
+        past_maps = [p for _, p in past]
+        past_agents = ranked(Counter(p.seat.agent for p in past_maps if p.seat.agent))
         return Player(
             name=self.names[player],
             played=Share(count=n, total=self.team_maps),
             agents=_rates(self.seats[player], _agents(played, s.map), n),
+            before=_rates(past_maps, past_agents, len(past_maps)),
+            before_teams=list(dict.fromkeys(team for team, _ in reversed(past))),
             totals=self.totals[player],
             lurks=lurk.build(self.store, s, player),
             operator_survival=stood[0] if stood else None,

@@ -152,11 +152,8 @@ const valueChoices = (
   lineup: { name: string }[],
 ): Choice[] => {
   const current = new Set(lineup.map((p) => p.name))
-  const players = g?.players.toSorted(
-    (a, b) => Number(current.has(b.value)) - Number(current.has(a.value)),
-  )
   const all = (kind === 'agent' ? g?.agents : g?.players) ?? []
-  const known = kind === 'agent' ? all : (players ?? [])
+  const known = kind === 'agent' || !lineup.length ? all : all.filter((p) => current.has(p.value))
   const gone = picked.filter((p) => !known.some((x) => x.value === p))
   return [
     ...known,
