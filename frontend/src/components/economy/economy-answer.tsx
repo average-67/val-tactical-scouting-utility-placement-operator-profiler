@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { BuyKind, BuyRecord, BuyShare, HabitsOut, Share } from '@/api/generated'
 import { HabitKey } from '@/api/generated'
 import { Hero, PictureTile } from '@/components/shared/cards/hero'
+import { MapArt } from '@/components/shared/pictures/map-image'
 import { GunArt } from '@/components/shared/pictures/icons'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { useAccuracyRows } from '@/hooks/data/use-accuracy'
@@ -60,13 +61,14 @@ type AfterPistolProps = {
   name: string
   buy: string
   gun: string
+  map?: string
   share: Share
   league?: Share | null
   other?: string
   test?: ReactNode
 }
 
-const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistolProps) => {
+const AfterPistol = ({ name, buy, gun, map, share, league, other, test }: AfterPistolProps) => {
   const { value, sample, few } = numberOf(share, 'rounds')
   return (
     <PictureTile
@@ -79,6 +81,7 @@ const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistol
         sample: [sample, other].filter(Boolean).join(', '),
         league: solid(league) ? `league ${percentOf(league)}%` : undefined,
         leagueCount: sampleOf(league, 'rounds'),
+        ground: map && <MapArt map={map} />,
         art: <GunArt gun={gun} className={BESIDE} />,
         test,
       }}
@@ -86,13 +89,13 @@ const AfterPistol = ({ name, buy, gun, share, league, other, test }: AfterPistol
   )
 }
 
-export function useAfterPistols(h?: HabitsOut) {
+export function useAfterPistols(h?: HabitsOut, map?: string) {
   const { habitRow } = useAccuracyRows()
   if (!h) return []
-  return afterPistols(h, <HoldsUp row={habitRow(HabitKey.light_buy)} />)
+  return afterPistols(h, <HoldsUp row={habitRow(HabitKey.light_buy)} />, map)
 }
 
-function afterPistols(h: HabitsOut, test: ReactNode) {
+function afterPistols(h: HabitsOut, test: ReactNode, map?: string) {
   const buys = BUYS.flatMap((k) => {
     const share = h.bonus?.buys[k]
     return live(share) ? [{ k, share }] : []
@@ -109,6 +112,7 @@ function afterPistols(h: HabitsOut, test: ReactNode) {
             name="After a won pistol"
             buy={BUY[most.k]}
             gun={BUY_GUN[most.k]}
+            map={map}
             share={most.share}
             league={h.bonus!.league_buys[most.k]}
             other={
@@ -124,6 +128,7 @@ function afterPistols(h: HabitsOut, test: ReactNode) {
             name="After a lost pistol"
             buy="Light buy"
             gun="sheriff"
+            map={map}
             share={light.rate}
             league={light.league}
             test={test}

@@ -127,7 +127,7 @@ export function Stat({
         {art}
       </dd>
       <dd className="row-start-3 mt-3 self-end">
-        <SquareRow share={share} look={fill} className="max-w-40 gap-1" />
+        <SquareRow share={share} look={fill} className="gap-1.5" />
       </dd>
       {note && <dd className="row-start-4 mt-2 text-label text-muted-foreground">{note}</dd>}
     </div>

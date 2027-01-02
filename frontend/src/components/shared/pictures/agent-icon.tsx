@@ -40,7 +40,7 @@ export function AgentIcon({ name, player, size = 24, className }: AgentIconProps
 }
 
 export const AgentArt = ({ name }: { name: string }) => (
-  <span className="absolute inset-0 -z-10 overflow-hidden bg-black before:absolute before:inset-0 before:bg-tone/35 before:fade-u">
+  <span className="absolute inset-0 -z-10 overflow-hidden bg-black before:absolute before:inset-0 before:bg-tone/35 before:fade-u in-data-[theme=light]:before:bg-tone/60">
     {AGENTS.has(agentKey(name)) && (
       <img
         src={portrait(name)}

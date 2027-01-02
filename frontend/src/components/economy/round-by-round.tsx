@@ -47,7 +47,7 @@ const HalfRounds = ({ m, from }: HalfProps) => (
           key={n}
           {...tipOn(r && `Round ${n}: ${won ? 'won' : 'lost'}`)}
           className={cn(
-            'relative z-2 h-3 rounded-xs',
+            'relative z-2 h-3',
             !r ? 'bg-foreground/8' : won ? 'bg-positive' : 'bg-negative/45',
           )}
         />
@@ -65,7 +65,7 @@ function MapCard({ m }: { m: PlayedMap }) {
     <li className="lift relative isolate flex flex-col gap-3 overflow-hidden rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong)">
       <span
         aria-hidden
-        className="absolute top-0 right-0 -z-10 h-24 w-3/4 fade-r [--dot:0.375rem] opacity-60"
+        className="absolute top-0 right-0 -z-10 h-24 w-3/5 fade-r [--dot:0.375rem] opacity-60"
       >
         <MapArt map={m.map} />
       </span>

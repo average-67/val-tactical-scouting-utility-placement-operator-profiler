@@ -18,24 +18,29 @@ const rgba = ([r, g, b]: Rgb, a: number) => `rgb(${r} ${g} ${b} / ${Math.min(1, 
 
 type Dots = { front: number[]; back: number[]; lines: number[][]; shade: number[] }
 
-function paint(ctx: CanvasRenderingContext2D, s: Surface, d: Dots) {
+function paint(ctx: CanvasRenderingContext2D, s: Surface, boost: number, d: Dots) {
   const fill = (colour: string, dots: number[]) => {
     ctx.fillStyle = colour
     for (let i = 0; i < dots.length; i += 3)
       ctx.fillRect(dots[i], dots[i + 1], dots[i + 2], dots[i + 2])
   }
-  fill(rgba(s.ink, SHADE.ink), d.shade)
-  fill(rgba(s.brand, s.glyphs?.fill ?? LIT.fill), d.front)
-  fill(rgba(s.ink, s.glyphs?.back ?? LIT.back), d.back)
+  fill(rgba(s.ink, SHADE.ink * boost), d.shade)
+  fill(rgba(s.brand, (s.glyphs?.fill ?? LIT.fill) * boost), d.front)
+  fill(rgba(s.ink, (s.glyphs?.back ?? LIT.back) * boost), d.back)
   d.lines.forEach((dots, n) =>
-    fill(n === 0 ? rgba(s.ink, INK) : rgba(s.brand, INK + ((n - 0.5) / 4) * LIT.line), dots),
+    fill(
+      n === 0
+        ? rgba(s.ink, INK * boost)
+        : rgba(s.brand, (INK + ((n - 0.5) / 4) * LIT.line) * boost),
+      dots,
+    ),
   )
 }
 
 const shadeSize = (dot: number, height: number) =>
   Math.round(dot * (1 - (height - Math.floor(height)) / SHADE.reach))
 
-export function pixels(c: SceneContext, s: Surface) {
+export function pixels(c: SceneContext, s: Surface, boost: number) {
   const { w, h, field, heat } = s.grid
   const { glyphs, dpr } = s
   const lines: number[][] = [[], [], [], [], []]
@@ -71,5 +76,5 @@ export function pixels(c: SceneContext, s: Surface) {
       ;(lit ? front : back).push(X, Y, dot)
     }
   }
-  paint(c.ctx, s, { front, back, lines, shade })
+  paint(c.ctx, s, boost, { front, back, lines, shade })
 }

@@ -16,6 +16,7 @@ import { useSideSearch } from '@/components/map/use-side-search'
 import { usePick } from '@/hooks/address/use-pick'
 import { splash } from '@/lib/game/head-art'
 import { AGENTS, portrait } from '@/lib/game/val-assets'
+import { mapWithMost } from '@/lib/stats/totals'
 import { sumShares } from '@/lib/stats/shapes'
 import { shareCard, shareRow } from '@/lib/stats/tip-cards'
 import { agentKey, capitalise, mapTitle, SIDE_LABEL } from '@/lib/text/format'
@@ -144,6 +145,7 @@ function HeldWeaponHero({
   const on = agent ?? o.by_agent?.[0]?.agent
   const who = player ?? (agent ? undefined : o.main_holder)
   const said = line ?? holderLine(o, gun, { agent, player })
+  const where = map ?? mapWithMost(o.by_map, (m) => m.hold.count)
   return (
     <Hero
       mark="scope"
@@ -161,7 +163,7 @@ function HeldWeaponHero({
       test={
         line && gun === 'Operator' && <HoldsUp row={row('operator_timing_windows')} unit="rounds" />
       }
-      ground={map && splash(map)}
+      ground={where && splash(where)}
       figure={on && AGENTS.has(agentKey(on)) ? portrait(on) : undefined}
       art={on ? undefined : <GunArt gun={pictured} />}
       stats={[

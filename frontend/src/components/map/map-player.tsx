@@ -100,7 +100,7 @@ export function MapPlayer(props: MapPlayerProps) {
         <div
           role="img"
           aria-label={`${label} at ${clock(t)}`}
-          className="stage relative isolate aspect-square w-full overflow-hidden rounded-md"
+          className="floor relative isolate aspect-square w-full overflow-hidden rounded-md"
         >
           {floor}
           {props.ground?.(t, shown)}

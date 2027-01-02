@@ -58,7 +58,7 @@ export function PhotoTile(props: PhotoTileProps) {
   const inner = (
     <>
       {art}
-      <span className={cn('-m-3 grid p-3 pt-6', !plain && SHADE)}>
+      <span className={cn('-m-3 grid p-3 pt-7', !plain && SHADE)}>
         {above && <span className="text-caption text-muted-foreground">{above}</span>}
         <span className="leading-5 font-semibold break-words">
           <GoLink go={go} whole>
@@ -68,9 +68,7 @@ export function PhotoTile(props: PhotoTileProps) {
         </span>
         {note && <span className="text-caption text-muted-foreground">{withCounts(note)}</span>}
         <PhotoFigure value={value} sample={sample} counted={counted} />
-        {share && bar && (
-          <ShareBar share={share} sm className={cn('mt-1.5', !plain && 'bg-white/25')} />
-        )}
+        {share && bar && <ShareBar share={share} sm className="mt-1.5" />}
       </span>
     </>
   )

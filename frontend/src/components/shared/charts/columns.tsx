@@ -50,7 +50,7 @@ export function Columns({ steps, scale, label, hl, onHover }: ColumnsProps) {
                 <span className="absolute inset-y-0 border-l border-dotted border-line-strong" />
                 <span
                   className={cn(
-                    'relative flex w-1/2 max-w-14 glide flex-col gap-0.5 bg-card',
+                    'relative flex w-1/2 max-w-[3.375rem] glide flex-col gap-0.5 bg-card',
                     few && 'opacity-few',
                     hl !== undefined && hl !== key && 'opacity-40',
                   )}
@@ -61,7 +61,7 @@ export function Columns({ steps, scale, label, hl, onHover }: ColumnsProps) {
                       p.value > 0 && (
                         <span
                           key={p.key}
-                          className={cn('min-h-0.5 basis-0 glide rounded-[0.125rem]', p.fill)}
+                          className={cn('min-h-0.5 basis-0 glide dots-up', p.fill)}
                           style={{ flexGrow: p.value / total }}
                         />
                       ),

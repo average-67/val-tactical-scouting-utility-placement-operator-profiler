@@ -19,12 +19,7 @@ import { Side, Weapon } from '@/api/generated'
 type SideDotProps = { side: string }
 
 export const SideDot = ({ side }: SideDotProps) => (
-  <span
-    className={cn(
-      'size-2 shrink-0 rounded-full',
-      side === Side.attacker ? 'bg-side-1' : 'bg-side-2',
-    )}
-  />
+  <span className={cn('size-2 shrink-0', side === Side.attacker ? 'bg-side-1' : 'bg-side-2')} />
 )
 
 type SideNameProps = { side: Side }
@@ -150,7 +145,11 @@ export function RoleIcon({ agent, size = 18, className }: RoleIconProps) {
   ) : null
 }
 
-const shade = (gun: string) => (gun === Weapon.operator || gun === 'melee') && 'brightness-200'
+const shade = (gun: string) =>
+  cn(
+    'in-data-[theme=light]:brightness-35',
+    (gun === Weapon.operator || gun === 'melee') && 'not-in-data-[theme=light]:brightness-200',
+  )
 
 type GunArtProps = { gun: string; className?: string }
 

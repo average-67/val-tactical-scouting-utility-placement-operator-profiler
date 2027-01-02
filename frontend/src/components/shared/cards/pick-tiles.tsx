@@ -115,7 +115,11 @@ export function PickTiles({ label, tiles, value, onPick, onHover, beside }: Pick
                 )}
               </span>
               {t.share && (
-                <ShareBar share={t.share} sm className="absolute inset-x-0 bottom-0 rounded-none" />
+                <ShareBar
+                  share={t.share}
+                  sm
+                  className="absolute inset-x-0 bottom-0 rounded-none bg-raised"
+                />
               )}
             </button>
           </Tip>

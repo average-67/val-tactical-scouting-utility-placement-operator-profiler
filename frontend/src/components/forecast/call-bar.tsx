@@ -48,7 +48,7 @@ export const StepMarks = ({ calls }: StepMarksProps) => (
         <li
           key={i}
           data-mark={c ? (c.you ? 'right' : 'wrong') : i === calls.no - 1 ? 'now' : undefined}
-          className="flex-1 rounded-full bg-foreground/15 transition-colors data-[mark=now]:bg-foreground data-[mark=right]:bg-positive data-[mark=wrong]:bg-negative"
+          className="flex-1 bg-foreground/15 transition-colors data-[mark=now]:bg-foreground data-[mark=right]:bg-positive data-[mark=wrong]:bg-negative"
         />
       ))}
     </ol>

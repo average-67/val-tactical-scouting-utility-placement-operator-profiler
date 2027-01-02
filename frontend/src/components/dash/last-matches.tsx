@@ -165,7 +165,7 @@ const Pages = ({ at, count }: PagesProps) => (
         <span
           key={i}
           aria-hidden
-          className={cn('size-1.5 rounded-full', i === at ? 'bg-foreground' : 'bg-foreground/40')}
+          className={cn('size-1.5', i === at ? 'bg-foreground' : 'bg-foreground/40')}
         />
       ))}
   </span>

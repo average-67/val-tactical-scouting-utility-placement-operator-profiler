@@ -1,3 +1,4 @@
+import { MapArt } from '@/components/shared/pictures/map-image'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { type AgentRate, BuyKind, type Player, type Share as ShareValue } from '@/api/generated'
@@ -205,6 +206,7 @@ export function AgentTile({ p, a, tag }: AgentTileProps) {
   const team = useRouteTeam() ?? ''
   const { window, map } = usePageSearch()
   const won = numberOf(a.won, 'maps won')
+  const where = map ?? bestWorst(p.maps).best?.map
   return (
     <PictureTile
       name="Also plays"
@@ -219,6 +221,7 @@ export function AgentTile({ p, a, tag }: AgentTileProps) {
             Picked <Accent>{shareText(a.games, 'maps')}</Accent>, K/D <Accent>{kdText(a)}</Accent>
           </>
         ),
+        ground: where && <MapArt map={where} />,
         art: (
           <img
             src={portrait(a.agent)}

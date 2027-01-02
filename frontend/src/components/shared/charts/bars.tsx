@@ -24,11 +24,7 @@ type ShareBarProps = {
 
 export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBarProps) {
   return (
-    <span
-      aria-hidden
-      data-bar=""
-      className={cn('relative block bg-track', sm ? 'h-bar-sm' : 'h-bar', className)}
-    >
+    <span aria-hidden data-bar="" className={cn('led block', sm ? 'h-bar-sm' : 'h-bar', className)}>
       {live(share) && (
         <span
           className={cn(
@@ -56,7 +52,7 @@ export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBa
 type LineBarProps = { part: number; line: number; fill?: string }
 
 export const LineBar = ({ part, line, fill = 'bg-bar' }: LineBarProps) => (
-  <span aria-hidden data-bar="" className="relative my-1 block h-bar-sm bg-track">
+  <span aria-hidden data-bar="" className="led my-1 block h-bar-sm">
     <span
       className={cn('bar-fill absolute inset-y-0 left-0', fill)}
       style={{ width: `${100 * part}%` }}
@@ -71,10 +67,7 @@ export const LineBar = ({ part, line, fill = 'bg-bar' }: LineBarProps) => (
 type DashesProps = { part: number; look?: string }
 
 export const Dashes = ({ part, look = 'bg-bar' }: DashesProps) => (
-  <span
-    aria-hidden
-    className="mt-1.5 block h-bar-sm w-14 bg-foreground/12 [mask:repeating-linear-gradient(to_right,#000_0_0.25rem,transparent_0.25rem_0.36125rem)]"
-  >
+  <span aria-hidden className="mt-1.5 led block h-bar-sm w-14">
     <span className={cn('bar-fill block h-full', look)} style={{ width: `${100 * part}%` }} />
   </span>
 )

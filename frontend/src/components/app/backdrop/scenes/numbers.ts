@@ -19,7 +19,7 @@ const lit = (col: number, row: number) =>
   col !== 3 && GLYPHS[col < 3 ? 0 : 1][row * 3 + (col % 4)] === '1'
 
 const draw = (c: SceneContext, [r, g, b]: Rgb, alpha: number, m: Mark) => {
-  c.ctx.fillStyle = `rgb(${r} ${g} ${b} / ${Math.min(1, alpha)})`
+  c.ctx.fillStyle = `rgb(${r} ${g} ${b} / ${Math.min(1, alpha * (c.light ? 1.3 : 1))})`
   const [x, y] = [Math.round(m.x), Math.round(m.y)]
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 7; col++)

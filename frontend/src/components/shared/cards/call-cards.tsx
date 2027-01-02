@@ -191,10 +191,7 @@ function CallCard({ name, label, calls, tall }: CallCardProps) {
               {calls.map((c, i) => (
                 <span
                   key={c.id}
-                  className={cn(
-                    'size-1.5 rounded-full',
-                    i === at ? 'bg-foreground' : 'bg-foreground/40',
-                  )}
+                  className={cn('size-1.5', i === at ? 'bg-foreground' : 'bg-foreground/40')}
                 />
               ))}
             </span>

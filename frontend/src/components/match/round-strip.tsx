@@ -106,7 +106,7 @@ function Money({ r, buys, most }: MoneyProps) {
       {[buys.team, buys.opponent].map(({ loadout }, i) => (
         <span
           key={looks[i]}
-          className={cn('rounded-t-xs opacity-70', looks[i])}
+          className={cn('opacity-70 dots-up', looks[i])}
           style={{ height: `${(100 * (loadout ?? 0)) / most}%` }}
         />
       ))}
@@ -133,7 +133,7 @@ function RoundCell({ r, about, open, onOpen, children }: RoundCellProps) {
   const lane = (took: boolean) => (
     <span
       className={cn(
-        'grid h-7 place-items-center rounded-xs',
+        'grid h-7 place-items-center',
         took ? tone : 'bg-track/30',
         took && r.turning && 'ring-[0.125rem] ring-foreground',
       )}

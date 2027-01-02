@@ -41,9 +41,9 @@ beforeEach(() => {
 })
 
 it.each([
-  ['the map with the most recorded rounds', {}, 'lotus'],
+  ['the most played map where they use it', {}, 'haven'],
   ['the planned map', { plan: 'haven' }, 'haven'],
-  ['no planned map with too few rounds', { plan: 'split' }, 'lotus'],
+  ['no planned map with too few rounds', { plan: 'split' }, 'haven'],
   ['the chosen map before all', { plan: 'haven', map: 'split' }, 'split'],
 ])('shows %s', (_, maps, shown) => {
   render(<OperatorPlan team="cloud9" window="all" {...maps} />)
@@ -51,7 +51,7 @@ it.each([
 })
 
 it('offers the maps where they use it, most often first, and picks one', () => {
-  render(<OperatorPlan team="cloud9" window="all" />)
+  render(<OperatorPlan team="cloud9" window="all" map="lotus" />)
   expect(screen.getByText(/hardly use it on Lotus: 4\/289 rounds/)).toBeTruthy()
   const offers = screen.getAllByRole('button', { name: /Haven|Split/ })
   expect(offers.map((b) => b.textContent)).toEqual([

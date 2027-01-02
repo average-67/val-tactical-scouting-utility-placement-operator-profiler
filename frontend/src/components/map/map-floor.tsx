@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { type MapLabel, mapLabels, type Taken } from '@/lib/game/callouts'
 import { MAPS, mapImage } from '@/lib/game/val-assets'
 
-export const MAP_PANEL = 'stage'
+export const MAP_PANEL = 'floor'
 
 export function MapFloor({ map, className }: { map: string; className?: string }) {
   if (!MAPS.has(map))
@@ -18,7 +18,7 @@ export function MapFloor({ map, className }: { map: string; className?: string }
       src={mapImage(map)}
       alt={`${mapTitle(map)} minimap`}
       className={cn(
-        'absolute inset-0 size-full [filter:brightness(0.62)_drop-shadow(0_0_1px_rgb(255_255_255/0.75))] [.paper_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [[data-sheet=dark]_.paper_&]:[filter:brightness(0.42)_contrast(1.15)]',
+        'absolute inset-0 size-full [filter:brightness(0.62)_drop-shadow(0_0_1px_rgb(255_255_255/0.75))] in-data-[theme=light]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [.paper_&]:[filter:invert(1)_hue-rotate(180deg)_brightness(1.7)] [[data-sheet=dark]_.paper_&]:[filter:brightness(0.42)_contrast(1.15)]',
         className,
       )}
     />
@@ -61,7 +61,7 @@ const Site = ({ l }: { l: MapLabel }) => (
 const Place = ({ l }: { l: MapLabel }) => (
   <>
     <span
-      className="absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/80 ring-1 ring-background/70 @max-[24rem]:hidden"
+      className="absolute size-1 -translate-x-1/2 -translate-y-1/2 bg-foreground/80 ring-1 ring-background/70 @max-[24rem]:hidden"
       style={at(l.at)}
     />
     <span

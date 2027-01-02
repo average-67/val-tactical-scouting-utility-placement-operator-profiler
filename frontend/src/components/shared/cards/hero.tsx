@@ -93,7 +93,7 @@ export const Hero = ({
               alt=""
               fetchPriority="high"
               className={cn(
-                'turn drift absolute inset-y-0 right-0 h-full w-1/2 [--by:0deg] object-cover fade-r object-[50%_25%] max-sm:opacity-20',
+                'turn drift absolute inset-y-0 right-0 h-full w-1/2 [--by:0deg] object-cover fade-r object-[40%_25%] max-sm:opacity-20',
                 figure || art ? 'opacity-45' : 'opacity-85',
               )}
             />
@@ -308,10 +308,11 @@ export const PictureTile = ({ name, call, tag, on, children }: PictureTileProps)
         <div
           aria-hidden
           className={cn(
-            'absolute inset-y-0 right-0 -z-10 w-3/5 fade-r [--dot:0.375rem] opacity-80',
+            'absolute inset-y-0 right-0 -z-10 w-1/2 fade-r [--dot:0.375rem] opacity-80',
             call.page && 'transition-opacity group-hover/tile:opacity-100',
           )}
         >
+          {call.ground && <div className="absolute inset-0 opacity-45">{call.ground}</div>}
           {call.art}
         </div>
         {call.page && (

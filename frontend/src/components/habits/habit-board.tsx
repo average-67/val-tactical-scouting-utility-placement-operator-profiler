@@ -1,5 +1,6 @@
 import type { Habit, HabitKey, Share as ShareValue } from '@/api/generated'
 import { BarList } from '@/components/shared/charts/bars'
+import { MapArt } from '@/components/shared/pictures/map-image'
 import { Glyph } from '@/components/shared/pictures/glyph'
 import { Hero, PictureTile } from '@/components/shared/cards/hero'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
@@ -78,6 +79,7 @@ export function useHabitTiles(rows: Habit[], map?: string, chosen?: string) {
           call={{
             title: x.text,
             ...numbers(x.h.rate, habitUnit(x.h.key), x.h.league),
+            ground: map && <MapArt map={map} />,
             art: habitPicture(x.h),
             test: test(x.h),
           }}

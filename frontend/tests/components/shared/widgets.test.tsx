@@ -107,7 +107,7 @@ it('draws no track for a measure without a league to compare with', () => {
       ]}
     />,
   )
-  const tracks = screen.getAllByRole('listitem').map((li) => li.querySelector('.bg-track'))
+  const tracks = screen.getAllByRole('listitem').map((li) => li.querySelector('.led'))
   expect(tracks.map(Boolean)).toEqual([true, false])
 })
 

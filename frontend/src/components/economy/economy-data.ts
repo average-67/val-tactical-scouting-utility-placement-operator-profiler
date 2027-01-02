@@ -6,7 +6,7 @@ type Buy = Exclude<BuyKind, 'pistol'>
 export const BUY_FILL: Record<Buy, string> = {
   eco: 'bg-(--kind-flash)',
   half: 'bg-chart-3',
-  full: 'bg-chart-2',
+  full: 'bg-chart-2 in-data-[theme=light]:bg-chart-4',
 }
 
 export const BUY_LIMIT: Record<Buy, string> = {

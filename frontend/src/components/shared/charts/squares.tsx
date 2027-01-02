@@ -12,15 +12,12 @@ import { cn } from '@/lib/utils'
 type SquareRowProps = { share: ShareValue; look: string; className: string }
 
 export const SquareRow = ({ share, look, className }: SquareRowProps) => (
-  <span aria-hidden data-bar="" className={cn('grid grid-cols-5', className)}>
+  <span aria-hidden data-bar="" className={cn('flex', className)}>
     {Array.from({ length: SQUARES }, (_, square) => (
-      <span
-        key={square}
-        className="aspect-square overflow-hidden rounded-sm border border-foreground/20"
-      >
+      <span key={square} className="size-6 led">
         <span
-          className={cn('bar-fill block h-full [mask:none]', look, isSmall(share) && 'opacity-few')}
-          style={{ width: `${100 * filledOf(pct(share), square)}%` }}
+          className={cn('block h-full dots', look, isSmall(share) && 'opacity-few')}
+          style={{ clipPath: `inset(0 ${100 - 100 * filledOf(pct(share), square)}% 0 0)` }}
         />
       </span>
     ))}
@@ -93,7 +90,7 @@ export function Squares({
           </span>
         )}
       </span>
-      <SquareRow share={share} look={look} className="max-w-48 gap-1" />
+      <SquareRow share={share} look={look} className="gap-1.5" />
       {average && beside && (
         <span className="grid gap-2">
           <LineBar {...beside} fill={look} />

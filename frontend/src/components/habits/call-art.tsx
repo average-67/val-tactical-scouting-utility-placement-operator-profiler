@@ -33,8 +33,10 @@ const onSide = (side: Side | null, art: ReactNode) => ({
   ground: (
     <span
       className={cn(
-        'absolute inset-0 brightness-75',
-        side === Side.attacker ? 'bg-side-1' : 'bg-side-2',
+        'absolute inset-0 in-data-[theme=dark]:brightness-75',
+        side === Side.attacker
+          ? 'bg-side-1 in-data-[theme=light]:bg-chart-3'
+          : 'bg-side-2 in-data-[theme=light]:bg-chart-4',
       )}
     />
   ),

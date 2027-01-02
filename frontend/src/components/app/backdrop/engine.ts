@@ -16,6 +16,7 @@ const rgb = (ctx: CanvasRenderingContext2D, colour: string) => {
 }
 
 type EngineTheme = {
+  light: () => boolean
   subscribe: (onChange: () => void) => () => void
   motion?: () => boolean
   speed?: () => number
@@ -34,6 +35,7 @@ export function createEngine(
     height: 0,
     dpr: 1,
     colours: { ink: [0, 0, 0], brand: [0, 0, 0] },
+    light: false,
     pointer: { x: -1e4, y: -1e4, on: false },
     rings: [],
   }
@@ -64,6 +66,7 @@ export function createEngine(
       ink: rgb(ctx, css.getPropertyValue('--foreground').trim()),
       brand: rgb(ctx, css.getPropertyValue('--brand').trim()),
     }
+    c.light = theme.light()
     scene?.layout(c)
   }
   const draw = () => scene?.frame(c, performance.now(), 0)

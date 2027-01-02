@@ -40,7 +40,8 @@ function Economy() {
 type BodyProps = { o: OverviewOut; team: string; window?: string }
 
 function Body({ o, team, window }: BodyProps) {
-  const after = useAfterPistols(ok(useHabits(team, { window }).data))
+  const most = mapWithMost(o.maps, (m) => m.maps.total)
+  const after = useAfterPistols(ok(useHabits(team, { window }).data), most)
   const detail = o.maps.some((m) => m.detail > 0)
   return (
     <>
@@ -48,11 +49,7 @@ function Body({ o, team, window }: BodyProps) {
       <Bento page="economy">
         {detail && (
           <Tile id="answer" span={after.length ? 8 : 12} tall narrow="row">
-            <EconomyHero
-              mix={o.buy_mix}
-              economy={o.economy}
-              map={mapWithMost(o.maps, (m) => m.maps.total)}
-            />
+            <EconomyHero mix={o.buy_mix} economy={o.economy} map={most} />
           </Tile>
         )}
         {after.map((tile) => (

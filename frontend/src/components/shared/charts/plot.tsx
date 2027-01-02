@@ -140,8 +140,8 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen, perce
                   <span
                     aria-hidden
                     className={cn(
-                      'glide column relative pixel-rows overflow-hidden',
-                      percent ? 'w-2.5 @md:w-3' : 'w-1 @md:w-1.5',
+                      'glide column relative dots-up overflow-hidden',
+                      percent ? 'w-2.25 @md:w-3.5' : 'w-1 @md:w-2.25',
                       bars[bar]?.look,
                       few?.[bar] && 'opacity-few',
                     )}

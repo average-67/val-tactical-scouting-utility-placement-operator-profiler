@@ -21,7 +21,9 @@ it('draws every table with Table', () => {
 
 it('draws every bar with ShareBar, BarList or a part built on them', () => {
   expect(
-    drawnIn(/\bh-bar(?:-sm)?\b[^'"]*\bbg-track/).filter((f) => !f.startsWith('shared/')),
+    drawnIn(/\bh-bar(?:-sm)?\b[^'"]*\b(?:bg-track|led)\b|\bled\b[^'"]*\bh-bar/).filter(
+      (f) => !f.startsWith('shared/'),
+    ),
   ).toEqual(NO_SHARE)
 })
 

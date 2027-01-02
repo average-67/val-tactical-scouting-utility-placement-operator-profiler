@@ -42,6 +42,7 @@ import { unitCount } from '@/lib/text/units'
 const SHOWN = 4
 const FACES = 3
 const ENOUGH_ROUNDS = 100
+const HELD_OFTEN = 10
 const CHOICES = 4
 const WHOLE = 'mx-auto'
 
@@ -52,7 +53,10 @@ function usePlanMap({ team, window, map, plan }: MapPlanProps) {
   const held = ok(useOperator(team, { window }).data)
   const maps = held?.by_map.toSorted((a, b) => b.hold.total - a.hold.total) ?? []
   const planned = maps.find((m) => m.map === plan)
-  const shown = map ?? (planned && planned.hold.total >= ENOUGH_ROUNDS ? planned : maps[0])?.map
+  const both = [planned, ...maps].find(
+    (m) => m && m.hold.total >= ENOUGH_ROUNDS && percentOf(m.hold) >= HELD_OFTEN,
+  )
+  const shown = map ?? (both ?? maps[0])?.map
   const field: Field = {
     key: 'map',
     label: 'Map',
@@ -146,13 +150,13 @@ function RareOperator({ on, by, pick }: RareProps) {
     .filter((m) => m.hold.count >= GREY_UNDER)
     .toSorted((a, b) => percentOf(b.hold) - percentOf(a.hold))
   return (
-    <>
+    <div className="fill flex flex-col">
       <p className="mb-3">
         They hardly use it on {mapTitle(on)}
         {here && `: ${xOfN(here, 'rounds')}`}.
         {often.length > 0 && ' Press a map where they do, and both maps change.'}
       </p>
-      <ul className="grid auto-rows-[15rem] grid-cols-2 gap-2">
+      <ul className="grid grow auto-rows-[minmax(15rem,1fr)] grid-cols-2 gap-2">
         {often.slice(0, CHOICES).map((m) => (
           <li key={m.map}>
             <PhotoTile
@@ -172,7 +176,7 @@ function RareOperator({ on, by, pick }: RareProps) {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   )
 }
 

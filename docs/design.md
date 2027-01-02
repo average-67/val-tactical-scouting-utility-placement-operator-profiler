@@ -2,7 +2,7 @@
 
 Every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The page `/design` of the running app shows them, and under them every part the pages are built from.
 
-Direction: calm and analytical, cool and neutral. The retro side comes from pixel ornaments, never from fonts. Dark and grey are one app: the same parts, sizes and accent, only other colours. Lookout, the sister app, shares the whole system; the colours, the sign and the art are each app's own.
+Direction: calm and analytical, cool and neutral. The retro side comes from pixel ornaments, never from fonts. Dark and light are one app: the same parts, sizes and accent, only other colours. Lookout, the sister app, shares the whole system; the colours, the sign and the art are each app's own.
 
 ## The kit
 
@@ -12,34 +12,34 @@ Direction: calm and analytical, cool and neutral. The retro side comes from pixe
 
 ## Colour
 
-One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and attack, ice-blue for defence. The accent marks what matters: bars, buttons and the chosen thing. The grey theme is the dark one on slate: the same colours and the same contrast, only the twelve greys differ. There is no white theme. Components use the names below, never a hex value.
+One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and attack, ice-blue for defence. The accent marks what matters: bars, buttons and the chosen thing. The light theme is the paper of the report: pale cool paper, near-black text, and the accents dark enough to read on it. Components use the names below, never a hex value.
 
-| Role (token) | Dark | Grey | Use |
+| Role (token) | Dark | Light | Use |
 | -- | -- | -- | -- |
-| `background` | `#000000` | `#1b1d22` | the page |
-| `card` | `#0b0b0d` | `#262930` | cards, the header |
-| `raised` | `#151518` | `#30343c` | chips, popovers, inputs |
-| `secondary` | `#262a31` | `#3f444e` | the chosen part of a segment |
-| `border` | `#2e333b` | `#3d424b` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#4f5560` | hovered or strong lines |
-| `foreground` | `#eef0f3` | `#f3f5f7` | text |
-| `muted-foreground` | `#b4bac2` | `#c4c9d0` | secondary text |
-| `faint` | `#868e99` | `#a0a7b1` | labels, hints |
-| `brand` | `#ff5a66` | `#ff5a66` | accent, selected |
-| `accent-text` | `#ff5a66` | `#ff737d` | text in the accent colour |
-| `side-1` | `#ff5a66` | `#ff5a66` | attack |
-| `side-2` | `#7fc8d6` | `#7fc8d6` | defence |
-| `chart-1` | `#ff5a66` | `#ff5a66` | first series |
-| `chart-2` | `#7fc8d6` | `#7fc8d6` | second series |
-| `chart-3` | `#c7303f` | `#c7303f` | third series |
-| `chart-5` | `#868e99` | `#a0a7b1` | the rest, the dots of the league |
-| `positive` | `#5bd68a` | `#5bd68a` | win |
-| `negative` | `#f59896` | `#f59896` | loss |
-| `track` | `#262a31` | `#3f444e` | the empty part of a bar |
-| `ring` | `#7fc8d6` | `#7fc8d6` | keyboard focus |
-| `hard` | `#000000` | `#101114` | the pixel shadow |
+| `background` | `#000000` | `#dde1e5` | the page |
+| `card` | `#0b0b0d` | `#e8ebee` | cards, the header |
+| `raised` | `#151518` | `#dce0e5` | chips, popovers, inputs |
+| `secondary` | `#262a31` | `#cdd2d8` | the chosen part of a segment |
+| `border` | `#2e333b` | `#bfc5cc` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#a3abb5` | hovered or strong lines |
+| `foreground` | `#eef0f3` | `#11161c` | text |
+| `muted-foreground` | `#b4bac2` | `#343e4c` | secondary text |
+| `faint` | `#868e99` | `#475160` | labels, hints |
+| `brand` | `#ff5a66` | `#a82636` | accent, selected |
+| `accent-text` | `#ff5a66` | `#871a28` | text in the accent colour |
+| `side-1` | `#ff5a66` | `#a82636` | attack |
+| `side-2` | `#7fc8d6` | `#155f6d` | defence |
+| `chart-1` | `#ff5a66` | `#a82636` | first series |
+| `chart-2` | `#7fc8d6` | `#186573` | second series |
+| `chart-3` | `#c7303f` | `#cf5a67` | third series |
+| `chart-5` | `#868e99` | `#475160` | the rest, the dots of the league |
+| `positive` | `#5bd68a` | `#17583a` | win |
+| `negative` | `#f59896` | `#8f2819` | loss |
+| `track` | `#262a31` | `#c4cad1` | the empty part of a bar |
+| `ring` | `#7fc8d6` | `#186573` | keyboard focus |
+| `hard` | `#000000` | `#bfc5cc` | the pixel shadow |
 
-The maps and the pictures of the calls (`.stage`) keep the darkest floor in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
+The pictures of the calls (`.stage`) keep the darkest floor in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
 
 - Red means the accent or attack, ice-blue means defence, and neither means anything else.
 - Chart series go in order `chart-1` to `chart-5`, each with its name.
@@ -52,15 +52,15 @@ The maps and the pictures of the calls (`.stage`) keep the darkest floor in both
 
 One subject has one colour on every page (`lib/game/tones.ts`). A tone colours the mark of a tile and a faint wash in its corner. It never says good or bad, and it never replaces a word. Every tone passes 4.5:1 on a tile.
 
-| Tone | Dark | Grey | Marks |
+| Tone | Dark | Light | Marks |
 | -- | -- | -- | -- |
-| gold | `#f0c95c` | `#f0c95c` | flash, credits |
-| orange | `#ff9f4d` | `#ff9f4d` | crosshair, spike |
-| pink | `#ff7ab8` | `#ff7ab8` | ban, skull |
-| violet | `#b195ff` | `#b195ff` | scope, smoke |
-| blue | `#74aaff` | `#74aaff` | shield |
-| cyan | `#4fd8e8` | `#4fd8e8` | pin, scissors |
-| green | `#62db90` | `#62db90` | clock |
+| gold | `#f0c95c` | `#7a5600` | flash, credits |
+| orange | `#ff9f4d` | `#a04208` | crosshair, spike |
+| pink | `#ff7ab8` | `#b0226b` | ban, skull |
+| violet | `#b195ff` | `#6a3fc4` | scope, smoke |
+| blue | `#74aaff` | `#1f5fc0` | shield |
+| cyan | `#4fd8e8` | `#07677a` | pin, scissors |
+| green | `#62db90` | `#1a6b3c` | clock |
 
 ## Type
 
@@ -141,9 +141,10 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
 - A picture has at least twice the pixels of the size it is drawn at. One large picture per screen, apart from the `CallCards` on Start.
 - A heatmap is a dot matrix (`HeatLayer`): 64 by 64 squares in six steps, `heat-1` to `heat-6`. A bigger, brighter square is a bigger number, and between two steps the squares mix (ordered dithering). No blur, no smooth gradient, no 3D view. Its legend shows the six squares.
-- A map is a pixel picture in grey (`PixelPicture`) and stays near black in both themes (`.stage`), so the data is the only bright thing on it.
-- A bar is a row of pixels with square ends, a column is a checkerboard under a solid square, and the wash in the corner of a tile is a halftone.
-- A picture ends in squares that shrink, never in a smooth fade: `fade-r`, `fade-d` and `fade-u` (`styles/pixels.css`). `shade-d` darkens the foot of a picture the same way, so that text on it is easy to read. `--dot` sets the size of a square: smaller on a small tile. Text stands beside the squares, not on them.
+- A map is a pixel picture in grey (`PixelPicture`) on the floor of its theme (`.floor`): near black in the dark one, pale in the light one. The data is the strongest thing on it. In the light theme the heat goes from pale to dark.
+- A mark on a map is a plain glyph of 1 rem with its number on a plate under it, the same size as the turrets and camps.
+- Every chart is made of the same small squares (`--cell`, `styles/pixels.css`): `dots` fills from the top left, `dots-up` from the foot of a column, and `led` is the unlit track under a bar. A bar, a column, a trend line and the five squares of `Squares` all use them. The wash in the corner of a tile is a halftone.
+- A picture ends in scattered squares (ordered dithering, as in the heatmap), never in a smooth fade: `fade-r`, `fade-d` and `fade-u` (`styles/pixels.css`). `shade-d` darkens the foot of a picture the same way, so that text on it is easy to read. `--dot` sets the size of a square: smaller on a small tile. Text stands beside the squares, not on them.
 
 ## Pages
 

@@ -38,14 +38,13 @@ export function gapWidths(
 type GapBarProps = { width: number; more: boolean; small?: boolean }
 
 export const GapBar = ({ width, more, small }: GapBarProps) => (
-  <span aria-hidden data-bar="" className="relative block h-bar bg-track">
+  <span aria-hidden data-bar="" className="led block h-bar">
     <span
       className={cn(
-        'bar-fill absolute inset-y-0 bg-bar',
-        more ? 'left-1/2 rounded-r-full' : 'right-1/2 rounded-l-full',
+        'absolute inset-0 bg-bar dots transition-[clip-path] duration-(--dur-slow)',
         small && width > 0 && 'opacity-few',
       )}
-      style={{ width: `${width}%` }}
+      style={{ clipPath: more ? `inset(0 ${50 - width}% 0 50%)` : `inset(0 50% 0 ${50 - width}%)` }}
     />
     <LeagueLine at={50} />
   </span>
