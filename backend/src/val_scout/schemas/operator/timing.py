@@ -66,7 +66,7 @@ class OperatorTimingOut(Windowed):
         "league curve to read the team's stance against: a count."
     )
     layer: MapLayer = Field(
-        description='Holder positions (one a second per holder, first 100 s): columns "cell", '
+        description='Seconds the holders stood there (first 100 s): columns "cell", '
         '"side" (index into names.side), "count"; every cell with a count is listed.'
     )
     kills: MapLayer = Field(

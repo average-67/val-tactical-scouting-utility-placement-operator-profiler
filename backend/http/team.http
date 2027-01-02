@@ -70,6 +70,14 @@ GET {{host}}/api/teams/{{team}}/maps/fights?map={{map}}
   client.test("value", () => client.assert(response.body.cells.length > 0));
 %}
 
+### Where they stand with a gun on a map
+GET {{host}}/api/teams/{{team}}/maps/positions?map={{map}}&weapon=vandal
+
+> {%
+  client.test("status", () => client.assert(response.status === 200));
+  client.test("value", () => client.assert(response.body.layer.rows.length > 0));
+%}
+
 ### Where and when the spike goes down
 GET {{host}}/api/teams/{{team}}/spike
 

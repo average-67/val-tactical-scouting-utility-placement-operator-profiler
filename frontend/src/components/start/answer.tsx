@@ -68,7 +68,7 @@ function useWaiting(team: string, map: string | undefined, window: string) {
   }
 }
 
-function useNextMap(them: string, us: string, window: string) {
+export function useNextMap(them: string, us: string, window: string) {
   const { row } = useAccuracyRows()
   const plan = useVetoPlan(them, { opponent: us, window }, { query: { enabled: !!us } })
   const overview = useOverview(them, { window })

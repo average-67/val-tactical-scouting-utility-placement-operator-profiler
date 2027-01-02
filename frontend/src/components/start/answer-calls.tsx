@@ -48,13 +48,13 @@ function sideCalls({ map, held: o, timing }: OperatorData, side: Side | undefine
   return onSide(side).map((s) => ({
     id: `side ${s}`,
     page,
-    ...sideArt(map, s, timing),
+    ...sideArt(map, s, timing, o.by_agent?.[0]?.agent),
     title: `They have an Operator on ${sideWord(s)}`,
     ...numbers(o.hold[s], 'rounds', o.league_hold[s]),
   }))
 }
 
-function timingCalls({ map, timing: t, test }: OperatorData, page: CallPage) {
+function timingCalls({ map, held, timing: t, test }: OperatorData, page: CallPage) {
   if (!t) return []
   const early = t.windows.filter((w) => w.start_s < 40)
   return early.map((w) => {
@@ -64,7 +64,7 @@ function timingCalls({ map, timing: t, test }: OperatorData, page: CallPage) {
     return {
       id: `time ${w.start_s}`,
       page,
-      ...windowArt(map, w, t),
+      ...windowArt(map, w, t, held?.by_agent?.[0]?.agent),
       title: `Operator ${forward ? 'stands forward' : 'stays back'}`,
       note: `${w.start_s} → ${w.end_s} s, on defence${w.cells[0] ? `, most often at ${w.cells[0].callout}` : ''}`,
       ...numbers(part(w.rate), 'defence rounds', live(league) ? part(league) : undefined),

@@ -19,8 +19,7 @@ import { ALL, type PickedGun, shown, useGunMap, View } from './use-gun-map'
 const READ: Record<View, string> = {
   [View.aim]:
     'Each cone is what they see from a spot they killed from. The dot is their usual kill.',
-  [View.hold]: 'Where the holder stands on defence. Press a time in the round.',
-  [View.heat]: 'Brighter: they spend more of the round there with this gun.',
+  [View.stand]: 'Brighter: more seconds there. The face: who stands there most.',
   [View.kill]: 'Where they stood when they got the kill.',
   [View.death]: 'Where they stood when they were killed.',
 }
@@ -106,7 +105,7 @@ type GunDetailProps = GunMapProps & { mapped: ReturnType<typeof useGunMap> }
 
 function GunDetail({ g, map, side, mapped }: GunDetailProps) {
   const { gun, kills, fights } = g
-  const { timing, lines, view, source } = mapped
+  const { timing, stood, lines, view, source } = mapped
   return (
     <>
       {gun !== ALL && <GunCard gun={gun} map={map} by={kills.find((k) => k.gun === gun)?.by} />}
@@ -124,6 +123,7 @@ function GunDetail({ g, map, side, mapped }: GunDetailProps) {
             side={side}
             fights={fights}
             timing={timing}
+            stood={stood}
             lines={lines}
           />
         )}

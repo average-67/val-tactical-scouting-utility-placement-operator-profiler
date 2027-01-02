@@ -79,6 +79,7 @@ class Feature(StrEnum):
     operator_timing_judge = "operator_timing_judge"
     maps_utility = "maps_utility"
     maps_fights = "maps_fights"
+    maps_positions = "maps_positions"
     spots = "spots"
     matchup = "matchup"
     counters = "counters"
@@ -99,6 +100,23 @@ class Weapon(StrEnum):
     marshal = "marshal"
     odin = "odin"
     judge = "judge"
+
+
+class Gun(StrEnum):
+    vandal = "vandal"
+    phantom = "phantom"
+    guardian = "guardian"
+    bulldog = "bulldog"
+    warden = "warden"
+    stinger = "stinger"
+    spectre = "spectre"
+    bucky = "bucky"
+    judge = "judge"
+    ares = "ares"
+    odin = "odin"
+    marshal = "marshal"
+    outlaw = "outlaw"
+    operator = "operator"
 
 
 class HistoryHow(StrEnum):

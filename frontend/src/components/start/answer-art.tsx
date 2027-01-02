@@ -35,7 +35,7 @@ export const spotArt = (map: string, spot: Spot, { grid, metre }: SpotsOut): Pic
 
 type Place = { u: number; v: number; count: number }
 
-const operatorArt = (map: string, side: Side, places: Place[]): Picture => {
+const operatorArt = (map: string, side: Side, places: Place[], agent?: string): Picture => {
   if (places.length === 0) return gunArt(side, 'operator')
   const points = places.map((p, i) => ({
     id: String(i),
@@ -44,12 +44,13 @@ const operatorArt = (map: string, side: Side, places: Place[]): Picture => {
     weight: p.count,
     side,
     weapon: 'operator',
+    agent: agent && capitalise(agent),
     label: '',
   }))
   return { tone: CROP_TONE, art: <MapCrop map={map} points={points} /> }
 }
 
-export const sideArt = (map: string, side: Side, timing?: OperatorTimingOut) =>
+export const sideArt = (map: string, side: Side, timing?: OperatorTimingOut, agent?: string) =>
   operatorArt(
     map,
     side,
@@ -59,15 +60,18 @@ export const sideArt = (map: string, side: Side, timing?: OperatorTimingOut) =>
           .toSorted((a, b) => b.count - a.count)
           .slice(0, MARKS)
       : [],
+    agent,
   )
 
 export const windowArt = (
   map: string,
   window: OperatorTimingOut['windows'][number],
   { layer }: OperatorTimingOut,
+  agent?: string,
 ) =>
   operatorArt(
     map,
     Side.defender,
     window.cells.map((c) => ({ ...cellToUv(c.cell, layer.grid), count: c.rounds.count })),
+    agent,
   )

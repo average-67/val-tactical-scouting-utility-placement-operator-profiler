@@ -19,6 +19,14 @@ SIDES = ["attacker", "defender"]
 SPAWN_T = -40
 ROUND_SECONDS = 100
 TIME_WINDOWS = ((0, 20), (20, 40), (40, 60), (60, ROUND_SECONDS))
+
+
+def window_at(second: int) -> int:
+    return next(
+        i for i, (_, end) in enumerate(TIME_WINDOWS) if second < end or end == ROUND_SECONDS
+    )
+
+
 UTILITY_BUCKETS = ((0, 5), (5, 10), (10, 15), (15, 20), (20, 40), (40, 60), (60, 100))
 SMOKE_BY = (10, 20, 30, 45)
 SMOKES_TOGETHER = 2

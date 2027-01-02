@@ -4,9 +4,9 @@ from typing import TYPE_CHECKING
 
 from val_scout.core.errors import NotFound
 from val_scout.core.windows import ALL
-from val_scout.schemas.enums import ErrorCode, Weapon
+from val_scout.schemas.enums import ErrorCode, Gun, Weapon
 from val_scout.services.fights import fight_cells
-from val_scout.services.map import maps
+from val_scout.services.map import maps, positions
 from val_scout.services.matches import history, one_game, review
 from val_scout.services.matches.slices import Slice, detail_games, games_in
 from val_scout.services.operator import holds, timing
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from val_scout.dao.store import Store
     from val_scout.schemas.common import GameRef
-    from val_scout.schemas.map.maps import FightsLayer, UtilityLayer
+    from val_scout.schemas.map.maps import FightsLayer, PositionsOut, UtilityLayer
     from val_scout.schemas.map.spots import SpotsOut
     from val_scout.schemas.matches.history import HistoryOut
     from val_scout.schemas.matches.one_game import OneGameOut, OneRoundOut
@@ -111,6 +111,9 @@ SPIKE: Topic[SpikeOut] = Topic("spike", spike.build)
 SPOTS: Topic[SpotsOut] = Topic("spots", spots.build)
 UTILITY: Topic[UtilityLayer] = Topic("maps_utility", maps.build)
 FIGHTS: Topic[FightsLayer] = Topic("maps_fights", fight_cells.build)
+POSITIONS: dict[Gun | None, Topic[PositionsOut]] = {
+    gun: Topic("maps_positions", partial(positions.build, gun=gun)) for gun in (None, *Gun)
+}
 HOLDS: dict[Weapon, Topic[OperatorOut]] = {
     w: Topic("operator", partial(holds.build, weapon=w)) for w in Weapon
 }

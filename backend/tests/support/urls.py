@@ -22,6 +22,7 @@ GETS = [
     f"{T}/maps/operator?map=ascent",
     f"{T}/maps/utility?map=ascent",
     f"{T}/maps/fights?map=ascent",
+    f"{T}/maps/positions?map=ascent&weapon=vandal",
     f"{T}/spots?map=ascent",
     f"{T}/matches/2026-01-10-alpha-esports-beta/1",
     f"{T}/matches/2026-01-10-alpha-esports-beta/1/rounds/1",

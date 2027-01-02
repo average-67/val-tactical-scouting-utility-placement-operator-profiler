@@ -7,7 +7,7 @@ import { unitCount } from '@/lib/text/units'
 import { heatPlaces, type HeatSpot } from '@/lib/map/heat'
 import { HeatLayer } from './heat-layer'
 import { HeatLegend } from './heat-legend'
-import { MapView } from '@/components/map/map-view'
+import { MapView, type MapPoint } from '@/components/map/map-view'
 
 const GRID = 20
 const SIZE = 100 / GRID
@@ -19,10 +19,21 @@ type HeatMapProps = {
   unit: string
   active?: string
   onHover: (name?: string) => void
+  faces?: MapPoint[]
+  className?: string
   marks?: ReactNode
 }
 
-export function HeatMap({ map, cells, unit, active, onHover, marks }: HeatMapProps) {
+export function HeatMap({
+  map,
+  cells,
+  unit,
+  active,
+  onHover,
+  faces = [],
+  className,
+  marks,
+}: HeatMapProps) {
   const top = Math.max(1, ...cells.map((c) => c.count))
   const total = cells.reduce((n, c) => n + c.count, 0)
   const counts = new Map(heatPlaces(map, cells, NAMED).map((p) => [p.name, percentText(p.share)]))
@@ -36,8 +47,11 @@ export function HeatMap({ map, cells, unit, active, onHover, marks }: HeatMapPro
       {cells.length > 0 && <HeatLegend most={`${unitCount(top, unit)} in one spot`} />}
       <MapView
         map={map}
-        points={[]}
+        points={faces}
         unit={unit}
+        hover={active}
+        onHover={onHover}
+        className={className}
         counts={counts}
         layer={
           <>

@@ -1,6 +1,6 @@
 import { VetoWho } from '@/api/generated'
 
-export const NOT_DRAWN: readonly string[] = ['GapList', 'TimeDots']
+export const NOT_DRAWN: readonly string[] = ['GapList', 'Mirror', 'TimeDots']
 export const KIND_USES = [
   'smokes',
   'flashes',

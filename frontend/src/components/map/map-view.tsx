@@ -27,6 +27,7 @@ type MapViewProps = {
   onSelect?: (id?: string) => void
   limit?: number
   layer?: ReactNode
+  under?: ReactNode
   quiet?: boolean
   counts?: Map<string, string>
   className?: string
@@ -63,6 +64,7 @@ export function MapView({
   onSelect,
   limit = MAP_LIMIT,
   layer,
+  under,
   counts,
   quiet,
   className,
@@ -175,6 +177,7 @@ export function MapView({
           </div>
         )}
       </div>
+      {under}
     </div>
   )
 }

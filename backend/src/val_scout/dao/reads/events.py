@@ -253,3 +253,27 @@ def tracks(store: Store, *weapons: str) -> dict[Pair, list[Track]]:
         track = Track(number, side, intern(weapon), array("f", us), array("f", vs))
         found[game, team].append(track)
     return dict(found)
+
+
+class Stay(NamedTuple):
+    game: int
+    side: str
+    player: int
+    us: Sequence[float | None]
+    vs: Sequence[float | None]
+
+    def places(self) -> Iterator[tuple[int, float, float]]:
+        for step, (u, v) in enumerate(zip(self.us, self.vs, strict=True)):
+            if u is not None and v is not None:
+                yield step * STEP_SECONDS, u, v
+
+
+def stays(store: Store, games: Sequence[int], team: str, weapon: str | None) -> list[Stay]:
+    c = t.stands.c
+    last = ROUND_SECONDS // STEP_SECONDS + 1
+    query = select(c.game, c.side, c.player, c.us[1:last], c.vs[1:last]).where(
+        c.game.in_(games), c.team == team
+    )
+    if weapon is not None:
+        query = query.where(c.weapon == weapon)
+    return [Stay(*row) for row in store.rows(query)]

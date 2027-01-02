@@ -1899,6 +1899,26 @@
         "title": "GameRef",
         "type": "object"
       },
+      "Gun": {
+        "enum": [
+          "vandal",
+          "phantom",
+          "guardian",
+          "bulldog",
+          "warden",
+          "stinger",
+          "spectre",
+          "bucky",
+          "judge",
+          "ares",
+          "odin",
+          "marshal",
+          "outlaw",
+          "operator"
+        ],
+        "title": "Gun",
+        "type": "string"
+      },
       "GunFrom": {
         "description": "Where the main guns the team's players held at the end of the buy came from.",
         "properties": {
@@ -3969,7 +3989,7 @@
           },
           "layer": {
             "$ref": "#/components/schemas/MapLayer",
-            "description": "Holder positions (one a second per holder, first 100 s): columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a count is listed."
+            "description": "Seconds the holders stood there (first 100 s): columns \"cell\", \"side\" (index into names.side), \"count\"; every cell with a count is listed."
           },
           "league": {
             "description": "The same four windows over the window's games on the map the team did not play: the league curve to read the team's stance against: a count.",
@@ -4647,6 +4667,31 @@
           "games"
         ],
         "title": "PlayersOut",
+        "type": "object"
+      },
+      "PositionsOut": {
+        "description": "Where the team's players stand on one map with a gun in hand. A record.",
+        "properties": {
+          "games": {
+            "description": "The team's maps in the window (on `map` when set): the cuts `side`, `agent`, `player` and `ability` do not change it. Print it as the header count.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "layer": {
+            "$ref": "#/components/schemas/MapLayer",
+            "description": "Seconds stood in each cell in the first 100 s of a round: columns \"cell\", \"side\", \"window\", \"player\" and \"agent\" (indexes into names), \"count\" (seconds); every cell with a second is listed."
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window",
+            "description": "The window the answer counts: the one asked, else `all`. `key` is what `window` takes. A `league` figure counts the other teams in the same window."
+          }
+        },
+        "required": [
+          "layer",
+          "window",
+          "games"
+        ],
+        "title": "PositionsOut",
         "type": "object"
       },
       "ReplayAgent": {
@@ -9008,6 +9053,267 @@
           }
         },
         "summary": "Show where a team's Operator stands on a map, by time",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/api/teams/{team}/maps/positions": {
+      "get": {
+        "description": "Decision: where to expect each gun, and when.\n\nThe seconds the team's players stood in each part of the map in the first 100 s of a round, per side, part of the round (0-20, 20-40, 40-60, 60-100 s), player and agent. `weapon` keeps the rounds the player held that gun at the end of the buy phase. Map required. `opponent` as in /operator. `side` keeps that side. A record, not a forecast.",
+        "operationId": "maps_positions",
+        "parameters": [
+          {
+            "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "description": "Team slug from /api/teams, e.g. cloud9. Unknown: 404.",
+              "examples": [
+                "cloud9"
+              ],
+              "maxLength": 40,
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The gun in hand at the end of the buy phase; unset for every gun. A player with only a sidearm counts in the answer for every gun alone.",
+            "in": "query",
+            "name": "weapon",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Gun"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The gun in hand at the end of the buy phase; unset for every gun. A player with only a sidearm counts in the answer for every gun alone.",
+              "title": "Weapon"
+            }
+          },
+          {
+            "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Which games count: `all` (the default), a season (`2026`), an event slug, or several of them with a comma (`2025,2026`): a game counts when it is in one of them. A patch range narrows that (`2026~patches-11.04-11.09`) or stands alone (`patches-11.04-11.09`). The values are `seasons`, `events` and `patches` of /api/teams/{team}/filters. Unknown: 404 `window_not_found`; no game in it: 404 `no_games_in_window`.",
+              "examples": [
+                "2026",
+                "2025,2026"
+              ],
+              "title": "Window"
+            }
+          },
+          {
+            "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+            "in": "query",
+            "name": "map",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map name from /api/maps; unset for all maps. Unknown: 404.",
+              "examples": [
+                "lotus"
+              ],
+              "title": "Map"
+            }
+          },
+          {
+            "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+            "in": "query",
+            "name": "opponent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The other team's slug from /api/teams: the answer counts only the maps the team played against it; `opponents` of /filters lists them with their maps. Unset: every opponent. Unknown: 404; the team itself or a team without the window: 422; no map against it: 404 `no_games_in_window` with `opponent` in its params.",
+              "examples": [
+                "cloud9"
+              ],
+              "title": "Opponent"
+            }
+          },
+          {
+            "description": "Keep the rows on this side (attacker or defender). Unset: both.",
+            "in": "query",
+            "name": "side",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Side"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the rows on this side (attacker or defender). Unset: both.",
+              "title": "Side"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "map_not_found": {
+                    "value": {
+                      "code": "map_not_found",
+                      "params": {
+                        "map": "ascent"
+                      }
+                    }
+                  },
+                  "no_games_in_window": {
+                    "value": {
+                      "code": "no_games_in_window",
+                      "params": {
+                        "map": "lotus",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "no_round_detail": {
+                    "value": {
+                      "code": "no_round_detail",
+                      "params": {
+                        "feature": "operator",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "team_not_found": {
+                    "value": {
+                      "code": "team_not_found",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  },
+                  "window_not_found": {
+                    "value": {
+                      "code": "window_not_found",
+                      "params": {
+                        "window": "2025"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "unknown team, window or map; no game for it, or none with round detail (params team, window and the `map`, `opponent` and `weapon` asked: the cut that emptied it)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_opponent": {
+                    "value": {
+                      "code": "invalid_opponent",
+                      "params": {
+                        "reason": "no_games_in_window",
+                        "team": "team-slug",
+                        "window": "2025"
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "value": {
+                      "code": "invalid_request",
+                      "params": {
+                        "field": "map",
+                        "reason": "string_too_long"
+                      }
+                    }
+                  },
+                  "map_required": {
+                    "value": {
+                      "code": "map_required",
+                      "params": {}
+                    }
+                  },
+                  "same_team": {
+                    "value": {
+                      "code": "same_team",
+                      "params": {
+                        "team": "team-slug"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid input; no map; the opponent is the team (`same_team`), has no game in window"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limited": {
+                    "value": {
+                      "code": "rate_limited",
+                      "params": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "more than the rate limit (1200 requests a minute by default) from one client"
+          }
+        },
+        "summary": "Show where a team's players stand on a map with a gun",
         "tags": [
           "team"
         ]

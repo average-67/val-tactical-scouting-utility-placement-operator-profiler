@@ -31,6 +31,7 @@ DETAIL_ROUTES = {
     "maps/operator": ON_MAP,
     "maps/utility": ON_MAP,
     "maps/fights": ON_MAP,
+    "maps/positions": ON_MAP,
     "spots": ON_MAP,
 }
 ROUTES = RESULT_ROUTES | DETAIL_ROUTES

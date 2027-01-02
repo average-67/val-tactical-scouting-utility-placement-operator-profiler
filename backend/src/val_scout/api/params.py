@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Path as PathParam
 from fastapi import Query
 
-from val_scout.schemas.enums import HistoryHow, Kind, Role, Side, Weapon
+from val_scout.schemas.enums import Gun, HistoryHow, Kind, Role, Side, Weapon
 
 Team = Annotated[
     str,
@@ -49,6 +49,13 @@ WeaponQuery = Annotated[
         description="The weapon the answer counts: the Operator (default), Outlaw, Marshal, "
         "Odin or Judge. Held at the end of the buy phase; the thin ones (Marshal, Odin, Judge) "
         "often rest on few rounds.",
+    ),
+]
+GunQuery = Annotated[
+    Gun | None,
+    Query(
+        description="The gun in hand at the end of the buy phase; unset for every gun. A player "
+        "with only a sidearm counts in the answer for every gun alone.",
     ),
 ]
 Opponent = Annotated[
