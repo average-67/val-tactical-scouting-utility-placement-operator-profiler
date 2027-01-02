@@ -170,13 +170,9 @@ const GapMark = ({ gap, zero, end, less, few, plain, dense }: GapMarkProps) => (
     {gap != null && (
       <span
         className={cn(
-          'glide absolute left-1/2 -translate-x-1/2',
+          'glide absolute left-1/2 checker -translate-x-1/2',
           dense ? 'w-2.5' : 'w-3 sm:w-4',
-          less
-            ? 'bg-linear-to-b from-negative/5 to-negative/65'
-            : plain
-              ? 'bg-linear-to-t from-bar/5 to-bar/65'
-              : 'bg-linear-to-t from-positive/5 to-positive/65',
+          less ? 'bg-negative/70' : plain ? 'bg-bar/70' : 'bg-positive/70',
         )}
         style={{ top: `${Math.min(zero, end)}%`, height: `${Math.abs(end - zero)}%` }}
       />
@@ -196,8 +192,5 @@ const GapMark = ({ gap, zero, end, less, few, plain, dense }: GapMarkProps) => (
 type DotProps = { at: number; look: string }
 
 const Dot = ({ at, look }: DotProps) => (
-  <span
-    className={cn('glide absolute left-1/2 -translate-1/2 rounded-full', look)}
-    style={{ top: `${at}%` }}
-  />
+  <span className={cn('glide absolute left-1/2 -translate-1/2', look)} style={{ top: `${at}%` }} />
 )

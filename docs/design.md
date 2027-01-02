@@ -2,7 +2,7 @@
 
 Every colour, font, size, space, corner, shadow and motion comes from a token in `frontend/src/styles/index.css` (motion in `motion.css`). The page `/design` of the running app shows them, and under them every part the pages are built from.
 
-Direction: calm and analytical, cool and neutral. The retro side comes from pixel ornaments, never from fonts. Dark and light are one app: the same parts, sizes and accent, only other colours. Lookout, the sister app, shares the whole system; the colours, the sign and the art are each app's own.
+Direction: calm and analytical, cool and neutral. The retro side comes from pixel ornaments, never from fonts. Dark and grey are one app: the same parts, sizes and accent, only other colours. Lookout, the sister app, shares the whole system; the colours, the sign and the art are each app's own.
 
 ## The kit
 
@@ -12,34 +12,34 @@ Direction: calm and analytical, cool and neutral. The retro side comes from pixe
 
 ## Colour
 
-One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and attack, ice-blue for defence. The accent marks what matters: bars, buttons and the chosen thing. The light theme is a middle grey, never white, with near-black text. Components use the names below, never a hex value.
+One ladder of twelve greys (`--ink-1` to `--ink-12`), red for the accent and attack, ice-blue for defence. The accent marks what matters: bars, buttons and the chosen thing. The grey theme is the dark one on slate: the same colours and the same contrast, only the twelve greys differ. There is no white theme. Components use the names below, never a hex value.
 
-| Role (token) | Dark | Light | Use |
+| Role (token) | Dark | Grey | Use |
 | -- | -- | -- | -- |
-| `background` | `#000000` | `#a6adb6` | the page |
-| `card` | `#0b0b0d` | `#c3c8cf` | cards, the header |
-| `raised` | `#151518` | `#b6bcc4` | chips, popovers, inputs |
-| `secondary` | `#262a31` | `#a9b0b9` | the chosen part of a segment |
-| `border` | `#2e333b` | `#9ea6b0` | 1 px lines |
-| `line-strong` | `#3a3f48` | `#818a96` | hovered or strong lines |
-| `foreground` | `#eef0f3` | `#0b0f14` | text |
-| `muted-foreground` | `#b4bac2` | `#29313b` | secondary text |
-| `faint` | `#868e99` | `#3b444f` | labels, hints |
-| `brand` | `#ff5a66` | `#91192a` | accent, selected |
-| `accent-text` | `#ff5a66` | `#871a28` | text in the accent colour |
-| `side-1` | `#ff5a66` | `#91192a` | attack |
-| `side-2` | `#7fc8d6` | `#09525f` | defence |
-| `chart-1` | `#ff5a66` | `#91192a` | first series |
-| `chart-2` | `#7fc8d6` | `#0a525f` | second series |
-| `chart-3` | `#c7303f` | `#b24955` | third series |
-| `chart-5` | `#868e99` | `#3b444f` | the rest, the dots of the league |
-| `positive` | `#5bd68a` | `#135537` | win |
-| `negative` | `#f59896` | `#8b2416` | loss |
-| `track` | `#262a31` | `#a1a8b2` | the empty part of a bar |
-| `ring` | `#7fc8d6` | `#0a525f` | keyboard focus |
-| `hard` | `#000000` | `#a6adb6` | the pixel shadow |
+| `background` | `#000000` | `#1b1d22` | the page |
+| `card` | `#0b0b0d` | `#262930` | cards, the header |
+| `raised` | `#151518` | `#30343c` | chips, popovers, inputs |
+| `secondary` | `#262a31` | `#3f444e` | the chosen part of a segment |
+| `border` | `#2e333b` | `#3d424b` | 1 px lines |
+| `line-strong` | `#3a3f48` | `#4f5560` | hovered or strong lines |
+| `foreground` | `#eef0f3` | `#f3f5f7` | text |
+| `muted-foreground` | `#b4bac2` | `#c4c9d0` | secondary text |
+| `faint` | `#868e99` | `#a0a7b1` | labels, hints |
+| `brand` | `#ff5a66` | `#ff5a66` | accent, selected |
+| `accent-text` | `#ff5a66` | `#ff737d` | text in the accent colour |
+| `side-1` | `#ff5a66` | `#ff5a66` | attack |
+| `side-2` | `#7fc8d6` | `#7fc8d6` | defence |
+| `chart-1` | `#ff5a66` | `#ff5a66` | first series |
+| `chart-2` | `#7fc8d6` | `#7fc8d6` | second series |
+| `chart-3` | `#c7303f` | `#c7303f` | third series |
+| `chart-5` | `#868e99` | `#a0a7b1` | the rest, the dots of the league |
+| `positive` | `#5bd68a` | `#5bd68a` | win |
+| `negative` | `#f59896` | `#f59896` | loss |
+| `track` | `#262a31` | `#3f444e` | the empty part of a bar |
+| `ring` | `#7fc8d6` | `#7fc8d6` | keyboard focus |
+| `hard` | `#000000` | `#101114` | the pixel shadow |
 
-The maps and the pictures of the calls (`.stage`) keep the dark values in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
+The maps and the pictures of the calls (`.stage`) keep the darkest floor in both themes. Everything else follows the theme: a picture fades into the colour of its tile.
 
 - Red means the accent or attack, ice-blue means defence, and neither means anything else.
 - Chart series go in order `chart-1` to `chart-5`, each with its name.
@@ -52,15 +52,15 @@ The maps and the pictures of the calls (`.stage`) keep the dark values in both t
 
 One subject has one colour on every page (`lib/game/tones.ts`). A tone colours the mark of a tile and a faint wash in its corner. It never says good or bad, and it never replaces a word. Every tone passes 4.5:1 on a tile.
 
-| Tone | Dark | Light | Marks |
+| Tone | Dark | Grey | Marks |
 | -- | -- | -- | -- |
-| gold | `#f0c95c` | `#644400` | flash, credits |
-| orange | `#ff9f4d` | `#813100` | crosshair, spike |
-| pink | `#ff7ab8` | `#8e1254` | ban, skull |
-| violet | `#b195ff` | `#572fa5` | scope, smoke |
-| blue | `#74aaff` | `#114797` | shield |
-| cyan | `#4fd8e8` | `#005262` | pin, scissors |
-| green | `#62db90` | `#0c562d` | clock |
+| gold | `#f0c95c` | `#f0c95c` | flash, credits |
+| orange | `#ff9f4d` | `#ff9f4d` | crosshair, spike |
+| pink | `#ff7ab8` | `#ff7ab8` | ban, skull |
+| violet | `#b195ff` | `#b195ff` | scope, smoke |
+| blue | `#74aaff` | `#74aaff` | shield |
+| cyan | `#4fd8e8` | `#4fd8e8` | pin, scissors |
+| green | `#62db90` | `#62db90` | clock |
 
 ## Type
 
@@ -130,7 +130,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 ## Maps
 
 - Agent, ability, weapon and map images come from Riot's public VALORANT catalog only. Riot's legal notice stays in the app.
-- One floor (`MapFloor`): Riot's minimap image as pixels, darker than in the game, inverted on light paper.
+- One floor (`MapFloor`): Riot's minimap image as pixels, darker than in the game, inverted on the light paper of the report.
 - The names of places lie over whatever is drawn, as the game has them: "A Main", "Mid Doors". A name keeps clear of marks and other names, or is left out. The letter of a site is never left out. A small map shows the letters only.
 - No mark covers another: the strongest keeps its exact place, each next one takes the nearest free place. Sizes differ only a little, so the numbers are in the tooltip and in the list beside the map.
 - A mark is the face of the agent with what they use: the symbol of the ability (`CastIcon`) or the gun (`GunFace`), never a gun alone. Under a map with casts, `CastLegend` says what its lines and shapes mean.
@@ -141,8 +141,9 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - Icons, faces and logos come in nine sizes: 16, 20, 24, 32, 40, 48, 64, 72 and 96 px. A test checks them.
 - A picture has at least twice the pixels of the size it is drawn at. One large picture per screen, apart from the `CallCards` on Start.
 - A heatmap is a dot matrix (`HeatLayer`): 64 by 64 squares in six steps, `heat-1` to `heat-6`. A bigger, brighter square is a bigger number, and between two steps the squares mix (ordered dithering). No blur, no smooth gradient, no 3D view. Its legend shows the six squares.
-- A map is a pixel picture in grey (`PixelMap`) and stays dark in both themes (`.stage`), so the data is the only bright thing on it.
-- A bar is a row of pixels, and the wash in the corner of a tile is a halftone.
+- A map is a pixel picture in grey (`PixelPicture`) and stays near black in both themes (`.stage`), so the data is the only bright thing on it.
+- A bar is a row of pixels with square ends, a column is a checkerboard under a solid square, and the wash in the corner of a tile is a halftone.
+- A picture ends in squares that shrink, never in a smooth fade: `fade-r`, `fade-d` and `fade-u` (`styles/pixels.css`). `shade-d` darkens the foot of a picture the same way, so that text on it is easy to read. `--dot` sets the size of a square: smaller on a small tile. Text stands beside the squares, not on them.
 
 ## Pages
 
@@ -156,7 +157,7 @@ A coach sees what opens something before pointing at it. Each kind of thing has 
 - A headline names the team it speaks about. "They" is the scouted team, never the opponent.
 - No bare totals: a page says how often, or how many a map, never how many in a whole season.
 - The pages with something to do (the map veto and Beat the forecast) show the choice first and the numbers around it. They are practice for a coach: no points, streaks or sounds.
-- The report is built from the same cards and tiles as the pages. Its sheet follows the theme of the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
+- The report is built from the same cards and tiles as the pages. Its sheet is dark like the app and prints on light paper, until a coach picks a paper. The printed report has a dark and a light paper, and one page fits one A4 page.
 
 ## Numbers
 
@@ -261,7 +262,7 @@ No team is chosen for the reader. The reader is led without being told so: no nu
 
 Every tab has the same frame: the answer (8 of 12 columns) with two picture tiles beside it (4), then blocks. Start: the answer (6), the plan or the possible opponents (3), the last matches (3). A tab whose list is the answer's other half has one tall tile instead of the two. Both apps follow it.
 
-Below the frame, Start shows what a coach asks first, in this order: where they place their utility and where the Operator stands by time in the round, each on a map, then the habits that held up, then the map veto. The utility map is the planned one when at least 100 of its rounds are recorded, or the one with the most. Numbers without a picture of their own stay on their tabs.
+Below the frame, Start shows what a coach asks first, in this order: where they place their utility and where the Operator stands by time in the round, each on a map, then the habits that held up, then the map veto. Both cards show the same map, named in their titles and in a "Map" choice above each: the planned one when at least 100 of its rounds are recorded, or the one with the most. A choice changes both. Where the team hardly uses the Operator, its card says so and offers the maps where they do. Numbers without a picture of their own stay on their tabs.
 
 The colour-blind setting changes every colour with a meaning to blue against orange: the accent, wins and losses, sides, charts and glyphs.
 

@@ -88,7 +88,7 @@ export function TimeDots({ rows, marks, format, label, titled }: TimeDotsProps) 
                 key={d.key}
                 {...tipOn(d.tip)}
                 className={cn(
-                  'absolute top-1/2 size-3 -translate-1/2 rounded-full',
+                  'absolute top-1/2 size-3 -translate-1/2',
                   lookOf(d.key),
                   r.few && d.key !== 'league' && 'opacity-few',
                 )}

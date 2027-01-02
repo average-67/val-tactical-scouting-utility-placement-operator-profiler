@@ -13,14 +13,16 @@ const drawnIn = (what: RegExp) =>
     .map((f) => f.replace('../src/components/', ''))
     .filter((f) => !f.startsWith('design/') && !f.startsWith('ui/'))
 
-const NO_SHARE = ['app/display-menu.tsx']
+const NO_SHARE: string[] = []
 
 it('draws every table with Table', () => {
   expect(drawnIn(/<table[ >]/)).toEqual([])
 })
 
 it('draws every bar with ShareBar, BarList or a part built on them', () => {
-  expect(drawnIn(/rounded-full bg-track/).filter((f) => !f.startsWith('shared/'))).toEqual(NO_SHARE)
+  expect(
+    drawnIn(/\bh-bar(?:-sm)?\b[^'"]*\bbg-track/).filter((f) => !f.startsWith('shared/')),
+  ).toEqual(NO_SHARE)
 })
 
 it('writes no tooltip by hand: tipOn, Tip and Share do it', () => {

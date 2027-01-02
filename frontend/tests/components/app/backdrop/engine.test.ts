@@ -16,7 +16,6 @@ function start(reduced: boolean) {
   }))
   const ctx = { fillStyle: '#000000' } as unknown as CanvasRenderingContext2D
   const engine = createEngine(document.createElement('canvas'), ctx, {
-    light: () => false,
     subscribe: () => () => {},
   })
   return { engine, raf }
@@ -68,7 +67,6 @@ function run(
   }))
   const canvas = document.createElement('canvas')
   const engine = createEngine(canvas, ctx as CanvasRenderingContext2D, {
-    light: () => false,
     subscribe: () => () => {},
     ...host,
   })

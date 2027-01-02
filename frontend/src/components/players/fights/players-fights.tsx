@@ -316,7 +316,7 @@ export function MapAgentsBlock({ players }: { players: Player[] }) {
                 <span className="flex w-fit items-center" {...tipOn(mapsPlayed(players, m))}>
                   <span className="relative isolate flex h-8 w-24 items-end overflow-hidden rounded-sm px-1.5 pb-0.5 font-semibold text-white [--accent-text:var(--accent-photo)]">
                     <MapImage map={m} width={96} height={32} className="absolute inset-0 -z-10" />
-                    <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-black/50" />
+                    <span className="absolute inset-0 -z-10 bg-black/65" />
                     <MapName map={m} />
                   </span>
                 </span>

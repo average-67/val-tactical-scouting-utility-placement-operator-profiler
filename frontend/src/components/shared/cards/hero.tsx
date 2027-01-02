@@ -93,19 +93,17 @@ export const Hero = ({
               alt=""
               fetchPriority="high"
               className={cn(
-                'turn drift absolute inset-y-0 right-0 h-full w-3/4 [--by:0deg] [mask-image:linear-gradient(to_right,transparent_20%,black_65%)] object-cover object-[50%_25%] max-sm:opacity-20',
+                'turn drift absolute inset-y-0 right-0 h-full w-1/2 [--by:0deg] object-cover fade-r object-[50%_25%] max-sm:opacity-20',
                 figure || art ? 'opacity-45' : 'opacity-85',
               )}
             />
           )}
           {art && (
-            <div className="absolute inset-y-0 right-0 w-3/5 [mask-image:linear-gradient(to_right,transparent_25%,black_65%)] max-sm:opacity-20">
-              {art}
-            </div>
+            <div className="absolute inset-y-0 right-0 w-1/2 fade-r max-sm:opacity-20">{art}</div>
           )}
         </div>
         {figure && (
-          <div className="pointer-events-none absolute inset-x-0 -top-12 bottom-0 sm:[mask-image:linear-gradient(to_right,transparent_50%,black_62%)]">
+          <div className="pointer-events-none absolute inset-x-0 -top-12 bottom-0 sm:left-1/2 sm:fade-r sm:[--dot:0.25rem]">
             <img
               key={figure}
               src={figure}
@@ -310,7 +308,7 @@ export const PictureTile = ({ name, call, tag, on, children }: PictureTileProps)
         <div
           aria-hidden
           className={cn(
-            'absolute inset-y-0 right-0 -z-10 w-3/5 [mask-image:linear-gradient(to_right,transparent_5%,black_55%)] opacity-80',
+            'absolute inset-y-0 right-0 -z-10 w-3/5 fade-r [--dot:0.375rem] opacity-80',
             call.page && 'transition-opacity group-hover/tile:opacity-100',
           )}
         >

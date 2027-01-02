@@ -1,3 +1,4 @@
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import type { ReactNode } from 'react'
 import {
   AccuracyKind,
@@ -32,10 +33,8 @@ const onSide = (side: Side | null, art: ReactNode) => ({
   ground: (
     <span
       className={cn(
-        'absolute inset-0 in-data-[theme=dark]:brightness-75',
-        side === Side.attacker
-          ? 'bg-side-1 in-data-[theme=light]:bg-chart-3'
-          : 'bg-side-2 in-data-[theme=light]:bg-chart-4',
+        'absolute inset-0 brightness-75',
+        side === Side.attacker ? 'bg-side-1' : 'bg-side-2',
       )}
     />
   ),
@@ -58,10 +57,10 @@ const agentArt = (agent: string, map?: string): Picture => {
   return {
     ...picture,
     ground: (
-      <img
+      <PixelPicture
         src={splash(map)}
-        alt=""
-        className="absolute inset-x-0 top-0 h-42 w-full scale-105 object-cover blur-[2px] brightness-60"
+        pixels={64}
+        className="absolute inset-x-0 top-0 h-42 w-full object-cover brightness-60"
       />
     ),
   }

@@ -48,10 +48,10 @@ export function Stack({ parts, total, few }: StackProps) {
               </span>
             </span>
           )}
-          <span className={cn('h-bar rounded-full', fill, few && 'opacity-few')} />
+          <span className={cn('bar-fill h-bar', fill, few && 'opacity-few')} />
         </span>
       ))}
-      {rest > 0 && <span className="h-bar min-w-2 rounded-full bg-track" style={width(rest)} />}
+      {rest > 0 && <span className="h-bar min-w-2 bg-track" style={width(rest)} />}
     </div>
   )
 }

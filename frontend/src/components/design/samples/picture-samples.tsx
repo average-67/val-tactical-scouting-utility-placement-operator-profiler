@@ -10,6 +10,7 @@ import { GoLink, GoPicture, GoSign } from '@/components/shared/layout/go'
 import { HoldsUp } from '@/components/shared/cards/holds-up'
 import { IconShares } from '@/components/shared/charts/icon-shares'
 import { PhotoTile } from '@/components/shared/cards/photo-tile'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { Flag } from '@/components/shared/pictures/player-flag'
 import { Mirror } from '@/components/shared/charts/mirror'
 import { Plot } from '@/components/shared/charts/plot'
@@ -258,6 +259,20 @@ const Meetings = () => (
   </Spec>
 )
 
+const Pixels = () => (
+  <Spec
+    title="A picture as pixels"
+    part="PixelPicture"
+    use="Ground under data. It ends in squares that shrink, never in a smooth fade."
+  >
+    <PixelPicture
+      src={HERO.ground ?? ''}
+      pixels={96}
+      className="aspect-video w-full rounded-md object-cover fade-r"
+    />
+  </Spec>
+)
+
 type ClicksProps = { plain?: boolean }
 
 function Clicks({ plain }: ClicksProps) {
@@ -334,6 +349,9 @@ export const PictureSamples = () => (
     </Tile>
     <Tile id="icons" span={8}>
       <Icons />
+    </Tile>
+    <Tile id="pixels" span={4}>
+      <Pixels />
     </Tile>
     <Tile id="meetings" span={12}>
       <Meetings />

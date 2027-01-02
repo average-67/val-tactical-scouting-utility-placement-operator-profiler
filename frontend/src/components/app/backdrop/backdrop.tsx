@@ -21,7 +21,6 @@ export function Backdrop() {
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return
     const created = createEngine(cv, ctx, {
-      light: () => useTheme.getState().theme === 'light',
       motion: () => useBackgroundEffects.getState().waves,
       speed: () => useBackgroundEffects.getState().wavesLevel / 100,
       subscribe: (onChange) => {

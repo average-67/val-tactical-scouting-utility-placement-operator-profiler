@@ -27,12 +27,12 @@ export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBa
     <span
       aria-hidden
       data-bar=""
-      className={cn('relative block rounded-full bg-track', sm ? 'h-bar-sm' : 'h-bar', className)}
+      className={cn('relative block bg-track', sm ? 'h-bar-sm' : 'h-bar', className)}
     >
       {live(share) && (
         <span
           className={cn(
-            'bar-fill absolute inset-y-0 left-0 overflow-hidden rounded-full',
+            'bar-fill absolute inset-y-0 left-0 overflow-hidden',
             fill,
             isFaded(share) && 'opacity-few',
           )}
@@ -42,7 +42,7 @@ export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBa
             <>
               <span className="absolute inset-0 bg-black/55" />
               <span
-                className={cn('absolute inset-y-0 left-0 rounded-full', fill)}
+                className={cn('absolute inset-y-0 left-0', fill)}
                 style={{ width: `${pct(won)}%` }}
               />
             </>
@@ -56,13 +56,13 @@ export function ShareBar({ won, share, fill = 'bg-bar', sm, className }: ShareBa
 type LineBarProps = { part: number; line: number; fill?: string }
 
 export const LineBar = ({ part, line, fill = 'bg-bar' }: LineBarProps) => (
-  <span aria-hidden data-bar="" className="relative my-1 block h-bar-sm rounded-full bg-track">
+  <span aria-hidden data-bar="" className="relative my-1 block h-bar-sm bg-track">
     <span
-      className={cn('bar-fill absolute inset-y-0 left-0 rounded-full', fill)}
+      className={cn('bar-fill absolute inset-y-0 left-0', fill)}
       style={{ width: `${100 * part}%` }}
     />
     <span
-      className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+      className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-foreground"
       style={{ left: `${100 * line}%` }}
     />
   </span>

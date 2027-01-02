@@ -86,7 +86,7 @@ function MapRow({ map, taken, now, place, by, habits, onTake }: RowProps) {
             ban ? 'opacity-30 grayscale' : !taken && 'group-hover:scale-[1.03]',
           )}
         />
-        <span className="absolute inset-0 flex items-center gap-3 bg-linear-to-r from-black/80 via-black/50 to-black/55 px-4 text-white">
+        <span className="absolute inset-0 flex items-center gap-3 bg-black/60 px-4 text-white">
           <span className={cn('text-section font-semibold', ban && 'line-through')}>
             {mapTitle(map)}
           </span>{' '}

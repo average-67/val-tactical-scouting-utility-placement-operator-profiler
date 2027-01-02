@@ -3,7 +3,9 @@ try {
   saved = localStorage.getItem('theme')
 } catch {}
 document.documentElement.dataset.theme =
-  saved ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+  saved === 'dark' || (!saved && !matchMedia('(prefers-color-scheme: light)').matches)
+    ? 'dark'
+    : 'grey'
 try {
   const access = JSON.parse(localStorage.getItem('access') ?? '{}') ?? {}
   const root = document.documentElement.dataset

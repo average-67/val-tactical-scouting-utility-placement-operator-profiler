@@ -62,7 +62,7 @@ function Start() {
             )}
             {detail && (
               <Tile id="operator" span={6}>
-                <OperatorPlan key={map} team={team} window={window} map={map} />
+                <OperatorPlan key={map} team={team} window={window} map={map} plan={plan} />
               </Tile>
             )}
             {detail && (

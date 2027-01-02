@@ -140,8 +140,8 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen, perce
                   <span
                     aria-hidden
                     className={cn(
-                      'glide column relative overflow-hidden rounded-t-xs',
-                      percent ? 'w-2.5 rounded-t-sm @md:w-3' : 'w-1 @md:w-1.5',
+                      'glide column relative pixel-rows overflow-hidden',
+                      percent ? 'w-2.5 @md:w-3' : 'w-1 @md:w-1.5',
                       bars[bar]?.look,
                       few?.[bar] && 'opacity-few',
                     )}
@@ -151,10 +151,7 @@ export function Plot({ label, bars, items, note, most: beside = 1, chosen, perce
                       <>
                         <span className="absolute inset-0 bg-black/55" />
                         <span
-                          className={cn(
-                            'absolute inset-x-0 bottom-0 rounded-t-xs',
-                            bars[bar]?.look,
-                          )}
+                          className={cn('absolute inset-x-0 bottom-0', bars[bar]?.look)}
                           style={{ height: `${100 - (100 * onTop[bar]) / value}%` }}
                         />
                       </>

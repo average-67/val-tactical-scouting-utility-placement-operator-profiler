@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
-  const next = theme === 'dark' ? 'light' : 'dark'
+  const next = theme === 'dark' ? 'grey' : 'dark'
   return (
     <Tip tip={`Switch to ${next} theme`}>
       <Button

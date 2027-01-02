@@ -1,4 +1,4 @@
-import { PixelMap } from './pixel-map'
+import { PixelPicture } from '@/components/shared/pictures/pixel-picture'
 import { mapTitle } from '@/lib/text/format'
 import { cn } from '@/lib/utils'
 import { type MapLabel, mapLabels, type Taken } from '@/lib/game/callouts'
@@ -14,7 +14,7 @@ export function MapFloor({ map, className }: { map: string; className?: string }
       </span>
     )
   return (
-    <PixelMap
+    <PixelPicture
       src={mapImage(map)}
       alt={`${mapTitle(map)} minimap`}
       className={cn(

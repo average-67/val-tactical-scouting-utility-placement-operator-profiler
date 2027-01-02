@@ -17,10 +17,10 @@ type BarsProps = { bars: TipBar[] }
 const Bars = ({ bars }: BarsProps) => (
   <div className="grid gap-1.25">
     {bars.map((bar, i) => (
-      <span key={i} className="relative block h-bar rounded-full bg-track">
+      <span key={i} className="relative block h-bar bg-track">
         <span
           className={cn(
-            'tip-grow absolute inset-y-0 left-0 rounded-full',
+            'tip-grow absolute inset-y-0 left-0',
             bar.look ?? 'bg-bar',
             bar.few && 'opacity-few',
           )}
@@ -41,7 +41,7 @@ const partClass = ({ look = 'bg-bar', few }: TipPart) => cn(look, few && 'opacit
 function Cut({ parts, total = sumOf(parts) }: PartsProps) {
   const rest = total - sumOf(parts)
   return (
-    <div className="tip-grow flex h-bar gap-0.5 overflow-hidden rounded-full">
+    <div className="tip-grow flex h-bar gap-0.5 overflow-hidden">
       {parts.map(
         (part, i) =>
           part.size > 0 && (
@@ -130,7 +130,7 @@ function Line({ points, league, at, top }: LineProps) {
           </svg>
           {value !== null && (
             <span
-              className="tip-fade absolute size-2.25 -translate-1/2 rounded-full bg-bar ring-[0.125rem] ring-popover"
+              className="tip-fade absolute size-2.25 -translate-1/2 bg-bar ring-[0.125rem] ring-popover"
               style={{ left: `${x(at)}%`, top: `${y(value)}%` }}
             />
           )}

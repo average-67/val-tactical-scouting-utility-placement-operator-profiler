@@ -9,7 +9,6 @@ export type SceneContext = {
   height: number
   dpr: number
   colours: { ink: Rgb; brand: Rgb }
-  light: boolean
   speed?: number
   pointer: { x: number; y: number; on: boolean }
   rings: Ring[]

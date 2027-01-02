@@ -1,11 +1,11 @@
 import { create } from 'zustand'
 import { readStored, writeStored } from '@/lib/app/kept/storage'
 
-export type Theme = 'dark' | 'light'
+export type Theme = 'dark' | 'grey'
 
 const root = document.documentElement
 
-const current = (): Theme => (root.dataset.theme === 'light' ? 'light' : 'dark')
+const current = (): Theme => (root.dataset.theme === 'grey' ? 'grey' : 'dark')
 
 export type ThemeMode = Theme | 'system'
 
@@ -13,7 +13,8 @@ const light = globalThis.matchMedia?.('(prefers-color-scheme: light)')
 
 const savedMode = (): ThemeMode => {
   const saved = readStored('theme')
-  return saved === 'dark' || saved === 'light' ? saved : 'system'
+  if (saved === 'light') return 'grey'
+  return saved === 'dark' || saved === 'grey' ? saved : 'system'
 }
 
 export const useTheme = create<{
@@ -24,7 +25,7 @@ export const useTheme = create<{
   theme: current(),
   mode: savedMode(),
   setTheme: (mode) => {
-    root.dataset.theme = mode === 'system' ? (light?.matches ? 'light' : 'dark') : mode
+    root.dataset.theme = mode === 'system' ? (light?.matches ? 'grey' : 'dark') : mode
     writeStored('theme', mode === 'system' ? null : mode)
     set({ mode })
   },

@@ -38,7 +38,7 @@ export function gapWidths(
 type GapBarProps = { width: number; more: boolean; small?: boolean }
 
 export const GapBar = ({ width, more, small }: GapBarProps) => (
-  <span aria-hidden data-bar="" className="relative block h-bar rounded-full bg-track">
+  <span aria-hidden data-bar="" className="relative block h-bar bg-track">
     <span
       className={cn(
         'bar-fill absolute inset-y-0 bg-bar',

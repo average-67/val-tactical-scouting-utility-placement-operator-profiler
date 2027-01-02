@@ -11,7 +11,7 @@ export type Mark = (typeof Mark)[keyof typeof Mark]
 
 const SHAPE: Record<Mark, string> = {
   area: 'size-mark',
-  dot: 'size-mark rounded-full',
+  dot: 'size-mark',
   line: 'h-4 w-line',
 }
 

@@ -103,7 +103,7 @@ export function MapCrop({ map, points, reach }: MapCropProps) {
           )
         })}
       </div>
-      <div className="absolute inset-x-0 top-0 -bottom-6 shadow-[inset_0_0_12px_3px_rgb(var(--shadow-ink)/0.6)] in-data-[theme=light]:shadow-[inset_0_0_10px_1px_rgb(var(--shadow-ink)/0.18)]" />
+      <div className="absolute inset-x-0 top-0 -bottom-6 shadow-[inset_0_0_12px_3px_rgb(var(--shadow-ink)/0.6)]" />
     </div>
   )
 }

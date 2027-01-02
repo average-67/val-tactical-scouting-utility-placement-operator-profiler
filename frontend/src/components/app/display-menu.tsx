@@ -78,7 +78,7 @@ const themeIcon = (Icon: LucideIcon) => <Icon aria-hidden className="size-4" />
 const THEMES: [ThemeMode, ReactNode, string][] = [
   ['system', themeIcon(Monitor), 'Like my system'],
   ['dark', themeIcon(Moon), 'Dark'],
-  ['light', themeIcon(Sun), 'Light'],
+  ['grey', themeIcon(Sun), 'Grey'],
 ]
 
 const sizeMark = (size: string) => (

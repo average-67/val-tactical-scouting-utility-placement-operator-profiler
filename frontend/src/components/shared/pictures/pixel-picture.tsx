@@ -2,31 +2,29 @@ import { useEffect, useRef } from 'react'
 import { ACROSS } from '@/lib/map/dots'
 import { cn } from '@/lib/utils'
 
-const PIXELS = 4 * ACROSS
+type PixelPictureProps = { src: string; alt?: string; pixels?: number; className?: string }
 
-type PixelMapProps = { src: string; alt?: string; className?: string }
-
-export function PixelMap({ src, alt = '', className }: PixelMapProps) {
+export function PixelPicture({ src, alt = '', pixels = 4 * ACROSS, className }: PixelPictureProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const image = new Image()
     image.onload = () => {
-      const ctx = ref.current?.getContext('2d')
+      const canvas = ref.current
+      const ctx = canvas?.getContext('2d')
       if (!ctx) return
+      canvas!.width = pixels
+      canvas!.height = Math.round((pixels * image.naturalHeight) / image.naturalWidth)
       ctx.imageSmoothingQuality = 'high'
-      ctx.clearRect(0, 0, PIXELS, PIXELS)
-      ctx.drawImage(image, 0, 0, PIXELS, PIXELS)
+      ctx.drawImage(image, 0, 0, canvas!.width, canvas!.height)
     }
     image.src = src
     return () => {
       image.onload = null
     }
-  }, [src])
+  }, [src, pixels])
   return (
     <canvas
       ref={ref}
-      width={PIXELS}
-      height={PIXELS}
       role={alt ? 'img' : undefined}
       aria-label={alt || undefined}
       aria-hidden={!alt}

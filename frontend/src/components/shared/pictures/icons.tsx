@@ -150,11 +150,7 @@ export function RoleIcon({ agent, size = 18, className }: RoleIconProps) {
   ) : null
 }
 
-const shade = (gun: string) =>
-  cn(
-    'in-data-[theme=light]:brightness-35',
-    (gun === Weapon.operator || gun === 'melee') && 'not-in-data-[theme=light]:brightness-200',
-  )
+const shade = (gun: string) => (gun === Weapon.operator || gun === 'melee') && 'brightness-200'
 
 type GunArtProps = { gun: string; className?: string }
 

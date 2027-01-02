@@ -65,7 +65,7 @@ function MapCard({ m }: { m: PlayedMap }) {
     <li className="lift relative isolate flex flex-col gap-3 overflow-hidden rounded-md border border-transparent bg-raised p-3 hover:border-(--line-strong)">
       <span
         aria-hidden
-        className="absolute inset-x-0 top-0 -z-10 h-24 [mask-image:linear-gradient(to_bottom_left,black,transparent_75%)] opacity-60"
+        className="absolute top-0 right-0 -z-10 h-24 w-3/4 fade-r [--dot:0.375rem] opacity-60"
       >
         <MapArt map={m.map} />
       </span>
